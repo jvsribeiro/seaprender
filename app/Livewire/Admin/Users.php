@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Admin;
 
+use App\Actions\Settings\SetEmailConfirmation;
 use App\Actions\Users\ChangeUserRole;
 use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Support\EmailConfirmation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -101,12 +103,22 @@ class Users extends Component
         $this->resetValidation('area');
     }
 
+    public function setEmailConfirmation(bool $required, SetEmailConfirmation $setEmailConfirmation): void
+    {
+        $setEmailConfirmation->handle($this->actor(), $required);
+
+        $this->dispatch('toast', message: $required
+            ? 'Confirmação de e-mail ligada. Quem criar conta precisa clicar no link do e-mail.'
+            : 'Confirmação de e-mail desligada. Quem criar conta entra direto.');
+    }
+
     public function render(): View
     {
         Gate::authorize('administer');
 
         return view('livewire.admin.users', [
             'roles' => UserRole::cases(),
+            'emailConfirmation' => EmailConfirmation::required(),
             'areaSuggestions' => $this->areaUserId === null ? collect() : $this->areaSuggestions(),
             'users' => User::query()
                 ->when($this->neverAccessed, fn ($query) => $query->whereNull('last_seen_at'))

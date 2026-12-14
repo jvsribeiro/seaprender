@@ -3,6 +3,24 @@
 <div>
     <x-ui.page-header title="Usuários" />
 
+    <section @class(['setting-switch mb-5', 'setting-switch-on' => $emailConfirmation]) aria-labelledby="confirmacao-email">
+        <x-pixel name="check" class="w-9 shrink-0" on-light />
+        <div class="min-w-0 flex-1 basis-60">
+            <h2 id="confirmacao-email" class="font-semibold">Confirmação de e-mail no cadastro</h2>
+            <p class="text-sm" role="status">
+                {{ $emailConfirmation
+                    ? 'Ligada: quem cria conta precisa clicar no link que chega no e-mail antes de entrar.'
+                    : 'Desligada: quem cria conta entra direto, sem receber e-mail.' }}
+            </p>
+        </div>
+        <x-ui.button
+            :variant="$emailConfirmation ? 'secondary' : 'primary'"
+            wire:click="setEmailConfirmation({{ $emailConfirmation ? 'false' : 'true' }})"
+            wire:loading.attr="disabled"
+            wire:target="setEmailConfirmation"
+        >{{ $emailConfirmation ? 'Desligar a confirmação' : 'Ligar a confirmação' }}</x-ui.button>
+    </section>
+
     <div class="mb-5 flex flex-wrap items-end gap-4">
         <div class="w-full max-w-sm">
             <label for="busca" class="mb-1 block text-sm font-semibold">Buscar por nome, e-mail ou área</label>

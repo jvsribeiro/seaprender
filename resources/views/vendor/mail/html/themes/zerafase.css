@@ -1,0 +1,329 @@
+/*
+ * ZeraFase e-mails look like the site: the logo on a white plaque over the blue sky, a white card with a dark
+ * pixel border and an orange button framed in dark. Laravel copies these rules into each tag, since e-mail
+ * programs ignore most style sheets; box-shadow only adds depth where the program supports it.
+ */
+
+/* Base */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
+        'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+    position: relative;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #004c94;
+    color: #071a33;
+    height: 100%;
+    line-height: 1.5;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+p,
+ul,
+ol,
+blockquote {
+    line-height: 1.6;
+    text-align: start;
+}
+
+a {
+    color: #004c94;
+}
+
+a img {
+    border: none;
+}
+
+/* Typography */
+
+h1 {
+    color: #004c94;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 16px;
+    margin-top: 0;
+    text-align: start;
+}
+
+h2 {
+    color: #071a33;
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 0;
+    text-align: start;
+}
+
+h3 {
+    color: #071a33;
+    font-size: 15px;
+    font-weight: bold;
+    margin-top: 0;
+    text-align: left;
+}
+
+p {
+    color: #071a33;
+    font-size: 16px;
+    line-height: 1.6em;
+    margin-top: 0;
+    text-align: left;
+}
+
+p.sub {
+    font-size: 12px;
+}
+
+img {
+    max-width: 100%;
+}
+
+strong {
+    color: #071a33;
+}
+
+/* Layout */
+
+.wrapper {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #004c94;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+.content {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+}
+
+/* Header: the logo on a white plaque, like the top of the site. */
+
+.header {
+    padding: 36px 0 28px;
+    text-align: center;
+}
+
+.header a {
+    background-color: #ffffff;
+    border: 4px solid #071a33;
+    box-shadow: 6px 6px 0 0 #003e7a;
+    color: #004c94;
+    display: inline-block;
+    font-size: 24px;
+    font-weight: 800;
+    padding: 10px 18px;
+    text-decoration: none;
+}
+
+/* Logo */
+
+.logo {
+    display: block;
+    height: 48px;
+    max-height: 48px;
+    width: 190px;
+}
+
+/* Body */
+
+.body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    background-color: #004c94;
+    border-bottom: 1px solid #004c94;
+    border-top: 1px solid #004c94;
+    margin: 0;
+    padding: 0 12px;
+    width: 100%;
+}
+
+.inner-body {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    background-color: #ffffff;
+    border: 4px solid #071a33;
+    border-top: 10px solid #f7941d;
+    box-shadow: 8px 8px 0 0 #003e7a;
+    margin: 0 auto;
+    padding: 0;
+    width: 570px;
+}
+
+.inner-body a {
+    word-break: break-all;
+}
+
+/* Subcopy */
+
+.subcopy {
+    border-top: 2px dashed #e3d7c3;
+    margin-top: 28px;
+    padding-top: 20px;
+}
+
+.subcopy p {
+    color: #4b5563;
+    font-size: 13px;
+}
+
+.subcopy a {
+    color: #004c94;
+}
+
+/* Footer: small and light on the blue, like the credits of the site. */
+
+.footer {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 570px;
+    margin: 0 auto;
+    padding: 0;
+    text-align: center;
+    width: 570px;
+}
+
+.footer p {
+    color: #c9d8ea;
+    font-size: 12px;
+    margin-bottom: 4px;
+    text-align: center;
+}
+
+.footer a {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+/* Tables */
+
+.table table {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 30px auto;
+    width: 100%;
+}
+
+.table th {
+    border-bottom: 2px solid #e3d7c3;
+    margin: 0;
+    padding-bottom: 8px;
+}
+
+.table td {
+    color: #071a33;
+    font-size: 15px;
+    line-height: 18px;
+    margin: 0;
+    padding: 10px 0;
+}
+
+.content-cell {
+    max-width: 100vw;
+    padding: 32px;
+}
+
+/* Buttons: orange with dark text, inside a dark frame that is thicker at the bottom, like the buttons of the site. */
+
+.action {
+    -premailer-cellpadding: 0;
+    -premailer-cellspacing: 0;
+    -premailer-width: 100%;
+    margin: 30px auto;
+    padding: 0;
+    text-align: center;
+    width: 100%;
+    float: unset;
+}
+
+.button-frame {
+    background-color: #071a33;
+    padding: 4px 4px 8px;
+}
+
+.button {
+    -webkit-text-size-adjust: none;
+    border-radius: 0;
+    color: #071a33;
+    display: inline-block;
+    font-size: 17px;
+    font-weight: 800;
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.button-blue,
+.button-primary {
+    background-color: #f7941d;
+    border-bottom: 12px solid #f7941d;
+    border-left: 28px solid #f7941d;
+    border-right: 28px solid #f7941d;
+    border-top: 12px solid #f7941d;
+}
+
+.button-green,
+.button-success {
+    background-color: #fbc483;
+    border-bottom: 12px solid #fbc483;
+    border-left: 28px solid #fbc483;
+    border-right: 28px solid #fbc483;
+    border-top: 12px solid #fbc483;
+}
+
+.button-red,
+.button-error {
+    background-color: #b3261e;
+    border-bottom: 12px solid #b3261e;
+    border-left: 28px solid #b3261e;
+    border-right: 28px solid #b3261e;
+    border-top: 12px solid #b3261e;
+    color: #ffffff;
+}
+
+/* Panels: a note on the cream of the site, with the orange bar on the side. */
+
+.panel {
+    border-left: #f7941d solid 6px;
+    margin: 24px 0;
+}
+
+.panel-content {
+    background-color: #fff8ee;
+    color: #071a33;
+    padding: 16px 18px;
+}
+
+.panel-content p {
+    color: #071a33;
+}
+
+.panel-item {
+    padding: 0;
+}
+
+.panel-item p:last-of-type {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+/* Utilities */
+
+.break-all {
+    word-break: break-all;
+}

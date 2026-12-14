@@ -1,3 +1,5 @@
+@use('App\Support\EmailConfirmation')
+
 <x-layout :title="$tab === 'login' ? 'Entrar | ZeraFase' : 'ZeraFase | Toda aula é uma fase nova'">
     <x-auth-scene>
         <h2 id="titulo-acesso" class="sr-only">{{ $tab === 'login' ? 'Entrar' : 'Criar conta' }}</h2>
@@ -26,12 +28,16 @@
                 <button type="submit" class="btn-px mt-1 w-full" data-label="Entrar" data-loading-label="Entrando…">Entrar</button>
             </form>
         @else
+            @php($confirmsEmail = EmailConfirmation::required())
             <ol class="auth-steps mt-5" aria-label="Como funciona">
                 <li style="--delay: 0.5s"><span>1</span> Crie a conta</li>
-                <li style="--delay: 0.6s"><span>2</span> Confirme o e-mail</li>
-                <li style="--delay: 0.7s"><span>3</span> Peça para entrar na turma</li>
+                @if ($confirmsEmail)
+                    <li style="--delay: 0.6s"><span>2</span> Confirme o e-mail</li>
+                @endif
+                <li style="--delay: 0.7s"><span>{{ $confirmsEmail ? 3 : 2 }}</span> Peça para entrar na turma</li>
             </ol>
-            <form method="POST" action="{{ route('register.store') }}" class="mt-5 grid gap-4">
+            {{-- Without the confirmation the new account goes straight in, so it gets the login curtain. --}}
+            <form method="POST" action="{{ route('register.store') }}" class="mt-5 grid gap-4" @unless ($confirmsEmail) data-stage-transition @endunless>
                 @csrf
                 <x-field name="name" label="Nome" autocomplete="name" />
                 <x-field name="email" label="E-mail" type="email" autocomplete="email" />

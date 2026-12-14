@@ -8,6 +8,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Testing\Constraints\SeeInOrder;
 use Tests\TestCase;
 
 class EmailVerificationTest extends TestCase
@@ -28,16 +29,32 @@ class EmailVerificationTest extends TestCase
         Notification::assertSentToTimes(User::where('email', 'ana@example.test')->sole(), VerifyEmail::class, 1);
     }
 
-    public function test_confirmation_email_is_written_in_portuguese(): void
+    public function test_confirmation_email_greets_by_name_and_says_what_comes_after_the_link(): void
     {
-        $user = User::factory()->unverified()->create();
+        $user = User::factory()->unverified()->create(['name' => 'Ana Beatriz Souza']);
 
         $mail = (new VerifyEmail)->toMail($user);
+        $html = (string) $mail->render();
+        $link = $mail->viewData['url'];
 
-        $this->assertSame('Confirme seu e-mail', $mail->subject);
-        $this->assertSame('Confirmar e-mail', $mail->actionText);
-        $this->assertSame(['Clique no botão abaixo para confirmar o seu e-mail e liberar a sua conta no ZeraFase.'], $mail->introLines);
-        $this->assertSame(['Se você não criou uma conta, ignore este e-mail.'], $mail->outroLines);
+        $this->assertSame('Confirme seu e-mail no ZeraFase', $mail->subject);
+        $this->assertStringContainsString('/email/verify/'.$user->id.'/', $link);
+        $this->assertThat([
+            'images/logo.png',
+            'Olá, Ana!',
+            'Falta só um passo para começar a sua primeira fase no ZeraFase: confirme que este e-mail é seu.',
+            'href="'.e($link).'" class="button button-primary"',
+            'Confirmar e-mail',
+            'Depois de confirmar:',
+            'procure a sua turma no ZeraFase e peça para entrar.',
+            'O link vale por 60 minutos. Se ele expirar, entre no ZeraFase e peça um novo.',
+            'Se você não criou uma conta, ignore este e-mail.',
+            'Até a próxima fase,',
+            'Equipe ZeraFase',
+            'Se o botão não funcionar, copie e cole este endereço no navegador:',
+            'Toda aula é uma fase nova.',
+            '© '.now()->year.' ZeraFase · Todos os direitos reservados.',
+        ], new SeeInOrder($html));
     }
 
     public function test_unconfirmed_account_only_reaches_the_confirmation_page(): void

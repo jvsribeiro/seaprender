@@ -1,6 +1,6 @@
 <div class="grid grid-cols-1 gap-6">
     <x-ui.hero
-        :title="'Olá, '.str($user->name)->before(' ').'!'"
+        :title="'Olá, '.$user->firstName().'!'"
         :subtitle="match (true) {
             $user->isAdmin() => 'Acompanhe turmas, usuários e auditoria.',
             $activeClassroomsCount === 0 && $user->isTeacher() => 'Crie a sua primeira turma para começar.',

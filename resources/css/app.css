@@ -600,6 +600,21 @@
         border-left: 6px solid var(--color-laranja);
     }
 
+    /* An on/off choice of the administration: what it does now, and the button that changes it. */
+    .setting-switch {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+        align-items: center;
+        padding: 0.85rem 1rem;
+        background: var(--color-creme);
+        border: 3px solid var(--color-noite);
+    }
+
+    .setting-switch-on {
+        background: #fff6d6;
+    }
+
     .alert {
         padding: 0.7rem 1rem;
         font-weight: 600;
@@ -618,11 +633,11 @@
     }
 
     .coin {
-        animation: coin-bob 1.6s steps(4) infinite;
+        animation: coin-bob 1.8s ease-in-out infinite;
     }
 
     .cloud {
-        animation: cloud-drift 9s steps(9) infinite alternate;
+        animation: cloud-drift 9s ease-in-out infinite alternate;
     }
 }
 

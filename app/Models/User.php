@@ -48,6 +48,14 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /**
+     * How the site and the e-mails greet the person: "Ana" for "Ana Beatriz Souza".
+     */
+    public function firstName(): string
+    {
+        return str($this->name)->before(' ')->toString();
+    }
+
     public function hasSeenTour(string $tour): bool
     {
         return in_array($tour, $this->tours_seen ?? [], true);

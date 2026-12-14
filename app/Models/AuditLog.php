@@ -49,6 +49,8 @@ class AuditLog extends Model
         'user.password_reset' => 'Senha temporária gerada',
         'user.password_changed' => 'Trocou a senha',
         'user.deleted' => 'Conta excluída',
+        'settings.email_confirmation_on' => 'Ligou a confirmação de e-mail',
+        'settings.email_confirmation_off' => 'Desligou a confirmação de e-mail',
         'post.reflection_submitted' => 'Enviou uma reflexão',
         'post.poll_voted' => 'Votou em uma votação',
         'post.participation_closed' => 'Encerrou uma participação',

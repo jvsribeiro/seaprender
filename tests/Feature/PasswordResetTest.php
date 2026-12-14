@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Testing\Constraints\SeeInOrder;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -18,6 +19,20 @@ class PasswordResetTest extends TestCase
     {
         $this->get('/login')->assertSee('Esqueci a senha');
         $this->get(route('password.request'))->assertOk()->assertSee('Recuperar senha');
+    }
+
+    public function test_new_password_email_comes_in_portuguese_with_the_look_of_the_site(): void
+    {
+        $mail = (new ResetPassword('token-de-teste'))->toMail(User::factory()->create());
+
+        $this->assertSame('Crie uma nova senha', $mail->subject);
+        $this->assertThat([
+            'images/logo.png',
+            'Recebemos um pedido para criar uma nova senha na sua conta.',
+            'Criar nova senha',
+            'Este link expira em 60 minutos.',
+            'Toda aula é uma fase nova.',
+        ], new SeeInOrder((string) $mail->render()));
     }
 
     public function test_user_sets_a_new_password_from_the_emailed_link(): void

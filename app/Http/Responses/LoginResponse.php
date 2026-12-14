@@ -16,7 +16,7 @@ class LoginResponse extends FortifyLoginResponse
         $response = parent::toResponse($request);
 
         if ($response instanceof RedirectResponse && $request->user() !== null) {
-            $response->with('entrance', str($request->user()->name)->before(' ')->toString());
+            $response->with('entrance', $request->user()->firstName());
         }
 
         return $response;

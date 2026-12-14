@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Support\EmailConfirmation;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
@@ -20,7 +21,8 @@ class CreateNewUser implements CreatesNewUsers
     private const MAX_REGISTRATIONS_PER_MINUTE = 60;
 
     /**
-     * Validate and create a newly registered user.
+     * Validate and create a newly registered user. With the e-mail confirmation off, the account is born confirmed:
+     * it enters right away, no e-mail is sent, and it keeps entering if the confirmation is turned on later.
      *
      * @param  array<string, string>  $input
      *
@@ -48,10 +50,16 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
-        return User::create([
+        $user = User::create([
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
         ]);
+
+        if (! EmailConfirmation::required()) {
+            $user->markEmailAsVerified();
+        }
+
+        return $user;
     }
 }
