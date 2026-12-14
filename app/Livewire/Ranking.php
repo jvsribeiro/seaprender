@@ -15,10 +15,10 @@ use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
- * "Dev Ranking": who earned the most SenaCoins in each running class.
+ * "Ranking": who earned the most SenaCoins in each running class.
  * It starts off, and each teacher decides if the class sees it.
  */
-#[Title('Dev Ranking')]
+#[Title('Ranking')]
 class Ranking extends Component
 {
     #[Url(as: 'turma')]
@@ -32,8 +32,8 @@ class Ranking extends Component
         $setClassroomRanking->handle($this->user(), $classroom, ! $classroom->ranking_enabled);
 
         $this->dispatch('toast', message: $classroom->ranking_enabled
-            ? 'Dev Ranking ligado. A turma já vê a classificação.'
-            : 'Dev Ranking desligado. Só você vê a classificação.');
+            ? 'Ranking ligado. A turma já vê a classificação.'
+            : 'Ranking desligado. Só você vê a classificação.');
     }
 
     public function render(): View

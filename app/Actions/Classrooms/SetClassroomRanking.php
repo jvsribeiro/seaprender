@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Turns the Dev Ranking of a class on or off. It starts off: each teacher decides if a ranking helps the class.
+ * Turns the Ranking of a class on or off. It starts off: each teacher decides if a ranking helps the class.
  */
 class SetClassroomRanking
 {

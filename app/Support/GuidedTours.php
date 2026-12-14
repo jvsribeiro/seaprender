@@ -51,7 +51,7 @@ final class GuidedTours
             'steps' => [
                 ['target' => null, 'title' => 'Boas-vindas ao ZeraFase!', 'text' => 'Mural, quizzes, formulários, jogo ao vivo, ferramentas de aula e lojinha de SenaCoins em um só lugar. Veja por onde começar.'],
                 ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Crie a sua turma', 'text' => 'Em "Turmas" você cria a turma. Ela ganha um código: os alunos pedem para entrar com ele e você aprova.'],
-                ['target' => '[data-tour="nav-ranking"]', 'title' => 'Dev Ranking', 'text' => 'Um ranking da turma por SenaCoins ganhos. Ele começa desligado: você liga só nas turmas em que achar que ajuda.'],
+                ['target' => '[data-tour="nav-ranking"]', 'title' => 'Ranking', 'text' => 'Um ranking da turma por SenaCoins ganhos. Ele começa desligado: você liga só nas turmas em que achar que ajuda.'],
                 ['target' => '[data-tour="tour-replay"]', 'title' => 'Passeio em cada tela', 'text' => 'Ao abrir uma turma, outro passeio rápido apresenta cada ferramenta. Para rever, use "Ver o tour".'],
             ],
         ],

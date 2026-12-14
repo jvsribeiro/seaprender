@@ -30,21 +30,21 @@ class RankingTest extends TestCase
         $this->give($classroom, $bruno, 50);
         $this->give($classroom, $carla, 30);
 
-        $this->actingAs($ana)->get(route('dashboard'))->assertOk()->assertDontSee('Dev Ranking');
+        $this->actingAs($ana)->get(route('dashboard'))->assertOk()->assertDontSeeHtml('href="'.route('ranking').'"');
         $this->actingAs($ana)->get(route('ranking'))->assertOk()->assertSee('Nenhum ranking ligado')->assertDontSee('Bruno S.');
 
         Livewire::actingAs($classroom->teacher)->test(Ranking::class)
             ->assertSee('Desligado: só você vê.')
             ->assertSeeInOrder(['Bruno Souza', 'Ana Lima', 'Carla Dias'])
             ->call('toggleRanking')
-            ->assertDispatched('toast', message: 'Dev Ranking ligado. A turma já vê a classificação.');
+            ->assertDispatched('toast', message: 'Ranking ligado. A turma já vê a classificação.');
 
         $this->assertTrue($classroom->refresh()->ranking_enabled);
         $this->assertDatabaseHas('audit_logs', ['action' => 'classroom.ranking_on', 'classroom_id' => $classroom->id]);
 
         $this->spend($classroom, $bruno, 40);
 
-        $this->actingAs($ana)->get(route('dashboard'))->assertSee('Dev Ranking');
+        $this->actingAs($ana)->get(route('dashboard'))->assertSeeInOrder(['Ranking'])->assertSeeHtml('href="'.route('ranking').'"');
         $this->actingAs($ana)->get(route('ranking'))->assertOk()
             ->assertSeeInOrder(['1º', 'Bruno S.', '50 SenaCoins', '2º', 'Você', '30 SenaCoins', '2º', 'Carla D.', '30 SenaCoins'])
             ->assertDontSee('Bruno Souza');

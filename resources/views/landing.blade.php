@@ -12,7 +12,7 @@
         @endif
 
         @if ($tab === 'login')
-            <form method="POST" action="{{ route('login.store') }}" class="mt-6 grid gap-4">
+            <form method="POST" action="{{ route('login.store') }}" class="mt-6 grid gap-4" data-stage-transition>
                 @csrf
                 <x-field name="email" label="E-mail" type="email" autocomplete="username" />
                 <x-field name="password" label="Senha" type="password" autocomplete="current-password" />
@@ -23,16 +23,21 @@
                     </label>
                     <a class="text-azul underline underline-offset-2" href="{{ route('password.request') }}">Esqueci a senha</a>
                 </div>
-                <button type="submit" class="btn-px mt-1 w-full">Entrar</button>
+                <button type="submit" class="btn-px mt-1 w-full" data-label="Entrar" data-loading-label="Entrando…">Entrar</button>
             </form>
         @else
-            <form method="POST" action="{{ route('register.store') }}" class="mt-6 grid gap-4">
+            <ol class="auth-steps mt-5" aria-label="Como funciona">
+                <li style="--delay: 0.5s"><span>1</span> Crie a conta</li>
+                <li style="--delay: 0.6s"><span>2</span> Confirme o e-mail</li>
+                <li style="--delay: 0.7s"><span>3</span> Peça para entrar na turma</li>
+            </ol>
+            <form method="POST" action="{{ route('register.store') }}" class="mt-5 grid gap-4">
                 @csrf
                 <x-field name="name" label="Nome" autocomplete="name" />
                 <x-field name="email" label="E-mail" type="email" autocomplete="email" />
                 <x-field name="password" label="Senha" type="password" autocomplete="new-password" hint="Pelo menos 8 caracteres." />
                 <x-field name="password_confirmation" label="Confirme a senha" type="password" autocomplete="new-password" />
-                <button type="submit" class="btn-px mt-1 w-full">Criar conta</button>
+                <button type="submit" class="btn-px mt-1 w-full" data-label="Criar conta" data-loading-label="Criando a conta…">Criar conta</button>
             </form>
         @endif
     </x-auth-scene>

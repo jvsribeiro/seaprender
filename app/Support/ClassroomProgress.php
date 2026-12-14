@@ -204,6 +204,43 @@ final class ClassroomProgress
     }
 
     /**
+     * The checklist of every active classroom of the student in one list, for "Atividades feitas" in the sidebar.
+     * Each activity also carries the name of its classroom, and the lists count the same activities as forStudent().
+     *
+     * @return array{
+     *     total: int,
+     *     done: Collection<int, array<string, mixed>>,
+     *     pending: Collection<int, array<string, mixed>>,
+     *     missed: Collection<int, array<string, mixed>>
+     * }
+     */
+    public static function checklistForStudent(User $student): array
+    {
+        $lists = ['total' => 0, 'done' => collect(), 'pending' => collect(), 'missed' => collect()];
+        $classrooms = $student->enrolledClassrooms()->where('classrooms.status', ClassroomStatus::Active)->orderBy('classrooms.name')->get();
+
+        foreach ($classrooms as $classroom) {
+            $checklist = self::checklist($classroom, $student->id);
+            $lists['total'] += $checklist['total'];
+
+            foreach (['done', 'pending', 'missed'] as $group) {
+                $lists[$group] = $lists[$group]->concat(
+                    $checklist[$group]->map(fn (array $activity): array => [...$activity, 'classroom' => $classroom->name]),
+                );
+            }
+        }
+
+        $newestFirst = fn (string $field): Closure => fn (array $activity): int => $activity[$field]?->getTimestamp() ?? 0;
+
+        return [
+            'total' => $lists['total'],
+            'done' => $lists['done']->sortByDesc($newestFirst('at'))->values(),
+            'pending' => $lists['pending']->sortByDesc($newestFirst('published_at'))->values(),
+            'missed' => $lists['missed']->sortByDesc($newestFirst('published_at'))->values(),
+        ];
+    }
+
+    /**
      * The latest finished live games of one student in the classroom, with the points scored in each.
      *
      * @return Collection<int, stdClass>

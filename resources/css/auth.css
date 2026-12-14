@@ -1,0 +1,395 @@
+/*
+ * Login, sign-up and the other access pages: a moving 8-bit sky, a card that arrives like a game menu,
+ * and the pixel curtain that closes when the person enters and opens again on the next page.
+ * The entrances only move things: text and form are never hidden, even if a browser holds the animations.
+ */
+@layer components {
+    .auth-sky {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .auth-star {
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        background: #fff;
+        animation: auth-twinkle 2.6s steps(1) infinite;
+    }
+
+    .auth-star.is-big {
+        width: 9px;
+        height: 9px;
+        background: var(--color-pessego);
+    }
+
+    /* Without motion the clouds rest at --x; with motion they cross the sky, the far ones slower. */
+    .auth-cloud {
+        position: absolute;
+        left: var(--x, 10%);
+        animation: auth-cloud-pass var(--speed, 80s) linear infinite;
+        animation-delay: var(--delay, 0s);
+    }
+
+    .auth-rise {
+        animation: auth-rise 0.6s steps(6) both;
+        animation-delay: var(--delay, 0s);
+    }
+
+    /* "fase nova." blinks in like the READY of a game; opacity works on the inline words without breaking the lines. */
+    .auth-flash {
+        animation: auth-flash 0.8s steps(1) both 0.35s;
+    }
+
+    .auth-caret {
+        display: inline-block;
+        width: 0.45em;
+        height: 0.1em;
+        margin-left: 0.08em;
+        background: currentColor;
+        animation: auth-blink 1.1s steps(1) infinite;
+    }
+
+    .auth-perks {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+    }
+
+    .auth-perk {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.65rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        background: rgb(7 26 51 / 0.45);
+        box-shadow: 0 0 0 3px rgb(255 255 255 / 0.16);
+        animation: auth-pop 0.45s steps(4) both;
+        animation-delay: var(--delay, 0s);
+    }
+
+    .auth-perk svg {
+        animation: auth-bob 2s steps(4) infinite;
+        animation-delay: var(--delay, 0s);
+    }
+
+    .auth-card {
+        position: relative;
+        animation: auth-card-in 0.55s steps(5) both 0.15s;
+    }
+
+    .auth-card-coin {
+        position: absolute;
+        top: -1.9rem;
+        right: 1.5rem;
+        width: 2.25rem;
+        animation: auth-coin-hop 2.4s steps(4) infinite;
+    }
+
+    .auth-card .auth-tab {
+        transition: transform 120ms steps(2);
+    }
+
+    .auth-card .auth-tab:hover {
+        transform: translateY(-3px);
+    }
+
+    .auth-card .auth-tab[aria-current='page'] {
+        box-shadow: inset 0 -5px 0 0 var(--color-laranja);
+    }
+
+    /* A shine crosses the main button now and then; while the form is sent it keeps crossing. */
+    .auth-card .btn-px {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .auth-card .btn-px::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -40%;
+        width: 25%;
+        pointer-events: none;
+        background: rgb(255 255 255 / 0.4);
+        transform: skewX(-20deg);
+        animation: auth-shine 3.6s steps(10) infinite 1.4s;
+    }
+
+    .auth-card .btn-px[data-loading]::after {
+        animation-duration: 0.9s;
+        animation-delay: 0s;
+    }
+
+    .auth-steps {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.5rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    .auth-steps li {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.55rem 0.25rem;
+        text-align: center;
+        background: var(--color-creme);
+        animation: auth-pop 0.4s steps(4) both;
+        animation-delay: var(--delay, 0s);
+    }
+
+    .auth-steps li span {
+        display: grid;
+        place-items: center;
+        width: 1.6rem;
+        height: 1.6rem;
+        font-family: var(--font-pixel);
+        color: #fff;
+        background: var(--color-azul);
+    }
+
+    /* Small and quiet on the ground, still readable: about 5:1 against it. */
+    .auth-credits {
+        position: absolute;
+        inset-inline: 0;
+        bottom: 0.4rem;
+        z-index: 10;
+        padding-inline: 1rem;
+        font-size: 0.62rem;
+        line-height: 1.25;
+        letter-spacing: 0.02em;
+        text-align: center;
+        text-wrap: balance;
+        color: rgb(255 255 255 / 0.6);
+    }
+
+    @media (min-width: 40rem) {
+        .auth-credits {
+            bottom: 0.7rem;
+            font-size: 0.65rem;
+        }
+    }
+
+    .stage-curtain {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    .stage-curtain i {
+        background: var(--shade, var(--color-azul));
+        transform: scale(0);
+    }
+
+    .stage-curtain.is-closing {
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .stage-curtain.is-closing i {
+        animation: stage-tile-in 0.3s steps(3) both;
+        animation-delay: calc(var(--order) * 20ms);
+    }
+
+    .stage-curtain.is-opening {
+        visibility: visible;
+    }
+
+    .stage-curtain.is-opening i {
+        transform: scale(1.02);
+        animation: stage-tile-out 0.3s steps(3) both;
+        animation-delay: calc(0.8s + var(--order) * 24ms);
+    }
+
+    .stage-curtain-label {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        font-family: var(--font-pixel);
+        font-size: clamp(1.6rem, 5vw, 3.4rem);
+        font-weight: 700;
+        line-height: 1.05;
+        color: #fff;
+        text-align: center;
+        text-shadow: 4px 4px 0 var(--color-noite);
+        opacity: 0;
+    }
+
+    .stage-curtain-name {
+        font-family: var(--font-marca);
+        font-size: clamp(1rem, 2.4vw, 1.5rem);
+        color: var(--color-pessego);
+        text-shadow: none;
+    }
+
+    .stage-curtain.is-closing .stage-curtain-label {
+        animation: stage-label-in 0.3s steps(3) both 0.3s;
+    }
+
+    .stage-curtain.is-opening .stage-curtain-label {
+        animation: stage-banner 1.1s steps(8) both;
+    }
+}
+
+@keyframes auth-twinkle {
+    50% {
+        opacity: 0.2;
+    }
+}
+
+@keyframes auth-cloud-pass {
+    from {
+        left: -12rem;
+    }
+
+    to {
+        left: 100%;
+    }
+}
+
+@keyframes auth-rise {
+    from {
+        transform: translateY(1.5rem);
+    }
+}
+
+@keyframes auth-flash {
+    25%, 75% {
+        opacity: 0.15;
+    }
+}
+
+@keyframes auth-blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+@keyframes auth-pop {
+    from {
+        transform: scale(0.6);
+    }
+}
+
+@keyframes auth-bob {
+    50% {
+        transform: translateY(-4px);
+    }
+}
+
+@keyframes auth-card-in {
+    from {
+        transform: translateY(2.5rem);
+    }
+}
+
+@keyframes auth-coin-hop {
+    0%, 55%, 85%, 100% {
+        transform: translateY(0);
+    }
+
+    70% {
+        transform: translateY(-0.9rem) scaleX(0.3);
+    }
+}
+
+@keyframes auth-shine {
+    0% {
+        left: -40%;
+    }
+
+    30%, 100% {
+        left: 130%;
+    }
+}
+
+@keyframes stage-tile-in {
+    from {
+        transform: scale(0);
+    }
+
+    to {
+        transform: scale(1.02);
+    }
+}
+
+@keyframes stage-tile-out {
+    from {
+        transform: scale(1.02);
+    }
+
+    to {
+        transform: scale(0);
+    }
+}
+
+@keyframes stage-label-in {
+    from {
+        opacity: 0;
+        transform: scale(0.7);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes stage-banner {
+    0% {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+
+    20%, 70% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.15);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-star,
+    .auth-cloud,
+    .auth-rise,
+    .auth-flash,
+    .auth-caret,
+    .auth-perk,
+    .auth-perk svg,
+    .auth-card,
+    .auth-card-coin,
+    .auth-card .btn-px::after,
+    .auth-steps li {
+        animation: none;
+    }
+
+    .auth-card .auth-tab {
+        transition: none;
+    }
+
+    .stage-curtain {
+        display: none;
+    }
+}

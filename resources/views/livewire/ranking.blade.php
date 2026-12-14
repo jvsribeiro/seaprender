@@ -1,6 +1,6 @@
 <div>
     <x-ui.page-header
-        title="Dev Ranking"
+        title="Ranking"
         :subtitle="auth()->user()->isStudent()
             ? 'Quem mais ganhou SenaCoins na turma. Gastar na lojinha não tira ninguém do lugar.'
             : 'Você decide se cada turma vê o ranking. Ele começa desligado e dá para desligar quando quiser.'"
@@ -9,9 +9,9 @@
     @if ($classroom === null)
         <div class="card">
             @if (auth()->user()->isStudent())
-                <x-ui.empty title="Nenhum ranking ligado" sprite="trophy">O Dev Ranking aparece aqui quando o professor ligar na sua turma.</x-ui.empty>
+                <x-ui.empty title="Nenhum ranking ligado" sprite="trophy">O Ranking aparece aqui quando o professor ligar na sua turma.</x-ui.empty>
             @else
-                <x-ui.empty title="Nenhuma turma em andamento" sprite="trophy">Crie uma turma para usar o Dev Ranking.</x-ui.empty>
+                <x-ui.empty title="Nenhuma turma em andamento" sprite="trophy">Crie uma turma para usar o Ranking.</x-ui.empty>
             @endif
         </div>
     @else

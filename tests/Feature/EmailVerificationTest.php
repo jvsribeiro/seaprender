@@ -56,14 +56,16 @@ class EmailVerificationTest extends TestCase
 
     public function test_link_from_the_email_confirms_the_account_and_opens_the_dashboard(): void
     {
-        $user = User::factory()->unverified()->create();
+        $user = User::factory()->unverified()->create(['name' => 'Davi Rocha']);
         $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
 
         $response = $this->actingAs($user)->get($link);
 
-        $response->assertRedirect(route('dashboard'))->assertSessionHas('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!');
+        $response->assertRedirect(route('dashboard'))
+            ->assertSessionHas('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!')
+            ->assertSessionHas('entrance', 'Davi');
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
-        $this->get(route('dashboard'))->assertOk();
+        $this->get(route('dashboard'))->assertOk()->assertSeeInOrder(['Fase iniciada!', 'Boas-vindas, Davi!']);
     }
 
     public function test_link_for_another_address_does_not_confirm_the_account(): void

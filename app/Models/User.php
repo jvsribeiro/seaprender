@@ -118,9 +118,9 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Students see the Dev Ranking only when a teacher turned it on in one of their running classes.
+     * Students see the Ranking only when a teacher turned it on in one of their running classes.
      */
-    public function seesDevRanking(): bool
+    public function seesRanking(): bool
     {
         return ! $this->isStudent() || $this->enrolledClassrooms()
             ->where('classrooms.status', ClassroomStatus::Active->value)

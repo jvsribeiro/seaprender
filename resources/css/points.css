@@ -404,7 +404,7 @@
     }
 }
 
-/* Dev Ranking: an optional class ranking by SenaCoins earned. */
+/* Ranking: an optional class ranking by SenaCoins earned. */
 @layer components {
     .ranking-switch {
         display: grid;

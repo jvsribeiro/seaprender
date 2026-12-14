@@ -35,8 +35,8 @@
                 @if (auth()->user()->isStudent())
                     <x-ui.nav-link :href="route('classrooms.browse')" :active="request()->routeIs('classrooms.browse')" sprite="lens" data-tour="nav-browse">Procurar turmas</x-ui.nav-link>
                 @endif
-                @if (auth()->user()->seesDevRanking())
-                    <x-ui.nav-link :href="route('ranking')" :active="request()->routeIs('ranking')" sprite="trophy" data-tour="nav-ranking">Dev Ranking</x-ui.nav-link>
+                @if (auth()->user()->seesRanking())
+                    <x-ui.nav-link :href="route('ranking')" :active="request()->routeIs('ranking')" sprite="trophy" data-tour="nav-ranking">Ranking</x-ui.nav-link>
                 @endif
                 @if (auth()->user()->isStudent())
                     <x-ui.nav-link :href="route('account.points')" :active="request()->routeIs('account.points')" sprite="coin">Meus SenaCoins</x-ui.nav-link>
@@ -54,15 +54,9 @@
                 <div class="min-w-0 flex-1">
                     <p class="truncate font-semibold">{{ auth()->user()->name }}</p>
                     <p class="text-sm text-white/80">{{ auth()->user()->role->label() }}</p>
-                    @isset($studentProgress)
-                        <div class="my-2 grid gap-1">
-                            <p class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs font-semibold">
-                                <span>Progresso geral</span>
-                                <span>{{ $studentProgress['completed'] }} de {{ $studentProgress['total'] }}</span>
-                            </p>
-                            <progress class="block h-2 w-full accent-pessego" value="{{ $studentProgress['completed'] }}" max="{{ max(1, $studentProgress['total']) }}" aria-label="Progresso geral nas atividades" aria-valuetext="{{ $studentProgress['completed'] }} de {{ $studentProgress['total'] }} atividades concluídas"></progress>
-                        </div>
-                    @endisset
+                    @if (auth()->user()->isStudent())
+                        <livewire:my-activities />
+                    @endif
                     <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                         @if ($pageTour)
                             <button type="button" class="btn-quiet text-sm" data-tour="tour-replay" x-on:click="menu = false; $dispatch('tour-start')">Ver o tour</button>
@@ -84,5 +78,9 @@
 
     <x-ui.toasts />
     <livewire:tour :name="$pageTour" />
+
+    @if (session('entrance'))
+        <x-stage-curtain mode="opening" :name="session('entrance')" x-data x-init="setTimeout(() => $el.remove(), 2200)" />
+    @endif
 </body>
 </html>

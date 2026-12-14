@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The Dev Ranking of a class: its students ordered by the SenaCoins they earned there.
+ * The Ranking of a class: its students ordered by the SenaCoins they earned there.
  * Spending in the shop does not move anyone down, and equal totals share the position.
  */
 final class ClassroomRanking

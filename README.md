@@ -60,7 +60,7 @@ Abra uma turma para acessar as ferramentas abaixo.
 
 O aluno vê o saldo de SenaCoins no canto da tela e o histórico em **Meus SenaCoins**. O sininho avisa SenaCoins recebidos, atividades novas e pedidos da lojinha, e se atualiza sozinho a cada 10 segundos. Os sons 8-bit só tocam depois de uma ação da pessoa, e o botão de som no topo desliga todos.
 
-O **Dev Ranking**, no menu, mostra quem mais ganhou SenaCoins em cada turma. Ele começa desligado, e o professor liga ou desliga por turma, porque ranking nem sempre ajuda. O aluno vê até o 10º lugar, com os colegas pelo primeiro nome e a inicial, e sempre a própria posição. Gastar na lojinha não tira ninguém do lugar.
+O **Ranking**, no menu, mostra quem mais ganhou SenaCoins em cada turma. Ele começa desligado, e o professor liga ou desliga por turma, porque ranking nem sempre ajuda. O aluno vê até o 10º lugar, com os colegas pelo primeiro nome e a inicial, e sempre a própria posição. Gastar na lojinha não tira ninguém do lugar.
 
 **Encerrar turma** deixa a turma só para leitura: o aluno continua vendo o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata, e o código de entrada para de funcionar. As turmas encerradas ficam numa seção própria da lista. O professor ou a administração pode reabrir ou **Excluir de vez**, digitando o nome da turma para confirmar.
 

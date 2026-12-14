@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Http\Responses\LoginResponse;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,6 +15,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\VerifyEmailResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
@@ -28,12 +30,18 @@ class FortifyServiceProvider extends ServiceProvider
         // Unknown e-mails get the same answer as known ones, so the form cannot reveal who has an account.
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, SuccessfulPasswordResetLinkRequestResponse::class);
 
-        // After the link in the e-mail, the person lands where they were going and sees that the account is free to use.
+        // The first page after the password opens with the "Fase iniciada!" curtain.
+        $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
+
+        // After the link in the e-mail, the person lands where they were going, sees that the account is free to use
+        // and gets the same curtain as a login, since it is the first time they enter.
         $this->app->instance(VerifyEmailResponse::class, new class implements VerifyEmailResponse
         {
             public function toResponse($request): RedirectResponse
             {
-                return redirect()->intended(route('dashboard'))->with('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!');
+                return redirect()->intended(route('dashboard'))
+                    ->with('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!')
+                    ->with('entrance', str($request->user()->name)->before(' ')->toString());
             }
         });
     }

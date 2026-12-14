@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\EnrollmentStatus;
 use App\Enums\PostType;
+use App\Livewire\MyActivities;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Post;
@@ -61,7 +62,7 @@ class DashboardTest extends TestCase
             ->assertSeeInOrder(['Turmas ativas', '2', 'Alunos matriculados'], false);
     }
 
-    public function test_sidebar_progress_counts_only_activities_in_the_students_active_classes(): void
+    public function test_sidebar_counts_done_activities_only_in_the_students_active_classes(): void
     {
         $student = User::factory()->create();
         $first = Enrollment::factory()->for($student)->create()->classroom;
@@ -78,8 +79,11 @@ class DashboardTest extends TestCase
         Quiz::factory()->for($second)->create();
 
         $this->actingAs($student)->get(route('dashboard'))
-            ->assertOk()->assertSeeHtml('value="1" max="2" aria-label="Progresso geral nas atividades"');
-        $this->actingAs($first->teacher)->get(route('dashboard'))->assertDontSee('Progresso geral nas atividades');
+            ->assertOk()
+            ->assertSeeLivewire(MyActivities::class)
+            ->assertSeeInOrder(['Atividades feitas', '1 de 2'])
+            ->assertSeeHtml('value="1" max="2"');
+        $this->actingAs($first->teacher)->get(route('dashboard'))->assertDontSeeLivewire(MyActivities::class);
     }
 
     public function test_admin_sees_the_administration_menu(): void
