@@ -177,7 +177,4 @@ Feita em 14/12/2026, no branch `feat/aula-interativa-ia`.
 | `npm run build` e `pint` | Concluídos |
 | Navegador, professor | Roleta (14 notas), dado e cronômetro (tique nos últimos segundos e alarme) tocando, botão de som silenciando tudo, Dev Ranking com a turma toda |
 | Navegador, aluna | Saldo no canto, Dev Ranking só com a turma ligada, colegas abreviados e a própria posição |
-
-### Pendências
-
-- [ ] Apontar `curl.cainfo` e `openssl.cafile` no `php.ini` local para a IA funcionar sem o erro cURL 60
+| Navegador, IA | **Melhorar texto com IA** devolveu o rascunho revisado, depois de apontar `curl.cainfo` e `openssl.cafile` no `php.ini` local |
