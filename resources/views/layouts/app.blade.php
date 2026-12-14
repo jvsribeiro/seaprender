@@ -57,15 +57,22 @@
                     @if (auth()->user()->isStudent())
                         <livewire:my-activities />
                     @endif
-                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <form method="POST" action="{{ route('logout') }}" class="mt-1">
+                        @csrf
+                        <button type="submit" class="btn-quiet text-sm">Sair</button>
+                    </form>
+                </div>
+                {{-- The other account options wait behind the gear, which opens upward over the menu. --}}
+                <div class="account-menu self-start" x-data="{ options: false }" x-on:click.outside="options = false" x-on:keydown.escape="options = false; $refs.gear.focus()">
+                    <button type="button" class="account-menu-button" x-ref="gear" data-tour="tour-replay" x-on:click="options = ! options" x-bind:aria-expanded="options ? 'true' : 'false'" aria-expanded="false" aria-controls="opcoes-da-conta">
+                        <x-pixel name="gear" class="w-8" />
+                        <span class="sr-only">Opções da conta</span>
+                    </button>
+                    <div id="opcoes-da-conta" class="account-menu-panel" x-show="options" x-cloak x-transition.opacity.duration.100ms>
                         @if ($pageTour)
-                            <button type="button" class="btn-quiet text-sm" data-tour="tour-replay" x-on:click="menu = false; $dispatch('tour-start')">Ver o tour</button>
+                            <button type="button" class="account-menu-item" x-on:click="options = false; menu = false; $dispatch('tour-start')">Ver o tour</button>
                         @endif
-                        <a class="btn-quiet text-sm" href="{{ route('password.change') }}" wire:navigate>Trocar senha</a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="btn-quiet text-sm">Sair</button>
-                        </form>
+                        <a class="account-menu-item" href="{{ route('password.change') }}" wire:navigate>Trocar senha</a>
                     </div>
                 </div>
             </div>

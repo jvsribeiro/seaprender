@@ -86,6 +86,20 @@ class DashboardTest extends TestCase
         $this->actingAs($first->teacher)->get(route('dashboard'))->assertDontSeeLivewire(MyActivities::class);
     }
 
+    public function test_sidebar_keeps_the_exit_in_sight_and_puts_the_tour_and_the_password_behind_the_gear(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
+            ->assertSeeHtmlInOrder([
+                '>Sair</button>',
+                'data-tour="tour-replay"',
+                '<span class="sr-only">Opções da conta</span>',
+                'id="opcoes-da-conta" class="account-menu-panel" x-show="options" x-cloak',
+                '>Ver o tour</button>',
+                'href="'.route('password.change').'"',
+                '>Trocar senha</a>',
+            ]);
+    }
+
     public function test_admin_sees_the_administration_menu(): void
     {
         $this->actingAs(User::factory()->admin()->create())

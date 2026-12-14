@@ -600,6 +600,66 @@
         border-left: 6px solid var(--color-laranja);
     }
 
+    /* The account options in the menu footer: a gear that turns a quarter and opens a list upward, over the menu. */
+    .account-menu {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .account-menu-button {
+        display: grid;
+        place-items: center;
+        width: 2.5rem;
+        height: 2.5rem;
+        cursor: pointer;
+        background: transparent;
+        border: 2px solid transparent;
+        transition: background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+
+    .account-menu-button svg {
+        transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .account-menu-button:hover,
+    .account-menu-button[aria-expanded='true'] {
+        background: rgb(255 255 255 / 0.12);
+        border-color: rgb(255 255 255 / 0.35);
+    }
+
+    .account-menu-button[aria-expanded='true'] svg {
+        transform: rotate(90deg);
+    }
+
+    .account-menu-panel {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 0.4rem);
+        z-index: 30;
+        display: grid;
+        min-width: 11rem;
+        padding: 0.35rem;
+        color: var(--color-noite);
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 4px 4px 0 0 rgb(7 26 51 / 0.35);
+    }
+
+    .account-menu-item {
+        display: block;
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        background: transparent;
+    }
+
+    .account-menu-item:hover {
+        background: var(--color-creme);
+    }
+
     /* An on/off choice of the administration: what it does now, and the button that changes it. */
     .setting-switch {
         display: flex;
@@ -651,7 +711,7 @@
     outline-color: var(--color-laranja);
 }
 
-:where(.bg-white, .card, .modal) :focus-visible {
+:where(.bg-white, .card, .modal, .account-menu-panel) :focus-visible {
     outline-color: var(--color-azul);
 }
 
@@ -676,6 +736,10 @@
     .coin,
     .cloud {
         animation: none;
+    }
+
+    .account-menu-button svg {
+        transition: none;
     }
 }
 

@@ -21,7 +21,7 @@ final class GuidedTours
                 ['target' => '[data-tour="nav-browse"]', 'title' => 'Entre na sua turma', 'text' => 'Abra "Procurar turmas" e digite o código que o professor passou. O professor aprova o seu pedido e a turma abre para você.'],
                 ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Suas turmas', 'text' => 'Depois de entrar, a turma fica guardada aqui. É por este caminho que você volta ao mural, aos quizzes e à lojinha.'],
                 ['target' => '[data-tour="nav-dashboard"]', 'title' => 'Seu painel', 'text' => 'O painel mostra o seu progresso em cada turma e o que ainda está pendente.'],
-                ['target' => '[data-tour="tour-replay"]', 'title' => 'Tudo pronto!', 'text' => 'Quer rever este passeio? Use "Ver o tour" no menu sempre que precisar.'],
+                ['target' => '[data-tour="tour-replay"]', 'title' => 'Tudo pronto!', 'text' => 'Quer rever este passeio? Abra a engrenagem, aqui no menu, e escolha "Ver o tour". Lá também dá para trocar a senha.'],
             ],
         ],
         'student-browse' => [
@@ -52,7 +52,7 @@ final class GuidedTours
                 ['target' => null, 'title' => 'Boas-vindas ao ZeraFase!', 'text' => 'Mural, quizzes, formulários, jogo ao vivo, ferramentas de aula e lojinha de SenaCoins em um só lugar. Veja por onde começar.'],
                 ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Crie a sua turma', 'text' => 'Em "Turmas" você cria a turma. Ela ganha um código: os alunos pedem para entrar com ele e você aprova.'],
                 ['target' => '[data-tour="nav-ranking"]', 'title' => 'Ranking', 'text' => 'Um ranking da turma por SenaCoins ganhos. Ele começa desligado: você liga só nas turmas em que achar que ajuda.'],
-                ['target' => '[data-tour="tour-replay"]', 'title' => 'Passeio em cada tela', 'text' => 'Ao abrir uma turma, outro passeio rápido apresenta cada ferramenta. Para rever, use "Ver o tour".'],
+                ['target' => '[data-tour="tour-replay"]', 'title' => 'Passeio em cada tela', 'text' => 'Ao abrir uma turma, outro passeio rápido apresenta cada ferramenta. Para rever, abra a engrenagem no menu e escolha "Ver o tour".'],
             ],
         ],
         'teacher-classroom' => [
