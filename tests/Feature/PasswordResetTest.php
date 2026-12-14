@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\Constraints\SeeInOrder;
 use Tests\TestCase;
@@ -60,6 +61,28 @@ class PasswordResetTest extends TestCase
 
         $this->post('/login', ['email' => $user->email, 'password' => 'nova-senha-de-teste'])
             ->assertRedirect('/painel');
+    }
+
+    public function test_new_password_from_the_emailed_link_signs_out_every_device_of_the_account(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+        DB::table('sessions')->insert([
+            ['id' => 'aparelho-esquecido', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp],
+            ['id' => 'sessao-de-outra-pessoa', 'user_id' => User::factory()->create()->id, 'payload' => '', 'last_activity' => now()->timestamp],
+        ]);
+        $this->post(route('password.email'), ['email' => $user->email]);
+        $token = Notification::sent($user, ResetPassword::class)->sole()->token;
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'nova-senha-de-teste',
+            'password_confirmation' => 'nova-senha-de-teste',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'aparelho-esquecido']);
+        $this->assertDatabaseHas('sessions', ['id' => 'sessao-de-outra-pessoa']);
     }
 
     public function test_unknown_email_gets_the_same_answer(): void

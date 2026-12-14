@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\LessonAssistant;
+use App\Http\Middleware\RequireEmailConfirmation;
+use App\Http\Middleware\RequirePasswordChange;
 use App\Models\User;
 use App\Support\Ai\OpenAiLessonAssistant;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -10,6 +12,7 @@ use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -29,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::define('administer', fn (User $user): bool => $user->isAdmin());
+
+        // Component actions arrive at the Livewire endpoint, not at the page: the account gates of the page hold for them too.
+        Livewire::addPersistentMiddleware([RequireEmailConfirmation::class, RequirePasswordChange::class]);
 
         // The confirmation e-mail greets the person by name and says what comes after the link.
         VerifyEmail::toMailUsing(fn (User $user, string $url): MailMessage => (new MailMessage)
