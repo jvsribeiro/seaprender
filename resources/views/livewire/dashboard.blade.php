@@ -35,7 +35,7 @@
                 @foreach ($recentPosts as $post)
                     <li wire:key="post-{{ $post->id }}">
                         <a class="flex items-center gap-3 py-2.5" href="{{ route('classrooms.show', $post->classroom_id) }}" wire:navigate>
-                            <x-pixel :name="$post->type->sprite()" class="w-7 shrink-0" />
+                            <x-pixel :name="$post->type->sprite()" class="w-7 shrink-0" on-light />
                             <span class="min-w-0 flex-1">
                                 <span class="block truncate font-semibold text-azul underline-offset-2 hover:underline">{{ $post->title }}</span>
                                 <span class="block truncate text-sm">{{ $post->type->label() }} · {{ $post->classroom->name }} · {{ $post->created_at->diffForHumans() }}</span>

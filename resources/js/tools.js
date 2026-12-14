@@ -1,5 +1,6 @@
 // Alpine components of the lesson tools.
-const SOUND_KEY = 'se-aprender:ferramentas:som';
+import { chiptune } from './chiptune';
+
 const LAST_TOOL_KEY = 'se-aprender:ferramentas:ultima';
 const TURN = Math.PI * 2;
 const MAX_LABELLED_SLICES = 24;
@@ -72,52 +73,12 @@ function randomInt(max) {
     return buffer[0] % max;
 }
 
-// Sounds are synthesized, so the tools ship no audio files. They stay off until the teacher turns them on.
+// The tools use the platform's 8-bit sounds, muted by the sound switch in the top bar.
 const sound = {
-    context: null,
-    on: remember.get(SOUND_KEY) === '1',
-
-    play(frequency, duration, { volume = 0.06, delay = 0 } = {}) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-
-        if (!this.on || !AudioContext) {
-            return;
-        }
-
-        try {
-            this.context ??= new AudioContext();
-            if (this.context.state === 'suspended') {
-                this.context.resume();
-            }
-
-            const start = this.context.currentTime + delay;
-            const oscillator = this.context.createOscillator();
-            const gain = this.context.createGain();
-
-            oscillator.type = 'square';
-            oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(volume, start);
-            gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-            oscillator.connect(gain).connect(this.context.destination);
-            oscillator.start(start);
-            oscillator.stop(start + duration);
-        } catch {
-            // The tools work the same without sound.
-        }
-    },
-
-    tick() {
-        this.play(880, 0.03, { volume: 0.03 });
-    },
-
-    ding() {
-        this.play(659, 0.12);
-        this.play(988, 0.3, { delay: 0.12 });
-    },
-
-    alarm() {
-        [0, 0.35, 0.7].forEach((delay) => this.play(1046, 0.25, { delay, volume: 0.08 }));
-    },
+    tick: () => chiptune.play('tick'),
+    roll: () => chiptune.play('roll'),
+    ding: () => chiptune.play('ding'),
+    alarm: () => chiptune.play('alarm'),
 };
 
 function sliceColors(index, count) {
@@ -335,16 +296,6 @@ function loadTeams(key) {
 document.addEventListener('alpine:init', () => {
     const Alpine = window.Alpine;
 
-    Alpine.store('lessonSound', {
-        on: sound.on,
-
-        toggle() {
-            this.on = !this.on;
-            sound.on = this.on;
-            remember.set(SOUND_KEY, this.on ? '1' : '0');
-            sound.ding();
-        },
-    });
 
     // The launcher: one panel open at a time, chosen in the browser and reachable by hash.
     Alpine.data('lessonTools', () => ({
@@ -743,7 +694,7 @@ document.addEventListener('alpine:init', () => {
             this.rolling = true;
             this.roller = window.setInterval(() => {
                 this.value = randomInt(this.sides) + 1;
-                sound.tick();
+                sound.roll();
 
                 if (++turns >= 10) {
                     window.clearInterval(this.roller);

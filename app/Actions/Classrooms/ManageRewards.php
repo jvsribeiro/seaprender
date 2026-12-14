@@ -7,9 +7,11 @@ use App\Enums\PointRule;
 use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use stdClass;
 
@@ -30,6 +32,7 @@ class ManageRewards
             }
 
             $this->entry($classroom, $studentId, $actor, $amount, $reason, operationId: $operationId);
+            $student->notify(ClassroomNotice::pointsEarned($classroom, $amount, $reason));
             $this->recordAuditLog->handle($actor, 'reward.points_awarded', $classroom, [
                 'student' => $student->name,
                 'points' => $amount,
@@ -154,6 +157,7 @@ class ManageRewards
             foreach ($studentIds as $position => $studentId) {
                 $this->entry($classroom, $studentId, $actor, $amount, $reason, operationId: $position === 0 ? $operationId : null);
             }
+            Notification::send($students, ClassroomNotice::pointsEarned($classroom, $amount, $reason));
 
             $this->recordAuditLog->handle($actor, 'reward.points_awarded', $classroom, [
                 'student' => count($students) === 1 ? $students[0]->name : count($students).' alunos',
@@ -188,7 +192,7 @@ class ManageRewards
                 throw ValidationException::withMessages(['shop' => 'Esse brinde está indisponível.']);
             }
             if ($entries->sum('amount') < $reward->cost) {
-                throw ValidationException::withMessages(['shop' => 'Seu saldo de pontos é insuficiente para este brinde.']);
+                throw ValidationException::withMessages(['shop' => 'Seu saldo de SenaCoins é insuficiente para este brinde.']);
             }
 
             $redemptionId = DB::table('reward_redemptions')->insertGetId([
@@ -202,6 +206,7 @@ class ManageRewards
             DB::table('classroom_rewards')->where('id', $reward->id)->decrement('stock', 1, ['updated_at' => now()]);
             $this->entry($classroom, $student->id, $student, -$reward->cost, 'Resgate de '.$reward->title, $redemptionId, $operationId);
             $this->recordAuditLog->handle($student, 'reward.redeemed', $classroom, ['title' => $reward->title, 'points' => $reward->cost]);
+            $classroom->teacher?->notify(ClassroomNotice::rewardRedeemed($classroom, $student->name, $reward->title));
         });
     }
 
@@ -240,6 +245,10 @@ class ManageRewards
                 'student' => $redemption->name,
                 'points' => $redemption->cost,
             ]);
+
+            if ($redemption->user_id !== null) {
+                User::query()->find($redemption->user_id)?->notify(ClassroomNotice::redemptionSettled($classroom, $redemption->title, $delivered, (int) $redemption->cost));
+            }
         });
     }
 

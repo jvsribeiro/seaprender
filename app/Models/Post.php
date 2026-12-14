@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['author_id', 'subject_id', 'quiz_id', 'live_quiz_id', 'form_id', 'tool_key', 'type', 'title', 'body', 'url', 'file_path', 'file_name', 'due_on', 'poll_options'])]
+#[Fillable(['author_id', 'subject_id', 'quiz_id', 'live_quiz_id', 'form_id', 'tool_key', 'type', 'title', 'body', 'url', 'file_path', 'file_name', 'due_on', 'poll_options', 'interaction_points'])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
@@ -45,6 +45,7 @@ class Post extends Model
             'pinned_at' => 'datetime',
             'comments_locked' => 'boolean',
             'poll_options' => 'array',
+            'interaction_points' => 'integer',
             'type' => PostType::class,
         ];
     }

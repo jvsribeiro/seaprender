@@ -21,8 +21,32 @@
         </div>
     @endif
 
-    <div class="mb-5 flex flex-wrap gap-2" role="group" aria-label="Como ler as respostas">
-        <button type="button" class="chip" aria-pressed="{{ $tab === 'resumo' ? 'true' : 'false' }}" wire:click="show('resumo')">Resumo por pergunta</button>
+    <form wire:submit="savePoints" class="card mb-6">
+        <x-points-settings
+            value-hint="Cada aluno que enviar recebe este valor. Em Por aluno, você pode dar outro valor depois de ler."
+            instant-hint="Assim que o aluno envia as respostas."
+            later-hint="Você lê as respostas e dá os SenaCoins para um aluno ou para todos."
+        >
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                @if ($classroom->isActive())
+                    <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="savePoints">Salvar SenaCoins</x-ui.button>
+                @endif
+                @if ($waiting > 0 && $classroom->isActive() && $form->pointValue() > 0)
+                    <x-ui.confirm title="Dar os SenaCoins a todos?" label="Dar SenaCoins" action="releaseAll">
+                        <x-slot:trigger><x-ui.button>Dar {{ $form->pointValue() }} SenaCoins a quem enviou</x-ui.button></x-slot:trigger>
+                        {{ $waiting === 1 ? '1 aluno recebe' : "{$waiting} alunos recebem" }} {{ $form->pointValue() }} SenaCoins agora. Quem já recebeu não ganha de novo.
+                    </x-ui.confirm>
+                    <span class="text-sm font-semibold" role="status">{{ $waiting === 1 ? '1 aluno esperando os SenaCoins' : "{$waiting} alunos esperando os SenaCoins" }}</span>
+                @elseif ($waiting > 0 && ! $classroom->isActive())
+                    <span class="text-sm" role="status">{{ $waiting === 1 ? '1 aluno esperando os SenaCoins' : "{$waiting} alunos esperando os SenaCoins" }}. Reabra a turma para dar os SenaCoins.</span>
+                @elseif ($answeredCount > 0 && $waiting === 0)
+                    <span class="text-sm" role="status">Todos que responderam já receberam os SenaCoins.</span>
+                @endif
+            </div>
+        </x-points-settings>
+    </form>
+
+    <div class="mb-5 flex flex-wrap gap-2" role="group" aria-label="Como ler as respostas">        <button type="button" class="chip" aria-pressed="{{ $tab === 'resumo' ? 'true' : 'false' }}" wire:click="show('resumo')">Resumo por pergunta</button>
         <button type="button" class="chip" aria-pressed="{{ $tab === 'alunos' ? 'true' : 'false' }}" wire:click="show('alunos')">Por aluno</button>
     </div>
 
@@ -50,6 +74,24 @@
                 </div>
             </div>
 
+            @if ($response && $form->pointValue() > 0)
+                <div class="card points-give" wire:key="student-points">
+                    <x-pixel name="coin" class="w-9 shrink-0" />
+                    @if (isset($paid[$selected->id]))
+                        <p class="min-w-0 flex-1 font-semibold">Recebeu +{{ $paid[$selected->id] }} {{ $paid[$selected->id] === 1 ? 'SenaCoin' : 'SenaCoins' }} por este formulário.</p>
+                    @elseif ($classroom->isActive())
+                        <form wire:submit="giveStudentPoints" class="flex min-w-0 flex-1 flex-wrap items-end gap-3">
+                            <div>
+                                <label for="studentPoints" class="mb-1 block text-sm font-semibold">SenaCoins para {{ \Illuminate\Support\Str::words($selected->name, 1, '') }}</label>
+                                <input id="studentPoints" type="number" min="1" max="1000" inputmode="numeric" class="field-input w-28 font-marca text-lg font-bold tabular-nums" wire:model="studentPoints">
+                            </div>
+                            <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="giveStudentPoints">Dar SenaCoins</x-ui.button>
+                            <p class="basis-full text-sm text-noite/75">Leia as respostas e escolha quanto dar. O formulário vale {{ $form->pointValue() }}.</p>
+                            @error('studentPoints') <p class="basis-full text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
+                        </form>
+                    @endif
+                </div>
+            @endif
             @if ($response)
                 @foreach ($questions as $index => $item)
                     @php
@@ -161,6 +203,7 @@
                             </div>
                             @if ($response)
                                 <span class="text-sm">Enviou em {{ $response->created_at->format('d/m · H:i') }}</span>
+                                <span @class(['text-sm font-semibold', 'text-azul' => isset($paid[$entry->id]), 'text-noite/70' => ! isset($paid[$entry->id])])>{{ isset($paid[$entry->id]) ? '+'.$paid[$entry->id].' SenaCoins' : 'sem SenaCoins ainda' }}</span>
                                 <button type="button" class="btn-quiet text-sm text-azul" wire:click="openStudent({{ $entry->id }})">Ver respostas<span class="sr-only"> de {{ $entry->name }}</span></button>
                             @else
                                 <span class="text-sm text-noite/75">Não respondeu</span>

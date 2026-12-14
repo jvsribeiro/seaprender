@@ -3,11 +3,14 @@
 namespace App\Actions\Posts;
 
 use App\Actions\RecordAuditLog;
+use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\Post;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 class PublishPost
@@ -31,6 +34,7 @@ class PublishPost
                 $post = $classroom->posts()->firstOrCreate($key, [...$attributes, 'author_id' => $author->id]);
                 if ($post->wasRecentlyCreated) {
                     $this->recordAuditLog->handle($author, 'post.published', $post, ['title' => $post->title]);
+                    $this->tellStudents($post);
                 }
 
                 return $post;
@@ -45,7 +49,19 @@ class PublishPost
         $post = $classroom->posts()->create([...$attributes, 'author_id' => $author->id]);
 
         $this->recordAuditLog->handle($author, 'post.published', $post, ['title' => $post->title]);
+        $this->tellStudents($post);
 
         return $post;
+    }
+
+    /**
+     * A line in the bell of every student enrolled in the class.
+     */
+    private function tellStudents(Post $post): void
+    {
+        $students = User::query()->where('role', UserRole::Student)
+            ->whereIn('id', $post->classroom->activeEnrollments()->select('user_id'))->get();
+
+        Notification::send($students, ClassroomNotice::activityPublished($post));
     }
 }

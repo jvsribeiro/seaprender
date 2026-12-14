@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use Carbon\CarbonInterface;
 use Database\Factories\LiveQuizFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -10,7 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['classroom_id', 'question_game_id', 'game_settings', 'title', 'questions', 'seconds_per_question', 'phase', 'question_index', 'question_ends_at'])]
+#[Fillable(['classroom_id', 'question_game_id', 'game_settings', 'title', 'questions', 'seconds_per_question', 'phase', 'question_index', 'question_ends_at', 'point_settings', 'points_granted_at', 'answers_published_at'])]
 #[Hidden(['questions'])]
 class LiveQuiz extends Model
 {
@@ -49,6 +51,9 @@ class LiveQuiz extends Model
             'questions' => 'array',
             'game_settings' => 'array',
             'question_ends_at' => 'datetime',
+            'point_settings' => 'array',
+            'points_granted_at' => 'datetime',
+            'answers_published_at' => 'datetime',
         ];
     }
 
@@ -110,5 +115,65 @@ class LiveQuiz extends Model
     public function isLastQuestion(): bool
     {
         return $this->question_index + 1 >= count($this->questions);
+    }
+
+    /**
+     * Shop points of the room: what the teacher chose for the game, or the classroom defaults for older rooms.
+     *
+     * @return array{played: int, first: int, second: int, third: int, timing: PointTiming}
+     */
+    public function pointSettings(): array
+    {
+        return self::resolvePointSettings($this->point_settings, $this->classroom);
+    }
+
+    /**
+     * Shop points of a player: taking part needs one answer, the podium needs points.
+     */
+    public function shopPointsFor(int $answers, int $points, int $position): int
+    {
+        if ($answers < 1) {
+            return 0;
+        }
+
+        $settings = $this->pointSettings();
+        $podium = [1 => $settings['first'], 2 => $settings['second'], 3 => $settings['third']];
+
+        return $settings['played'] + ($points > 0 ? ($podium[$position] ?? 0) : 0);
+    }
+
+    public function pointsArePending(): bool
+    {
+        return $this->phase === self::FINISHED && $this->points_granted_at === null && $this->pointSettings()['timing'] === PointTiming::Later;
+    }
+
+    /**
+     * @param  array<string, mixed>|null  $settings
+     * @return array{played: int, first: int, second: int, third: int, timing: PointTiming}
+     */
+    public static function resolvePointSettings(?array $settings, Classroom $classroom): array
+    {
+        $points = fn (string $key, PointRule $rule): int => max(0, min(PointRule::MAX_POINTS, (int) ($settings[$key] ?? $classroom->pointsFor($rule))));
+
+        return [
+            'played' => $points('played', PointRule::LivePlayed),
+            'first' => $points('first', PointRule::LiveFirst),
+            'second' => $points('second', PointRule::LiveSecond),
+            'third' => $points('third', PointRule::LiveThird),
+            'timing' => PointTiming::tryFrom((string) ($settings['timing'] ?? '')) ?? PointTiming::Instant,
+        ];
+    }
+
+    /**
+     * The settings in the shape stored on a game or a room.
+     *
+     * @param  array<string, mixed>|null  $settings
+     * @return array{played: int, first: int, second: int, third: int, timing: string}
+     */
+    public static function storablePointSettings(?array $settings, Classroom $classroom): array
+    {
+        $resolved = self::resolvePointSettings($settings, $classroom);
+
+        return [...$resolved, 'timing' => $resolved['timing']->value];
     }
 }

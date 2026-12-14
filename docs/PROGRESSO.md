@@ -151,3 +151,33 @@ Feita em 13/12/2026, no branch `feat/aula-interativa-ia`.
 
 - [ ] `php artisan test` em PostgreSQL 17 com as tabelas desta fase
 - [ ] IA no editor de formulários
+
+## SenaGo: moeda, ranking e ajustes finais
+
+Feita em 14/12/2026, no branch `feat/aula-interativa-ia`.
+
+- [x] Nome SenaGo em todas as telas, nova logo, ícone e favicon
+- [x] SenaCoin como moeda da lojinha. O placar dos jogos continua em pontos
+- [x] Saldo no canto da tela, página **Meus SenaCoins** e sininho que se atualiza sozinho a cada 10 segundos
+- [x] **Dar SenaCoins** no topo da turma, com motivos prontos e outro valor
+- [x] Quiz e formulário valem SenaCoins definidos pelo professor, na hora ou quando ele liberar
+- [x] Publicação do mural que vale SenaCoins para quem curte e comenta
+- [x] Post do mural escrito pela IA a partir do arquivo da aula, publicado só depois da revisão do professor
+- [x] Encerrar turma deixa tudo só para leitura do aluno, com seção própria na lista, reabrir e excluir de vez
+- [x] Dev Ranking opcional por turma, desligado no início, com nomes abreviados para os alunos
+- [x] Sons 8-bit na roleta, dado, cronômetro, placar, quiz, formulários, lojinha e mural, com botão para desligar
+- [x] Página em largura total, abas da turma numa linha só e números na fonte arredondada
+
+### Evidências
+
+| Verificação | Resultado |
+| --- | --- |
+| `php artisan test` em SQLite | 299 testes, todos passando |
+| `php artisan test` em MySQL 8.4 | 299 testes, todos passando |
+| `npm run build` e `pint` | Concluídos |
+| Navegador, professor | Roleta (14 notas), dado e cronômetro (tique nos últimos segundos e alarme) tocando, botão de som silenciando tudo, Dev Ranking com a turma toda |
+| Navegador, aluna | Saldo no canto, Dev Ranking só com a turma ligada, colegas abreviados e a própria posição |
+
+### Pendências
+
+- [ ] Apontar `curl.cainfo` e `openssl.cafile` no `php.ini` local para a IA funcionar sem o erro cURL 60

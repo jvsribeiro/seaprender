@@ -13,10 +13,12 @@ use App\Models\Enrollment;
 use App\Models\LiveQuiz;
 use App\Models\QuestionGame;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use App\Support\ClassroomTheme;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -248,7 +250,7 @@ class QuestionGameTest extends TestCase
         $this->assertSame(5, $this->shopPoints($mistaken));
         $this->assertSame(0, $this->shopPoints($idle));
         $this->assertDatabaseCount('classroom_point_entries', 7);
-        $this->player($winner, $room)->assertSee('+20 pontos na loja da turma');
+        $this->player($winner, $room)->assertSee('+20 SenaCoins na loja da turma');
     }
 
     public function test_finished_game_credits_nothing_when_the_classroom_rules_are_set_to_zero(): void
@@ -271,8 +273,77 @@ class QuestionGameTest extends TestCase
         $this->player($student, $room)->assertSee('1000 pontos')->assertDontSee('na loja da turma');
     }
 
+    public function test_teacher_sets_the_points_of_a_game_and_each_new_room_keeps_them(): void
+    {
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(Editor::class, ['classroom' => $classroom])
+            ->assertSet('pointPlayed', '5')->assertSet('pointFirst', '15')
+            ->set('title', 'Revisão relâmpago')
+            ->set('questions.0.prompt', 'Quanto é 2 + 2?')->set('questions.0.options', ['4', '5'])->set('questions.0.correct', 0)
+            ->set('pointPlayed', '3')->set('pointFirst', '30')->set('pointSecond', '20')->set('pointThird', '1001')
+            ->call('save')->assertHasErrors(['pointThird' => 'between'])
+            ->set('pointThird', '10')->set('pointsTiming', 'later')->call('save')->assertHasNoErrors();
+
+        $game = QuestionGame::query()->sole();
+        Livewire::actingAs($classroom->teacher)->test(Library::class, ['classroom' => $classroom])->call('play', $game->id, false);
+
+        // MySQL stores JSON with its keys in its own order, so the arrays are compared by key and value.
+        $expected = ['played' => 3, 'first' => 30, 'second' => 20, 'third' => 10, 'timing' => 'later'];
+        $this->assertEquals($expected, $game->refresh()->point_settings);
+        $this->assertEquals($expected, LiveQuiz::query()->sole()->point_settings);
+    }
+
+    public function test_game_that_pays_later_credits_the_players_only_when_the_teacher_releases(): void
+    {
+        Notification::fake();
+        $this->freezeSecond();
+        $room = $this->gameRoom(correctOptions: [0]);
+        $room->update(['point_settings' => ['played' => 2, 'first' => 8, 'second' => 6, 'third' => 4, 'timing' => 'later']]);
+        $winner = $this->joinedStudent($room);
+        $mistaken = $this->joinedStudent($room);
+        $this->openRound($room, 0);
+        $this->player($winner, $room)->call('answer', 0, 0);
+        $this->player($mistaken, $room)->call('answer', 0, 1);
+
+        $this->host($room)->call('finish')->assertSee('Dar os SenaCoins da partida');
+
+        $this->assertDatabaseCount('classroom_point_entries', 0);
+        $this->player($winner, $room)->assertSee('+10 SenaCoins na loja da turma quando o professor liberar')
+            ->call('releasePoints')->assertForbidden();
+
+        $this->host($room)->call('releasePoints')->call('releasePoints')->assertSee('Já entregues a quem jogou.');
+
+        // A wrong answer scores nothing, so the second player gets only the 2 for taking part.
+        $this->assertSame(10, $this->shopPoints($winner));
+        $this->assertSame(2, $this->shopPoints($mistaken));
+        $this->assertDatabaseCount('classroom_point_entries', 3);
+        Notification::assertSentToTimes($winner, ClassroomNotice::class, 1);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'live_quiz.points_released']);
+    }
+
+    public function test_players_see_the_answer_key_only_after_the_teacher_shows_it(): void
+    {
+        Notification::fake();
+        $this->freezeSecond();
+        $room = $this->gameRoom(correctOptions: [1]);
+        $student = $this->joinedStudent($room);
+        $this->openRound($room, 0);
+        $this->player($student, $room)->call('answer', 0, 0);
+        $this->host($room)->call('finish');
+
+        $this->player($student, $room)
+            ->assertSee('Voltar para a turma')->assertSee('O professor ainda não mostrou o gabarito.')->assertDontSee('Gabarito comentado.')
+            ->call('publishAnswers')->assertForbidden();
+        $this->host($room)->assertSee('Gabarito comentado.')->assertSee('0 de 1 acertaram')
+            ->call('publishAnswers')->assertSee('Liberado para a turma');
+
+        $this->player($student, $room)->assertSee('Gabarito comentado.')->assertSee('Sua resposta');
+        Notification::assertSentTo($student, ClassroomNotice::class, fn (ClassroomNotice $notice): bool => $notice->title === 'Gabarito liberado');
+    }
+
     /**
-     * A Se Pergunta room in the lobby, with two alternatives per question.
+     * A Se Pergunta room in the lobby, with two alternatives per question.     *
      *
      * @param  list<int>  $correctOptions  Right alternative of each question, in order.
      */

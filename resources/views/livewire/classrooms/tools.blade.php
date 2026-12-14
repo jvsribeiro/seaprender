@@ -14,8 +14,8 @@
                     <p class="mt-1 text-sm">Escolha uma ferramenta para abrir. Roleta, cronômetro, dado e placar também funcionam em tela cheia, para o projetor.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" class="chip" aria-pressed="false" x-bind:aria-pressed="$store.lessonSound.on" x-on:click="$store.lessonSound.toggle()">
-                        Som <span x-text="$store.lessonSound.on ? 'ligado' : 'desligado'">desligado</span>
+                    <button type="button" class="chip" x-bind:aria-pressed="$store.sfx.on ? 'true' : 'false'" x-on:click="$store.sfx.toggle()">
+                        Som <span x-text="$store.sfx.on ? 'ligado' : 'desligado'">ligado</span>
                     </button>
                     <x-ui.button :href="route('classrooms.show', ['classroom' => $classroom, 'aba' => 'se-pergunta'])">Montar Se Pergunta</x-ui.button>
                 </div>

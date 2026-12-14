@@ -22,6 +22,13 @@
             </div>
         </div>
 
+        <x-points-settings
+            class="card"
+            value-hint="O aluno ganha a parte que acertar: num quiz que vale 10 SenaCoins, quem acerta 8 de 10 perguntas ganha 8."
+            instant-hint="Assim que o aluno envia as respostas."
+            later-hint="Você confere os resultados e libera para todos com um clique."
+        />
+
         @include('livewire.quizzes.ai-panel')
 
         @include('livewire.quizzes.question-fields')

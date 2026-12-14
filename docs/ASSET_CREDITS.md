@@ -8,7 +8,8 @@
 | Fredoka | Milena Brandão, Hafontia | SIL OFL 1.1 | `@fontsource-variable/fredoka` |
 | Pixelify Sans | Stefie Justprince | SIL OFL 1.1 | `@fontsource/pixelify-sans` |
 | Ícones pixel da interface | Originais do projeto | Próprios | `app/Support/PixelArt.php` |
-| Logo Se Aprender (redesenho temporário em SVG) | Baseada na logo de João Ribeiro | Própria | `resources/views/components/logo.blade.php` |
+| Logo SenaGo e ícone do livro | Enviados pelo dono do projeto | Própria | `public/images/logo.png`, `public/images/logo-icon.png` e `public/favicon.ico` |
+| SenaCoin (sprite pixel) | Redesenho da moeda enviada pelo dono do projeto | Própria | `app/Support/PixelArt.php`, sprite `coin` |
 
 ## Avaliados para a Fase 6
 

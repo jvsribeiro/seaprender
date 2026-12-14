@@ -1,0 +1,473 @@
+/* Points of each activity and the answer key of a finished game. */
+@layer components {
+    /* Card where the teacher sets how much an activity is worth and when it pays. The legend floats so it sits inside the border. */
+    .points-settings {
+        min-width: 0;
+    }
+
+    .points-settings-title {
+        float: left;
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 0.85rem;
+        font-family: var(--font-marca);
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--color-azul);
+    }
+
+    .points-settings-title + * {
+        clear: both;
+    }
+
+    .points-settings-grid {
+        display: grid;
+        gap: 1rem 1.5rem;
+    }
+
+    @media (min-width: 48rem) {
+        .points-settings-grid {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: start;
+        }
+    }
+
+    /* Radio card for "Na hora" or "Quando eu liberar". */
+    .timing-option {
+        display: flex;
+        gap: 0.65rem;
+        align-items: flex-start;
+        padding: 0.6rem 0.75rem;
+        cursor: pointer;
+        background: #fff;
+        border: 2px solid rgb(7 26 51 / 0.2);
+    }
+
+    .timing-option input {
+        flex-shrink: 0;
+        width: 1.1rem;
+        height: 1.1rem;
+        margin-top: 0.2rem;
+        accent-color: var(--color-azul);
+    }
+
+    .timing-option:has(input:checked) {
+        background: var(--color-creme);
+        border-color: var(--color-azul);
+        box-shadow: inset 5px 0 0 var(--color-azul);
+    }
+
+    .timing-option:has(input:focus-visible) {
+        outline: 3px solid var(--color-laranja);
+        outline-offset: 2px;
+    }
+
+    /* Points a student earned, shown on the result of an activity. */
+    .points-pill {
+        display: inline-flex;
+        gap: 0.45rem;
+        align-items: center;
+        padding: 0.35rem 0.8rem;
+        font-family: var(--font-marca);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--color-noite);
+        background: var(--color-pessego);
+        border: 2px solid var(--color-noite);
+    }
+
+    .points-pill-small {
+        padding: 0.15rem 0.55rem;
+        font-size: 0.8rem;
+    }
+
+    .points-pill-done {
+        color: #14532d;
+        background: #e7f5ec;
+        border-color: #1d6b35;
+    }
+
+    /* Teacher box at the end of a game: what the room pays and the button to pay it. */
+    .room-points {
+        display: grid;
+        gap: 0.35rem;
+        justify-items: start;
+        padding: 0.85rem 1rem;
+        text-align: left;
+        color: var(--color-noite);
+        background: var(--color-creme);
+        border: 2px dashed var(--color-azul);
+    }
+
+    /* Points for one student on the form results, given after reading the answers. */
+    .points-give {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1rem;
+        align-items: center;
+    }
+
+    .answer-key {
+        color: var(--color-noite);
+    }
+
+    .answer-key-item + .answer-key-item {
+        padding-top: 1rem;
+        border-top: 2px solid rgb(7 26 51 / 0.1);
+    }
+
+    .answer-key-option {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        padding: 0.45rem 0.7rem;
+        background: #fff;
+        border: 2px solid rgb(7 26 51 / 0.15);
+    }
+
+    .answer-key-mark {
+        display: inline-grid;
+        flex-shrink: 0;
+        place-items: center;
+        width: 1.5rem;
+        height: 1.5rem;
+        font-weight: 700;
+        border: 2px solid rgb(7 26 51 / 0.15);
+    }
+
+    .answer-key-option.is-correct {
+        background: #e7f5ec;
+        border-color: #1d6b35;
+    }
+
+    .answer-key-option.is-correct .answer-key-mark {
+        color: #fff;
+        background: #1d6b35;
+        border-color: #1d6b35;
+    }
+
+    .answer-key-option.is-wrong {
+        background: #fdeceb;
+        border-color: var(--color-erro);
+    }
+
+    .answer-key-option.is-wrong .answer-key-mark {
+        color: #fff;
+        background: var(--color-erro);
+        border-color: var(--color-erro);
+    }
+}
+
+/* Corner of every page: the points of a student and the bell. */
+@layer components {
+    .app-topbar {
+        position: relative;
+        z-index: 40;
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.5rem 1rem;
+        background: #fff;
+        border-bottom: 4px solid var(--color-noite);
+    }
+
+    .app-topbar-actions {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        margin-left: auto;
+    }
+
+    /* On large screens the menu already shows the logo, so the bar keeps only the corner. */
+    @media (min-width: 64rem) {
+        .app-topbar {
+            padding: 0.75rem 2rem 0;
+            background: transparent;
+            border-bottom: 0;
+        }
+    }
+
+    .hud {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .hud-menu {
+        position: relative;
+    }
+
+    .hud-chip,
+    .hud-bell {
+        position: relative;
+        display: inline-flex;
+        gap: 0.4rem;
+        align-items: center;
+        min-height: 2.5rem;
+        padding: 0.3rem 0.7rem;
+        font-weight: 700;
+        color: var(--color-noite);
+        cursor: pointer;
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 3px 3px 0 0 rgb(7 26 51 / 0.16);
+    }
+
+    .hud-chip {
+        background: var(--color-creme);
+    }
+
+    .hud-chip:hover,
+    .hud-bell:hover,
+    .hud-chip[aria-expanded='true'],
+    .hud-bell[aria-expanded='true'] {
+        background: var(--color-pessego);
+    }
+
+    .hud-chip-value {
+        font-family: var(--font-marca);
+        font-size: 1.15rem;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+    }
+
+    .hud-chip-label {
+        font-size: 0.85rem;
+    }
+
+    @media (max-width: 30rem) {
+        .hud-chip-label {
+            display: none;
+        }
+    }
+
+    .hud-gain {
+        position: absolute;
+        top: -0.9rem;
+        right: -0.4rem;
+        padding: 0 0.35rem;
+        font-family: var(--font-marca);
+        font-size: 0.85rem;
+        color: #fff;
+        background: #1d6b35;
+        border: 2px solid var(--color-noite);
+        animation: hud-gain 2.4s ease forwards;
+    }
+
+    @keyframes hud-gain {
+        0% {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+
+        12%,
+        80% {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        100% {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+    }
+
+    .hud-badge {
+        position: absolute;
+        top: -0.55rem;
+        right: -0.55rem;
+        min-width: 1.35rem;
+        padding: 0.05rem 0.3rem;
+        font-size: 0.75rem;
+        line-height: 1.2;
+        color: #fff;
+        text-align: center;
+        background: var(--color-erro);
+        border: 2px solid var(--color-noite);
+    }
+
+    .hud-panel {
+        position: absolute;
+        top: calc(100% + 0.4rem);
+        right: 0;
+        z-index: 50;
+        width: min(22rem, calc(100vw - 2rem));
+        max-height: min(70vh, 32rem);
+        padding: 0.85rem;
+        overflow-y: auto;
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 5px 5px 0 0 rgb(7 26 51 / 0.2);
+    }
+
+    .hud-panel-wide {
+        width: min(26rem, calc(100vw - 2rem));
+    }
+
+    .hud-panel-title {
+        font-family: var(--font-marca);
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--color-azul);
+    }
+
+    .hud-row {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        padding: 0.45rem 0.5rem;
+        border: 2px solid transparent;
+    }
+
+    .hud-row:hover {
+        background: var(--color-creme);
+        border-color: rgb(7 26 51 / 0.15);
+    }
+
+    .hud-notice {
+        display: flex;
+        gap: 0.6rem;
+        align-items: flex-start;
+        width: 100%;
+        padding: 0.5rem;
+        text-align: left;
+        cursor: pointer;
+        background: transparent;
+        border: 2px solid transparent;
+    }
+
+    .hud-notice:hover {
+        background: var(--color-creme);
+        border-color: rgb(7 26 51 / 0.15);
+    }
+
+    .hud-notice.is-unread {
+        background: #f1f7ff;
+    }
+
+    .hud-dot {
+        flex-shrink: 0;
+        width: 0.6rem;
+        height: 0.6rem;
+        margin-top: 0.4rem;
+        background: var(--color-laranja);
+        border: 2px solid var(--color-noite);
+    }
+
+    .points-balance {
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: baseline;
+        padding: 0.25rem 0.75rem;
+        color: var(--color-noite);
+        background: var(--color-creme);
+        border: 2px solid var(--color-noite);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hud-gain {
+            animation: none;
+        }
+    }
+}
+
+/* "Dar pontos": the dialog of the classroom page and its shortcut in the shop. */
+@layer components {
+    .modal.modal-wide {
+        width: min(48rem, calc(100vw - 2rem));
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+    }
+
+    .give-points-card {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        align-items: center;
+    }
+
+    .give-points-custom {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        align-items: start;
+        margin-top: 1rem;
+    }
+
+    @media (min-width: 40rem) {
+        .give-points-custom {
+            grid-template-columns: 8rem minmax(0, 1fr) auto;
+        }
+    }
+}
+
+/* Dev Ranking: an optional class ranking by SenaCoins earned. */
+@layer components {
+    .ranking-switch {
+        display: grid;
+        gap: 0.5rem;
+        justify-items: start;
+        padding: 0.75rem 1rem;
+        background: var(--color-creme);
+        border: 3px solid var(--color-noite);
+    }
+
+    .ranking-switch-on {
+        background: #fff6d6;
+    }
+
+    .ranking-list {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .ranking-row {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.5rem 0.75rem;
+        background: #fff;
+        border: 3px solid var(--color-noite);
+    }
+
+    .ranking-row-me {
+        background: var(--color-creme);
+        border-left-width: 10px;
+    }
+
+    .ranking-position {
+        min-width: 3rem;
+        padding: 0.125rem 0.5rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--color-noite);
+        text-align: center;
+        background: #eef1f5;
+        border: 2px solid var(--color-noite);
+    }
+
+    .ranking-gold .ranking-position {
+        background: #ffc93c;
+    }
+
+    .ranking-silver .ranking-position {
+        background: #d9dee5;
+    }
+
+    .ranking-bronze .ranking-position {
+        background: #e8a56b;
+    }
+
+    .ranking-coins {
+        display: inline-flex;
+        flex-shrink: 0;
+        gap: 0.375rem;
+        align-items: center;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--color-azul);
+    }
+}

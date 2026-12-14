@@ -19,7 +19,7 @@
                 <div class="card flex min-w-0 items-center gap-4 py-4" wire:key="progress-summary-{{ $metric }}">
                     <x-pixel :name="$sprite" :palette="['w' => 'currentColor']" class="w-10 shrink-0 text-azul" />
                     <div class="min-w-0">
-                        <p class="font-pixel text-4xl font-bold leading-none text-azul">{{ $value }}</p>
+                        <p class="font-marca text-4xl font-bold leading-none tabular-nums text-azul">{{ $value }}</p>
                         <p class="mt-1 text-sm font-medium">{{ $label }}</p>
                     </div>
                 </div>
@@ -125,8 +125,8 @@
                 </div>
                 <div class="min-w-0 border-2 border-noite/10 bg-creme/50 p-3">
                     <x-pixel name="coin" class="w-8" />
-                    <p class="mt-2 text-sm font-semibold">Meus pontos na lojinha</p>
-                    <p class="font-marca text-2xl font-bold text-azul">{{ $balance }} <span class="text-sm font-semibold">pontos</span></p>
+                    <p class="mt-2 text-sm font-semibold">Meus SenaCoins na lojinha</p>
+                    <p class="font-marca text-2xl font-bold text-azul">{{ $balance }} <span class="text-sm font-semibold">SenaCoins</span></p>
                 </div>
             </div>
         </x-ui.card>

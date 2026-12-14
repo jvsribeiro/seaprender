@@ -5,6 +5,8 @@ namespace App\Livewire\Forms;
 use App\Actions\Forms\PublishForm;
 use App\Actions\Forms\SaveForm;
 use App\Enums\FormQuestionType;
+use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use App\Models\Classroom;
 use App\Models\Form;
 use App\Models\User;
@@ -29,6 +31,10 @@ class Editor extends Component
 
     public string $description = '';
 
+    public string $points = '';
+
+    public string $pointsTiming = 'instant';
+
     /** @var list<array{type: string, prompt: string, required: bool, options: list<string>}> */
     public array $questions = [];
 
@@ -41,6 +47,7 @@ class Editor extends Component
         $this->classroomId = $classroom->id;
 
         if (! $form?->exists) {
+            $this->points = (string) $classroom->pointsFor(PointRule::FormSubmitted);
             $this->addQuestion();
 
             return;
@@ -49,6 +56,8 @@ class Editor extends Component
         $this->formId = $form->id;
         $this->title = $form->title;
         $this->description = (string) $form->description;
+        $this->points = (string) $form->pointValue();
+        $this->pointsTiming = $form->points_timing->value;
         $this->questions = $form->questions ? SaveForm::normalize($form->questions) : [];
 
         if ($this->questions === []) {
@@ -182,6 +191,8 @@ class Editor extends Component
         $this->validate([
             'title' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'points' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointsTiming' => ['required', Rule::enum(PointTiming::class)],
             ...($frozen ? [] : $this->questionRules()),
         ], [
             'questions.*.options.*.distinct' => 'As alternativas de uma pergunta precisam ser diferentes.',
@@ -191,6 +202,8 @@ class Editor extends Component
         ], [
             'title' => 'título',
             'description' => 'descrição',
+            'points' => 'SenaCoins',
+            'pointsTiming' => 'quando dar os SenaCoins',
             'questions' => 'perguntas',
             'questions.*.type' => 'tipo',
             'questions.*.prompt' => 'pergunta',
@@ -202,7 +215,12 @@ class Editor extends Component
             $this->user(),
             $classroom,
             $form,
-            ['title' => $this->title, 'description' => $this->description ?: null],
+            [
+                'title' => $this->title,
+                'description' => $this->description ?: null,
+                'points' => (int) $this->points,
+                'points_timing' => PointTiming::from($this->pointsTiming),
+            ],
             $frozen ? $form->questions : $this->questions,
         );
 

@@ -4,7 +4,7 @@ namespace App\Livewire\Forms;
 
 use App\Actions\Forms\SubmitFormResponse;
 use App\Enums\FormQuestionType;
-use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use App\Models\Form;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -57,11 +57,17 @@ class Respond extends Component
 
         $response = $submitFormResponse->handle($this->user(), $this->form, $this->answers, $this->typing);
 
-        $points = $response->wasRecentlyCreated ? $this->form->classroom->pointsFor(PointRule::FormSubmitted) : 0;
+        $later = $this->form->points_timing === PointTiming::Later;
+        $points = $response->wasRecentlyCreated && ! $later ? $this->form->pointValue() : 0;
+        $this->dispatch('sfx', sound: $points > 0 ? 'coin' : 'success');
+        if ($points > 0) {
+            $this->dispatch('points-earned');
+        }
 
         $this->dispatch('toast', message: match (true) {
-            $points === 1 => 'Respostas enviadas. Você ganhou 1 ponto.',
-            $points > 1 => "Respostas enviadas. Você ganhou {$points} pontos.",
+            $response->wasRecentlyCreated && $later && $this->form->pointValue() > 0 => 'Respostas enviadas. O professor dá os SenaCoins depois de ler.',
+            $points === 1 => 'Respostas enviadas. Você ganhou 1 SenaCoin.',
+            $points > 1 => "Respostas enviadas. Você ganhou {$points} SenaCoins.",
             default => 'Respostas enviadas.',
         });
     }

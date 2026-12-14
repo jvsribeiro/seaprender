@@ -3,12 +3,12 @@
 namespace App\Enums;
 
 /**
- * Points the shop grants on its own when a student takes part in the class.
+ * Points of the classroom shop. Quizzes, forms and live games start with these values and the
+ * teacher may change them in each activity. Reflections and polls always use them.
  */
 enum PointRule: string
 {
     case QuizCompleted = 'quiz_completed';
-    case QuizPerfect = 'quiz_perfect';
     case FormSubmitted = 'form_submitted';
     case ReflectionSubmitted = 'reflection_submitted';
     case PollVoted = 'poll_voted';
@@ -23,7 +23,6 @@ enum PointRule: string
     {
         return match ($this) {
             self::QuizCompleted => 'Respondeu um quiz',
-            self::QuizPerfect => 'Acertou todas as perguntas do quiz',
             self::FormSubmitted => 'Enviou um formulário',
             self::ReflectionSubmitted => 'Enviou a reflexão da aula',
             self::PollVoted => 'Votou em uma votação',
@@ -37,13 +36,12 @@ enum PointRule: string
     public function hint(): string
     {
         return match ($this) {
-            self::QuizCompleted => 'Uma vez por quiz publicado no mural.',
-            self::QuizPerfect => 'Bônus somado aos pontos do quiz.',
-            self::FormSubmitted => 'Uma vez por formulário enviado.',
+            self::QuizCompleted => 'Valor de cada quiz novo. O aluno ganha a parte que acertou.',
+            self::FormSubmitted => 'Valor de cada formulário novo, para quem enviar.',
             self::ReflectionSubmitted => 'Uma vez por reflexão, no primeiro envio.',
             self::PollVoted => 'Uma vez por votação.',
-            self::LivePlayed => 'Para quem respondeu pelo menos uma pergunta.',
-            self::LiveFirst, self::LiveSecond, self::LiveThird => 'Bônus somado aos pontos de participação.',
+            self::LivePlayed => 'Valor de cada partida nova, para quem respondeu pelo menos uma pergunta.',
+            self::LiveFirst, self::LiveSecond, self::LiveThird => 'Bônus somado à participação.',
         };
     }
 
@@ -51,7 +49,7 @@ enum PointRule: string
     {
         return match ($this) {
             self::QuizCompleted, self::FormSubmitted => 10,
-            self::QuizPerfect, self::ReflectionSubmitted, self::LivePlayed, self::LiveThird => 5,
+            self::ReflectionSubmitted, self::LivePlayed, self::LiveThird => 5,
             self::PollVoted => 2,
             self::LiveFirst => 15,
             self::LiveSecond => 10,

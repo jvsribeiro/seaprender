@@ -66,8 +66,45 @@
             </x-classroom-theme>
         </x-ui.card>
 
-        @include('livewire.quizzes.ai-panel')
+        <fieldset class="points-settings card">
+            <legend class="points-settings-title">
+                <x-pixel name="coin" class="w-6 shrink-0" />
+                SenaCoins na lojinha
+            </legend>
 
+            <div class="points-settings-grid">
+                <div class="min-w-0">
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        @foreach (['pointPlayed' => 'Participar', 'pointFirst' => '1º lugar', 'pointSecond' => '2º lugar', 'pointThird' => '3º lugar'] as $field => $label)
+                            <div wire:key="points-{{ $field }}">
+                                <label for="{{ $field }}" class="mb-1 block text-sm font-semibold">{{ $label }}</label>
+                                <input id="{{ $field }}" type="number" min="0" max="1000" inputmode="numeric" class="field-input font-marca text-lg font-bold tabular-nums" wire:model="{{ $field }}" @error($field) aria-invalid="true" aria-describedby="{{ $field }}-erro" @enderror>
+                                @error($field)
+                                    <p id="{{ $field }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
+                                @enderror
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-sm text-noite/75">Quem responde pelo menos uma pergunta ganha a participação. O pódio ganha o bônus do lugar além dela.</p>
+                </div>
+
+                <fieldset class="min-w-0">
+                    <legend class="mb-1 text-sm font-semibold">Quando o aluno recebe</legend>
+                    <div class="grid gap-2">
+                        <label class="timing-option">
+                            <input type="radio" name="pointsTiming" value="instant" wire:model="pointsTiming">
+                            <span><span class="block font-semibold">Na hora</span><span class="block text-sm">Assim que a partida termina.</span></span>
+                        </label>
+                        <label class="timing-option">
+                            <input type="radio" name="pointsTiming" value="later" wire:model="pointsTiming">
+                            <span><span class="block font-semibold">Quando eu liberar</span><span class="block text-sm">Você confere o pódio e dá os SenaCoins com um clique.</span></span>
+                        </label>
+                    </div>
+                </fieldset>
+            </div>
+        </fieldset>
+
+        @include('livewire.quizzes.ai-panel')
         @error('questions') <p class="alert" role="alert">{{ $message }}</p> @enderror
         @include('livewire.quizzes.question-fields')
 

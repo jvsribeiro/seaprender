@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\FormStatus;
+use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use Database\Factories\FormFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property list<array{type: string, prompt: string, required: bool, options: list<string>}> $questions
  */
-#[Fillable(['author_id', 'title', 'description', 'questions'])]
+#[Fillable(['author_id', 'title', 'description', 'questions', 'points', 'points_timing'])]
 class Form extends Model
 {
     /** @use HasFactory<FormFactory> */
@@ -28,6 +30,7 @@ class Form extends Model
      */
     protected $attributes = [
         'status' => 'draft',
+        'points_timing' => 'instant',
     ];
 
     /**
@@ -42,6 +45,8 @@ class Form extends Model
             'published_at' => 'datetime',
             'closed_at' => 'datetime',
             'status' => FormStatus::class,
+            'points' => 'integer',
+            'points_timing' => PointTiming::class,
         ];
     }
 
@@ -82,5 +87,13 @@ class Form extends Model
     public function isClosed(): bool
     {
         return $this->status === FormStatus::Closed;
+    }
+
+    /**
+     * Points for each student who sends the form. A form saved before points existed is worth the classroom default.
+     */
+    public function pointValue(): int
+    {
+        return $this->points ?? $this->classroom->pointsFor(PointRule::FormSubmitted);
     }
 }

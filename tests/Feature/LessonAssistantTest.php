@@ -2,15 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Classrooms\Feed;
 use App\Livewire\QuestionGames\Editor as GameEditor;
 use App\Livewire\Quizzes\Editor as QuizEditor;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\Post;
 use App\Support\Ai\AssistantQuota;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 use ZipArchive;
@@ -36,6 +40,72 @@ class LessonAssistantTest extends TestCase
             ->set('aiPrompt', 'HTML')
             ->call('generateWithAi')
             ->assertNotFound();
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->assertDontSee('Post com IA a partir de arquivo')
+            ->call('compose', true)
+            ->assertDontSee('Escrever o post com IA')
+            ->call('draftFromFile')
+            ->assertNotFound();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_teacher_gets_a_mural_post_drafted_from_the_lesson_file_and_publishes_it_with_the_file(): void
+    {
+        Storage::fake('local');
+        $this->connectAssistant(['title' => 'Links em HTML', 'body' => "Olá, turma!\n1. A tag a cria links.\n2. O href diz o destino."]);
+        $classroom = Classroom::factory()->create();
+        $lesson = 'O atributo href indica o destino do link criado pela tag a. ';
+
+        $feed = Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('compose', true)
+            ->assertSee('Post com IA a partir de um arquivo')
+            ->call('draftFromFile')->assertHasErrors(['attachment' => 'required'])
+            ->set('title', 'Meu título')
+            ->set('attachment', UploadedFile::fake()->createWithContent('aula.docx', $this->wordFile(str_repeat($lesson, 3))))
+            ->set('aiPostPrompt', 'Lembrar de ler antes da aula')
+            ->call('draftFromFile')->assertHasNoErrors()
+            ->assertSet('title', 'Links em HTML')
+            ->assertSet('body', "Olá, turma!\n1. A tag a cria links.\n2. O href diz o destino.")
+            ->call('undoEnrich')
+            ->assertSet('title', 'Meu título')
+            ->assertSet('body', '');
+
+        Http::assertSent(fn (Request $request) => $request['text']['format']['name'] === 'publicacao_do_material'
+            && str_contains($request['input'][0]['content'][0]['text'], 'Lembrar de ler antes da aula')
+            && str_contains($request['input'][0]['content'][1]['text'], 'O atributo href indica o destino'));
+        $this->assertDatabaseCount('posts', 0);
+
+        $feed->call('draftFromFile')->call('publish')->assertHasNoErrors();
+
+        $post = Post::sole();
+        $this->assertSame('Links em HTML', $post->title);
+        $this->assertSame('aula.docx', $post->file_name);
+        Storage::disk('local')->assertExists($post->file_path);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'classroom.ai_used', 'classroom_id' => $classroom->id]);
+        Http::assertSentCount(2);
+    }
+
+    public function test_ai_post_refuses_files_it_cannot_read_and_anyone_but_the_teacher(): void
+    {
+        $this->connectAssistant(['title' => 'Não deveria chegar', 'body' => 'Nada']);
+        $classroom = Classroom::factory()->create();
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('compose', true)
+            ->set('attachment', UploadedFile::fake()->image('quadro.png'))
+            ->call('draftFromFile')->assertHasErrors(['attachment' => 'extensions'])
+            ->set('attachment', UploadedFile::fake()->createWithContent('aula.pdf', '<html>não é pdf</html>'))
+            ->call('draftFromFile')->assertSee('Esse arquivo não parece ser um PDF válido.')
+            ->assertSet('title', '');
+
+        Livewire::actingAs($student)->test(Feed::class, ['classroom' => $classroom])
+            ->assertDontSee('Post com IA a partir de arquivo')
+            ->call('compose', true)->assertForbidden();
+        Livewire::actingAs($student)->test(Feed::class, ['classroom' => $classroom])
+            ->call('draftFromFile')->assertForbidden();
 
         Http::assertNothingSent();
     }
@@ -164,6 +234,18 @@ class LessonAssistantTest extends TestCase
             ->assertDontSee('chave-de-teste')
             ->assertCount('questions', 1)
             ->assertSet('questions.0.prompt', '');
+    }
+
+    public function test_server_without_certificates_gets_a_message_for_the_administration(): void
+    {
+        config(['services.openai.key' => 'chave-de-teste']);
+        Http::fake(fn () => throw new ConnectionException('cURL error 60: SSL certificate problem: unable to get local issuer certificate'));
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(QuizEditor::class, ['classroom' => $classroom])
+            ->set('aiPrompt', 'Listas em HTML')
+            ->call('generateWithAi')
+            ->assertSee('O servidor não conseguiu abrir uma conexão segura com a IA. Avise a administração.');
     }
 
     public function test_each_teacher_has_an_hourly_limit(): void

@@ -9,8 +9,10 @@ use App\Models\Enrollment;
 use App\Models\Post;
 use App\Models\Subject;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -37,6 +39,35 @@ class FeedTest extends TestCase
             ->assertSee('Referência')
             ->assertSeeHtml('href="https://example.test/html"')
             ->assertDontSee('Nova publicação');
+    }
+
+    public function test_teacher_publishes_a_post_that_pays_who_reacts_and_comments(): void
+    {
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->set('title', 'Leiam o texto da aula')
+            ->set('rewardInteraction', true)->set('interactionPoints', '0')
+            ->call('publish')->assertHasErrors(['interactionPoints' => 'between'])
+            ->set('interactionPoints', '2')->call('publish')->assertHasNoErrors();
+
+        $this->assertSame(2, Post::sole()->interaction_points);
+    }
+
+    public function test_new_post_rings_the_bell_of_enrolled_students_only(): void
+    {
+        Notification::fake();
+        $classroom = Classroom::factory()->create();
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+        $waiting = Enrollment::factory()->for($classroom)->pending()->create()->user;
+        $removed = Enrollment::factory()->for($classroom)->removed()->create()->user;
+        $outsider = Enrollment::factory()->create()->user;
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->set('title', 'Prova na sexta')->call('publish')->assertHasNoErrors();
+
+        Notification::assertSentTo($student, ClassroomNotice::class, fn (ClassroomNotice $notice): bool => $notice->kind === ClassroomNotice::ACTIVITY && $notice->body === 'Prova na sexta');
+        Notification::assertNotSentTo([$waiting, $removed, $outsider, $classroom->teacher], ClassroomNotice::class);
     }
 
     public function test_only_web_addresses_are_accepted_as_links(): void

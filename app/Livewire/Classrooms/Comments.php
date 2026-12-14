@@ -4,6 +4,7 @@ namespace App\Livewire\Classrooms;
 
 use App\Actions\Posts\CommentOnPost;
 use App\Actions\Posts\RemoveComment;
+use App\Actions\Posts\RewardPostInteraction;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -14,7 +15,7 @@ use Livewire\Component;
 
 class Comments extends Component
 {
-    private const PREVIEW = 2;
+    private const PREVIEW = 3;
 
     private const EXPANDED = 100;
 
@@ -22,6 +23,9 @@ class Comments extends Component
     public Post $post;
 
     public string $body = '';
+
+    /** Comments start folded under their count, so the mural stays short. */
+    public bool $open = false;
 
     public bool $expanded = false;
 
@@ -32,17 +36,25 @@ class Comments extends Component
         $this->post = $post;
     }
 
-    public function comment(CommentOnPost $commentOnPost): void
+    public function comment(CommentOnPost $commentOnPost, RewardPostInteraction $rewardPostInteraction): void
     {
         Gate::authorize('view', $this->post->classroom);
 
+        $this->open = true;
         $this->body = trim($this->body);
         $this->validate(['body' => ['required', 'string', 'max:1000']], [], ['body' => 'comentário']);
 
         $commentOnPost->handle($this->user(), $this->post, $this->body);
 
         $this->reset('body');
-        $this->expanded = true;
+        $this->dispatch('sfx', sound: 'pop');
+
+        $earned = $rewardPostInteraction->handle($this->post, $this->user());
+        if ($earned > 0) {
+            $this->dispatch('points-earned');
+            $this->dispatch('sfx', sound: 'coin');
+            $this->dispatch('toast', message: "Você ganhou {$earned} ".($earned === 1 ? 'SenaCoin' : 'SenaCoins').' por curtir e comentar.');
+        }
     }
 
     public function remove(int $commentId, RemoveComment $removeComment): void
@@ -78,8 +90,9 @@ class Comments extends Component
             'canComment' => $post->classroom->isActive() && (! $post->comments_locked || $canManage),
             'total' => $total,
             'hidden' => $this->expanded ? max(0, $total - self::EXPANDED) : max(0, $total - self::PREVIEW),
-            'comments' => $post->comments()->with('user:id,name')
-                ->latest('id')->limit($this->expanded ? self::EXPANDED : self::PREVIEW)->get()->reverse()->values(),
+            'comments' => $this->open
+                ? $post->comments()->with('user:id,name')->latest('id')->limit($this->expanded ? self::EXPANDED : self::PREVIEW)->get()->reverse()->values()
+                : collect(),
             'teacherId' => $post->classroom->teacher_id,
             'userId' => $this->user()->id,
         ]);

@@ -4,9 +4,12 @@ namespace App\Livewire\QuestionGames;
 
 use App\Actions\RecordAuditLog;
 use App\Contracts\LessonAssistant;
+use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use App\Livewire\Quizzes\DraftsQuestionsWithAi;
 use App\Livewire\Quizzes\EditsQuestions;
 use App\Models\Classroom;
+use App\Models\LiveQuiz;
 use App\Models\QuestionGame;
 use App\Support\ClassroomTheme;
 use Illuminate\Contracts\View\View;
@@ -47,10 +50,28 @@ class Editor extends Component
 
     public string $accent = '#CE9CFF';
 
+    public string $pointPlayed = '';
+
+    public string $pointFirst = '';
+
+    public string $pointSecond = '';
+
+    public string $pointThird = '';
+
+    public string $pointsTiming = 'instant';
+
     public function mount(Classroom $classroom, ?QuestionGame $questionGame = null): void
     {
         Gate::authorize('manage', $classroom);
         $this->classroom = $classroom;
+
+        abort_if($questionGame?->exists && $questionGame->classroom_id !== $classroom->id, 404);
+        $points = LiveQuiz::resolvePointSettings($questionGame?->point_settings, $classroom);
+        $this->pointPlayed = (string) $points['played'];
+        $this->pointFirst = (string) $points['first'];
+        $this->pointSecond = (string) $points['second'];
+        $this->pointThird = (string) $points['third'];
+        $this->pointsTiming = $points['timing']->value;
 
         if (! $questionGame?->exists) {
             $this->addQuestion();
@@ -58,7 +79,6 @@ class Editor extends Component
             return;
         }
 
-        abort_unless($questionGame->classroom_id === $classroom->id, 404);
         $theme = $questionGame->theme;
         $this->gameId = $questionGame->id;
         $this->title = $questionGame->title;
@@ -95,12 +115,22 @@ class Editor extends Component
             'pattern' => ['required', Rule::in(array_keys(ClassroomTheme::PATTERNS))],
             'base' => ['exclude_unless:palette,custom', 'required', ClassroomTheme::COLOR_RULE],
             'accent' => ['exclude_unless:palette,custom', 'required', ClassroomTheme::COLOR_RULE],
+            'pointPlayed' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointFirst' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointSecond' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointThird' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointsTiming' => ['required', Rule::enum(PointTiming::class)],
             ...$this->questionRules(),
         ], $this->questionMessages(), [
             'title' => 'título',
             'topic' => 'tema do conteúdo',
             'intro' => 'introdução',
             'seconds' => 'tempo por pergunta',
+            'pointPlayed' => 'SenaCoins por participar',
+            'pointFirst' => 'SenaCoins do 1º lugar',
+            'pointSecond' => 'SenaCoins do 2º lugar',
+            'pointThird' => 'SenaCoins do 3º lugar',
+            'pointsTiming' => 'quando dar os SenaCoins',
             ...$this->questionLabels(),
         ]);
 
@@ -138,6 +168,13 @@ class Editor extends Component
                 'seconds_per_question' => (int) $data['seconds'],
                 'theme' => ClassroomTheme::resolve($data['palette'], $data['pattern'], $data['base'] ?? null, $data['accent'] ?? null),
                 'questions' => $questions,
+                'point_settings' => LiveQuiz::storablePointSettings([
+                    'played' => (int) $data['pointPlayed'],
+                    'first' => (int) $data['pointFirst'],
+                    'second' => (int) $data['pointSecond'],
+                    'third' => (int) $data['pointThird'],
+                    'timing' => $data['pointsTiming'],
+                ], $classroom),
             ])->save();
 
             $this->gameId = $game->id;

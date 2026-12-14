@@ -3,11 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\ClassroomStatus;
+use App\Enums\PointTiming;
 use App\Enums\PostType;
 use App\Enums\QuizStatus;
 use App\Livewire\Quizzes\Editor;
 use App\Livewire\Quizzes\Index;
 use App\Livewire\Quizzes\Play;
+use App\Livewire\Quizzes\Results;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Post;
@@ -15,8 +17,10 @@ use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -177,7 +181,7 @@ class QuizTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'quiz.answered']);
     }
 
-    public function test_answering_awards_automatic_points_once_with_a_bonus_for_a_perfect_score(): void
+    public function test_answering_pays_once_the_share_of_the_quiz_value_that_was_right(): void
     {
         [$quiz, $student] = $this->publishedQuiz();
         $classmate = Enrollment::factory()->for($quiz->classroom)->create()->user;
@@ -190,12 +194,74 @@ class QuizTest extends TestCase
                 ->call('submit');
         }
 
-        $balance = fn (int $userId): int => (int) DB::table('classroom_point_entries')
-            ->where('classroom_id', $quiz->classroom_id)->where('user_id', $userId)->sum('amount');
+        // The classroom default makes the quiz worth 10: 2 of 2 right pays 10 and 1 of 2 pays 5.
+        $this->assertSame(10, $this->shopPoints($student));
+        $this->assertSame(5, $this->shopPoints($classmate));
+        $this->assertDatabaseCount('classroom_point_entries', 2);
+    }
 
-        $this->assertSame(15, $balance($student->id));
-        $this->assertSame(10, $balance($classmate->id));
-        $this->assertDatabaseCount('classroom_point_entries', 3);
+    public function test_teacher_sets_how_much_the_quiz_is_worth_and_when_it_pays(): void
+    {
+        $classroom = Classroom::factory()->create();
+
+        $this->fillEditor($classroom)->assertSet('points', '10')
+            ->set('points', '1001')->call('saveAndPublish')->assertHasErrors(['points' => 'between'])
+            ->set('points', '30')->set('pointsTiming', 'later')->call('saveAndPublish')->assertHasNoErrors();
+
+        $quiz = Quiz::sole();
+        $this->assertSame(30, $quiz->points);
+        $this->assertSame(PointTiming::Later, $quiz->points_timing);
+    }
+
+    public function test_quiz_that_pays_later_credits_who_answered_only_when_the_teacher_releases(): void
+    {
+        Notification::fake();
+        [$quiz, $student] = $this->publishedQuiz();
+        $quiz->update(['points' => 20, 'points_timing' => PointTiming::Later]);
+        $questions = $quiz->questions()->get();
+
+        Livewire::actingAs($student)->test(Play::class, ['quiz' => $quiz])
+            ->set("answers.{$questions[0]->id}", 0)->set("answers.{$questions[1]->id}", 0)->call('submit')
+            ->assertSee('+10 SenaCoins quando o professor liberar');
+        $this->assertDatabaseCount('classroom_point_entries', 0);
+
+        Livewire::actingAs($quiz->classroom->teacher)->test(Results::class, ['quiz' => $quiz])
+            ->assertSee('1 aluno esperando os SenaCoins')
+            ->call('releasePoints')->call('releasePoints')
+            ->assertSee('+10 SenaCoins');
+
+        $this->assertSame(10, $this->shopPoints($student));
+        $this->assertDatabaseCount('classroom_point_entries', 1);
+        Notification::assertSentToTimes($student, ClassroomNotice::class, 1);
+        Livewire::actingAs($student)->test(Play::class, ['quiz' => $quiz])->assertSee('+10 SenaCoins na lojinha');
+    }
+
+    public function test_teacher_changes_the_value_of_a_quiz_that_already_has_answers(): void
+    {
+        [$quiz, $student] = $this->publishedQuiz();
+        QuizAttempt::create(['quiz_id' => $quiz->id, 'user_id' => $student->id, 'score' => 1, 'total' => 2, 'answers' => []]);
+
+        Livewire::actingAs($quiz->classroom->teacher)->test(Results::class, ['quiz' => $quiz])
+            ->set('points', '40')->set('pointsTiming', 'later')->call('savePoints')->assertHasNoErrors();
+
+        $quiz->refresh();
+        $this->assertSame(40, $quiz->points);
+        $this->assertSame(PointTiming::Later, $quiz->points_timing);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'points.configured', 'classroom_id' => $quiz->classroom_id]);
+    }
+
+    public function test_closed_classroom_keeps_the_quiz_points_locked(): void
+    {
+        [$quiz, $student] = $this->publishedQuiz();
+        $quiz->update(['points_timing' => PointTiming::Later]);
+        QuizAttempt::create(['quiz_id' => $quiz->id, 'user_id' => $student->id, 'score' => 2, 'total' => 2, 'answers' => []]);
+        $quiz->classroom->forceFill(['status' => ClassroomStatus::Archived])->save();
+
+        Livewire::actingAs($quiz->classroom->teacher)->test(Results::class, ['quiz' => $quiz])
+            ->assertSee('Reabra a turma para dar os SenaCoins.')->assertDontSeeHtml('wire:click="releasePoints"')
+            ->call('releasePoints')->assertHasErrors(['points']);
+
+        $this->assertDatabaseCount('classroom_point_entries', 0);
     }
 
     public function test_second_attempt_does_not_change_the_score(): void
@@ -284,6 +350,11 @@ class QuizTest extends TestCase
             ->set('questions.0.options.0', '<a>')
             ->set('questions.0.options.1', '<p>')
             ->set('questions.0.correct', 0);
+    }
+
+    private function shopPoints(User $student): int
+    {
+        return (int) DB::table('classroom_point_entries')->where('user_id', $student->id)->sum('amount');
     }
 
     /**

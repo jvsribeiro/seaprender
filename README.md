@@ -1,6 +1,6 @@
-# Se Aprender
+# SenaGo
 
-Plataforma de ensino gamificada para turmas de tecnologia. Laravel 13, Livewire 4, Tailwind 4, MySQL e Vite.
+Plataforma de ensino gamificada para turmas de tecnologia, com o SenaCoin como moeda da turma. Laravel 13, Livewire 4, Tailwind 4, MySQL e Vite.
 
 Requer PHP 8.3 ou mais novo e Node 20.19 ou 22.12+. O `composer.json` fixa a plataforma em PHP 8.3, então o `composer.lock` sempre instala em servidores 8.3. O banco padrão é MySQL 8.4, e a suíte também passa em PostgreSQL 17 e SQLite.
 
@@ -51,12 +51,18 @@ Abra uma turma para acessar as ferramentas abaixo.
 - **Mural** reúne avisos, materiais, quizzes, formulários, votações e reflexões de fim de aula. A turma reage (curti, amei, parabéns, entendi, tenho dúvida) e comenta. O professor fixa até 3 publicações no topo, fecha os comentários de uma publicação, vê quem marcou dúvida e pode usar **Melhorar texto com IA** no rascunho.
 - **Formulários** têm perguntas de assinalar uma, assinalar várias, resposta curta e texto. Nos campos de texto o navegador bloqueia colar, copiar e arrastar. Nenhuma página consegue impedir isso por completo, então a resposta com tentativa de colar ou digitação suspeita chega ao professor com o aviso **Possível colagem**.
 - **Progresso** mostra, aluno por aluno, o que já foi feito, o que está pendente e o que fechou sem resposta, com a linha do tempo do que cada um fez na turma.
-- **Ferramentas** abre em um painel por vez: roleta de alunos (com pontos rápidos para quem foi sorteado), roleta livre, cronômetro, dado, placar de equipes, grupos, votação, reflexão e quiz ao vivo. **Tela cheia** prepara para o projetor.
-- **Se Pergunta** guarda jogos separados dos quizzes. Monte perguntas à mão ou com IA, escolha o tema e o tempo da rodada. Use **Publicar e abrir** para colocar o convite no mural. A partida tem sala de espera, contagem de 3 segundos, pontuação por velocidade (de 1000 a 500 pontos por acerto) com bônus de sequência, placar entre as perguntas, pódio com confete e efeitos sonoros. No fim, os jogadores ganham pontos na lojinha conforme as regras da turma.
-- **Quizzes** permite criar e publicar perguntas de múltipla escolha, à mão ou com IA. Um quiz com perguntas também pode servir de base para uma partida ao vivo.
-- **Lojinha** já vem com pontos automáticos (responder quiz, acertar tudo, enviar formulário, votar, enviar reflexão, jogar e ficar no pódio) que o professor ajusta ou desliga, e com **Pontos rápidos** para dar pontos a vários alunos com um clique. O professor cadastra brindes e controla estoque. Os alunos veem os brindes e juntam pontos, mas só resgatam quando o professor clica em **Liberar lojinha**. Ao cancelar um pedido pendente, o professor devolve o brinde ao estoque e os pontos ao aluno.
+- **Ferramentas** abre em um painel por vez: roleta de alunos (com SenaCoins para quem foi sorteado), roleta livre, cronômetro, dado, placar de equipes, grupos, votação, reflexão e quiz ao vivo. **Tela cheia** prepara para o projetor. A roleta, o dado, o cronômetro e o placar tocam sons 8-bit.
+- **Se Pergunta** guarda jogos separados dos quizzes. Monte perguntas à mão ou com IA, escolha o tema e o tempo da rodada. Use **Publicar e abrir** para colocar o convite no mural. A partida tem sala de espera, contagem de 3 segundos, pontuação por velocidade (de 1000 a 500 pontos por acerto) com bônus de sequência, placar entre as perguntas, pódio com confete e efeitos sonoros. No fim, os jogadores ganham SenaCoins pela participação e pelo pódio, na hora ou quando o professor liberar.
+- **Quizzes** permite criar e publicar perguntas de múltipla escolha, à mão ou com IA. O professor define quantos SenaCoins o quiz vale, e o aluno ganha a parte que acertou, na hora ou quando o professor liberar. Formulários seguem a mesma escolha. Um quiz com perguntas também pode servir de base para uma partida ao vivo.
+- **Lojinha** funciona com SenaCoins. A turma ganha SenaCoins sozinha ao responder quiz, enviar formulário, votar, enviar reflexão, curtir e comentar uma publicação que vale SenaCoins, jogar e ficar no pódio, com valores padrão que o professor ajusta ou desliga. O botão **Dar SenaCoins**, no topo da turma, dá SenaCoins a vários alunos com um clique, por um motivo pronto ou outro valor. O professor cadastra brindes e controla estoque. Os alunos veem os brindes e juntam SenaCoins, mas só resgatam quando o professor clica em **Liberar lojinha**. Ao cancelar um pedido pendente, o professor devolve o brinde ao estoque e os SenaCoins ao aluno.
 - **Alunos** e **Acessos** cobrem matrículas, senhas temporárias e o relatório de uso: quem está on-line, quem entrou na turma, quando e o que fez. O professor gera senha temporária só para quem estuda apenas com ele. Se o aluno também está na turma de outro professor, a senha nova sai pela administração. Contas de professor ou da administração não entram como alunos.
 - **Auditoria** permite ao professor filtrar o histórico da própria turma por categoria. O registro de uma reflexão guarda o evento de envio. O texto fica no mural e no progresso do aluno.
+
+O aluno vê o saldo de SenaCoins no canto da tela e o histórico em **Meus SenaCoins**. O sininho avisa SenaCoins recebidos, atividades novas e pedidos da lojinha, e se atualiza sozinho a cada 10 segundos. Os sons 8-bit só tocam depois de uma ação da pessoa, e o botão de som no topo desliga todos.
+
+O **Dev Ranking**, no menu, mostra quem mais ganhou SenaCoins em cada turma. Ele começa desligado, e o professor liga ou desliga por turma, porque ranking nem sempre ajuda. O aluno vê até o 10º lugar, com os colegas pelo primeiro nome e a inicial, e sempre a própria posição. Gastar na lojinha não tira ninguém do lugar.
+
+**Encerrar turma** deixa a turma só para leitura: o aluno continua vendo o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata, e o código de entrada para de funcionar. As turmas encerradas ficam numa seção própria da lista. O professor pode reabrir ou **Excluir de vez**, digitando o nome da turma para confirmar.
 
 Em **Nova turma** ou **Editar**, a seção **Tema da turma** combina paleta e padrão de fundo. **Montar meu tema** libera as duas cores com prévia do cabeçalho. O tema aparece na turma, nos cartões e nas telas de quiz.
 
@@ -77,7 +83,7 @@ post_max_size = 16M
 
 ## Assistente de IA
 
-Com uma chave da OpenAI no `.env`, o professor ganha três atalhos: gerar perguntas de quiz e de Se Pergunta a partir de um pedido ou do arquivo da aula (PDF, DOCX, PPTX, TXT ou MD, até 10 MB), e melhorar o texto de uma publicação do mural.
+Com uma chave da OpenAI no `.env`, o professor ganha quatro atalhos: gerar perguntas de quiz e de Se Pergunta a partir de um pedido ou do arquivo da aula (PDF, DOCX, PPTX, TXT ou MD, até 10 MB), escrever uma publicação do mural a partir do arquivo da aula (**Post com IA a partir de arquivo**) e melhorar o texto de uma publicação.
 
 ```ini
 OPENAI_API_KEY=
@@ -85,6 +91,8 @@ OPENAI_MODEL=gpt-6-luna
 ```
 
 O modelo padrão é o `gpt-6-luna`, o mais barato da OpenAI que lê PDF e devolve JSON validado. Sem chave, os botões de IA não aparecem. Só o texto do professor e o arquivo da aula saem do servidor, nunca dados de alunos, e a OpenAI recebe o pedido com `store: false`. Cada professor tem até 30 pedidos por hora. O resultado é um rascunho: as perguntas chegam ao editor e o texto ao campo da publicação para o professor revisar, nada é publicado sozinho. A integração fica em `App\Support\Ai`, atrás do contrato `App\Contracts\LessonAssistant`.
+
+Se a IA responder que o servidor não conseguiu abrir uma conexão segura (erro cURL 60), o PHP não tem a lista de certificados. Aponte `curl.cainfo` e `openssl.cafile` do `php.ini` para um arquivo `cacert.pem` e reinicie o servidor.
 
 ## Perfis
 

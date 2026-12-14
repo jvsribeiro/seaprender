@@ -6,6 +6,7 @@
 @import './forms.css';
 @import './tools.css';
 @import './tour.css';
+@import './points.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -36,6 +37,10 @@
 
     button, .btn-px, .tab {
         overflow-wrap: normal;
+    }
+
+    [x-cloak] {
+        display: none !important;
     }
 }
 
@@ -272,6 +277,20 @@
         background: var(--color-creme);
     }
 
+    .btn-danger {
+        color: #fff;
+        background: var(--color-erro);
+        box-shadow:
+            0 -3px 0 0 var(--color-noite),
+            0 3px 0 0 var(--color-noite),
+            -3px 0 0 0 var(--color-noite),
+            3px 0 0 0 var(--color-noite);
+    }
+
+    .btn-danger:hover {
+        background: #8c1d17;
+    }
+
     .btn-px[disabled] {
         cursor: not-allowed;
     }
@@ -383,6 +402,8 @@
         display: flex;
         gap: 0.25rem;
         overflow-x: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-azul) transparent;
         border-bottom: 4px solid var(--color-noite);
     }
 

@@ -20,7 +20,7 @@
         @endif
 
         @unless ($classroom->isActive())
-            <p class="alert" role="status">A turma está arquivada.</p>
+            <p class="alert" role="status">A turma foi encerrada.</p>
         @endunless
 
         @if ($phase === \App\Models\LiveQuiz::LOBBY)
@@ -69,7 +69,7 @@
                     @foreach ($question['options'] as $choice => $option)
                         <li class="min-w-0" wire:key="round-{{ $room->question_index }}-choice-{{ $choice }}">
                             @if ($phase === \App\Models\LiveQuiz::QUESTION && $isPlayer && $canJoin && $ownAnswer === null)
-                                <button type="button" class="btn-px btn-secondary h-full w-full wrap-anywhere p-3 text-left" wire:click="answer({{ $room->question_index }}, {{ $choice }})" wire:loading.attr="disabled" wire:target="answer">
+                                <button type="button" class="btn-px btn-secondary h-full w-full wrap-anywhere p-3 text-left" data-sfx="blip" wire:click="answer({{ $room->question_index }}, {{ $choice }})" wire:loading.attr="disabled" wire:target="answer">
                                     <span class="mr-2 font-bold">{{ chr(65 + $choice) }}.</span>{{ $option }}
                                 </button>
                             @else
@@ -131,18 +131,25 @@
                             </li>
                         @endforeach
                     </ol>
+                    <div class="mt-4">@include('livewire.quizzes.room-points')</div>
                 @elseif ($isPlayer)
                     <p class="mt-3 font-marca text-3xl font-bold text-azul">{{ $ownScore }} pontos</p>
                     <p class="mt-1 font-semibold">Você ficou em {{ $standing['position'] }}º de {{ $standing['players'] }}.</p>
                     <p class="mt-1 text-sm">Sua pontuação nesta partida. Cada acerto vale 100 pontos.</p>
                     @if ($shopReward > 0)
-                        <p class="mt-1 text-sm font-semibold text-azul">+{{ $shopReward }} {{ $shopReward === 1 ? 'ponto' : 'pontos' }} na loja da turma.</p>
+                        <p class="mt-1 text-sm font-semibold text-azul">+{{ $shopReward }} {{ $shopReward === 1 ? 'SenaCoin' : 'SenaCoins' }} na loja da turma{{ $pointsPending ? ' quando o professor liberar' : '' }}.</p>
                     @endif
                 @else
                     <p class="mt-2">Esta partida já terminou.</p>
                 @endif
-                <x-ui.button variant="secondary" class="mt-4" :href="route('classrooms.show', ['classroom' => $classroom, 'aba' => $canManage ? 'ferramentas' : 'mural'])">Voltar à turma</x-ui.button>
+                <x-ui.button variant="secondary" class="mt-4" :href="route('classrooms.show', ['classroom' => $classroom, 'aba' => $canManage ? 'ferramentas' : 'mural'])">Voltar para a turma</x-ui.button>
             </x-ui.card>
+
+            @if ($answerKey)
+                @include('livewire.quizzes.answer-key')
+            @elseif (! $canManage)
+                <p class="card">O professor ainda não mostrou o gabarito. Quando mostrar, chega um aviso no sininho.</p>
+            @endif
         @endif
 
         @if ($canManage && $phase !== \App\Models\LiveQuiz::FINISHED)

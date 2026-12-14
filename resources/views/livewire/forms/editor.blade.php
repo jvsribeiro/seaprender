@@ -18,6 +18,13 @@
             </div>
         </div>
 
+        <x-points-settings
+            class="card"
+            value-hint="Quem enviar recebe este valor. Nas respostas, você pode dar outro valor depois de ler."
+            instant-hint="Assim que o aluno envia as respostas."
+            later-hint="Você lê as respostas e dá os SenaCoins para um aluno ou para todos."
+        />
+
         @error('questions')
             <p class="alert" role="alert">{{ $message }}</p>
         @enderror

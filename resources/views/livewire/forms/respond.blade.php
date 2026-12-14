@@ -12,7 +12,7 @@
 
     @if ($response)
         <div class="card flex items-center gap-4" role="status">
-            <x-pixel name="check" class="w-12 shrink-0" />
+            <x-pixel name="check" class="w-12 shrink-0" on-light />
             <div class="min-w-0">
                 <p class="font-marca text-xl font-semibold text-azul">Respostas enviadas</p>
                 <p class="mt-1 text-sm">Enviado em {{ $response->created_at->format('d/m/Y · H:i') }}. Abaixo está o que você respondeu.</p>
@@ -31,7 +31,7 @@
             @endunless
         </div>
     @elseif (! $classroom->isActive())
-        <p class="card py-3 font-medium" role="status">A turma está arquivada e este formulário não recebe mais respostas.</p>
+        <p class="card py-3 font-medium" role="status">A turma foi encerrada e este formulário não recebe mais respostas.</p>
     @elseif (! $form->isPublished())
         <p class="card py-3 font-medium" role="status">Este formulário foi encerrado e não recebe mais respostas.</p>
     @elseif ($canAnswer)

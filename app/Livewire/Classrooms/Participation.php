@@ -59,7 +59,7 @@ class Participation extends Component
             'summary' => ['required', 'string', 'max:1500'],
         ], [], ['liked' => 'o que você gostou', 'improve' => 'o que pode melhorar', 'summary' => 'resumo']);
 
-        DB::transaction(function () use ($content, $recordAuditLog, $awardAutomaticPoints) {
+        $earned = DB::transaction(function () use ($content, $recordAuditLog, $awardAutomaticPoints): bool {
             $post = $this->lockOpenPost();
             $user = $this->user();
             $alreadyResponded = $this->responses()->where('user_id', $user->id)->exists();
@@ -76,17 +76,18 @@ class Participation extends Component
                 $recordAuditLog->handle($user, 'post.reflection_submitted', $post, ['title' => $post->title]);
             }
 
-            $awardAutomaticPoints->handle($post->classroom, $user->id, PointRule::ReflectionSubmitted, "post:{$post->id}", $post->title);
+            return $awardAutomaticPoints->handle($post->classroom, $user->id, PointRule::ReflectionSubmitted, "post:{$post->id}", $post->title);
         });
 
         $this->dispatch('toast', message: 'Reflexão salva.');
+        $this->announcePoints($earned);
     }
 
     public function vote(int $choice, AwardAutomaticPoints $awardAutomaticPoints, RecordAuditLog $recordAuditLog): void
     {
         $this->authorizeStudent(PostType::Poll);
 
-        DB::transaction(function () use ($choice, $awardAutomaticPoints, $recordAuditLog) {
+        $earned = DB::transaction(function () use ($choice, $awardAutomaticPoints, $recordAuditLog): bool {
             $post = $this->lockOpenPost();
 
             abort_unless(array_key_exists($choice, $post->poll_options ?? []), 422);
@@ -103,8 +104,21 @@ class Participation extends Component
                 $recordAuditLog->handle($this->user(), 'post.poll_voted', $post, ['title' => $post->title]);
             }
 
-            $awardAutomaticPoints->handle($post->classroom, $this->user()->id, PointRule::PollVoted, "post:{$post->id}", $post->title);
+            return $awardAutomaticPoints->handle($post->classroom, $this->user()->id, PointRule::PollVoted, "post:{$post->id}", $post->title);
         });
+
+        $this->announcePoints($earned);
+    }
+
+    /**
+     * The corner of the page refreshes the balance at once and plays the coin.
+     */
+    private function announcePoints(bool $earned): void
+    {
+        if ($earned) {
+            $this->dispatch('points-earned');
+            $this->dispatch('sfx', sound: 'coin');
+        }
     }
 
     public function close(RecordAuditLog $recordAuditLog): void

@@ -3,7 +3,6 @@
 namespace App\Livewire\Quizzes;
 
 use App\Actions\Quizzes\RunLiveQuiz;
-use App\Enums\PointRule;
 use App\Models\LiveQuiz;
 use App\Models\User;
 use App\Support\ClassroomDisplayName;
@@ -48,6 +47,20 @@ class LiveRoom extends Component
     public function finish(RunLiveQuiz $runner): void
     {
         $runner->finish($this->user(), $this->liveQuiz);
+    }
+
+    public function releasePoints(RunLiveQuiz $runner): void
+    {
+        $players = $runner->releasePoints($this->user(), $this->liveQuiz);
+
+        $this->dispatch('toast', message: $players === 1 ? 'SenaCoins entregues a 1 jogador.' : "SenaCoins entregues a {$players} jogadores.");
+    }
+
+    public function publishAnswers(RunLiveQuiz $runner): void
+    {
+        $runner->publishAnswers($this->user(), $this->liveQuiz);
+
+        $this->dispatch('toast', message: 'Gabarito liberado. A turma recebeu um aviso no sininho.');
     }
 
     public function publishToMural(RunLiveQuiz $runner): void
@@ -110,9 +123,12 @@ class LiveRoom extends Component
                     ->pluck('users.name', 'users.id')->map(ClassroomDisplayName::abbreviate(...))
                 : collect(),
             'shopReward' => $finished && $standing && $classroom->isActive()
-                ? collect($runner->shopRules($standing['answers'], $standing['points'], $standing['position']))
-                    ->sum(fn (PointRule $rule): int => $classroom->pointsFor($rule))
+                ? $room->shopPointsFor($standing['answers'], $standing['points'], $standing['position'])
                 : 0,
+            'pointsPending' => $room->pointsArePending(),
+            'answerKey' => $finished && ($canManage || ($room->answers_published_at !== null && $user->isStudent()))
+                ? $this->answerKey($runner, $room, $canManage ? null : $user->id)
+                : null,
             'secondsLeft' => (int) ceil($remainingMilliseconds / 1000),
             'phaseDeadline' => $phaseDeadline?->getTimestampMs() ?? 0,
             'clockTimestamp' => $now->getTimestampMs(),
@@ -149,6 +165,34 @@ class LiveRoom extends Component
             'bonus' => $correct && $room->isQuestionGame() ? LiveQuiz::streakBonus($streak - 1) : 0,
             'streak' => $streak,
         ];
+    }
+
+    /**
+     * Every question with the right answer. The teacher sees how many got each one right, a student sees their own answers.
+     *
+     * @return list<array{prompt: string, options: list<string>, correct: int, explanation: ?string, chosen: ?int, hits: ?int, answers: ?int}>
+     */
+    private function answerKey(RunLiveQuiz $runner, LiveQuiz $room, ?int $studentId): array
+    {
+        $own = $studentId === null ? collect() : $runner->answers($room)->where('user_id', $studentId)->pluck('choice', 'question_index');
+        $choices = $studentId !== null ? collect() : $runner->answers($room)->select('question_index', 'choice')
+            ->selectRaw('count(*) as answers')->groupBy('question_index', 'choice')->get()->groupBy('question_index');
+
+        $key = [];
+        foreach ($room->questions as $index => $question) {
+            $counts = $choices->get($index, collect());
+            $key[] = [
+                'prompt' => $question['prompt'],
+                'options' => $question['options'],
+                'correct' => (int) $question['correct'],
+                'explanation' => $question['explanation'] ?? null,
+                'chosen' => $own->has($index) ? (int) $own->get($index) : null,
+                'hits' => $studentId === null ? (int) ($counts->first(fn (object $row): bool => (int) $row->choice === (int) $question['correct'])->answers ?? 0) : null,
+                'answers' => $studentId === null ? (int) $counts->sum('answers') : null,
+            ];
+        }
+
+        return $key;
     }
 
     private function user(): User

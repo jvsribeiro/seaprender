@@ -2,13 +2,23 @@
 
 namespace Tests\Feature\Classrooms;
 
+use App\Actions\Classrooms\ManageRewards;
+use App\Actions\Posts\PublishPost;
 use App\Enums\ClassroomStatus;
+use App\Enums\PostType;
+use App\Livewire\Classrooms\Feed;
 use App\Livewire\Classrooms\Form;
 use App\Livewire\Classrooms\Show;
+use App\Models\AuditLog;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\Post;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -171,5 +181,60 @@ class ManageClassroomTest extends TestCase
         $page->call('toggleArchived');
 
         $this->assertSame(ClassroomStatus::Active, $classroom->refresh()->status);
+    }
+
+    public function test_closed_classroom_stays_readable_for_students_without_taking_reactions(): void
+    {
+        $classroom = Classroom::factory()->archived()->create(['name' => 'Turma de 2025']);
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+        $post = Post::factory()->for($classroom)->create(['title' => 'Revisão final']);
+
+        $this->actingAs($student)->get(route('classrooms.index'))
+            ->assertOk()->assertSeeInOrder(['Turmas encerradas', 'Turma de 2025']);
+        $this->actingAs($student)->get(route('classrooms.show', $classroom))
+            ->assertOk()->assertSee('Turma encerrada.')->assertSee('Revisão final');
+
+        Livewire::actingAs($student)->test(Feed::class, ['classroom' => $classroom])
+            ->call('react', $post->id, 'heart')
+            ->assertDispatched('toast', message: 'A turma foi encerrada: dá para ver tudo, mas não reagir.');
+
+        $this->assertDatabaseCount('post_likes', 0);
+    }
+
+    public function test_teacher_deletes_a_closed_classroom_for_good_after_typing_its_name(): void
+    {
+        Storage::fake('local');
+        $classroom = Classroom::factory()->create(['name' => 'Turma de teste']);
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+        $otherClassroom = Enrollment::factory()->for($student)->create()->classroom;
+        $post = app(PublishPost::class)->handle($classroom->teacher, $classroom, ['type' => PostType::Slide, 'title' => 'Apostila'], UploadedFile::fake()->create('apostila.pdf', 10));
+        app(ManageRewards::class)->award($classroom->teacher, $classroom, $student->id, 5, 'Participou', (string) Str::uuid());
+        $student->notify(ClassroomNotice::pointsEarned($otherClassroom, 3, 'Outra turma'));
+
+        Livewire::actingAs($student)->test(Show::class, ['classroom' => $classroom])
+            ->set('deleteConfirmation', 'Turma de teste')->call('deleteClassroom')->assertForbidden();
+
+        $page = Livewire::actingAs($classroom->teacher)->test(Show::class, ['classroom' => $classroom])
+            ->set('deleteConfirmation', 'Turma de teste')->call('deleteClassroom')
+            ->assertHasErrors(['deleteConfirmation']);
+        $this->assertModelExists($classroom);
+
+        $page->call('toggleArchived')
+            ->set('deleteConfirmation', 'turma de teste')->call('deleteClassroom')
+            ->assertHasErrors(['deleteConfirmation']);
+        $this->assertModelExists($classroom);
+
+        $page->set('deleteConfirmation', ' Turma de teste ')->call('deleteClassroom')
+            ->assertRedirect(route('classrooms.index'));
+
+        $this->assertModelMissing($classroom);
+        $this->assertDatabaseMissing('enrollments', ['classroom_id' => $classroom->id]);
+        $this->assertDatabaseMissing('posts', ['classroom_id' => $classroom->id]);
+        $this->assertDatabaseMissing('classroom_point_entries', ['classroom_id' => $classroom->id]);
+        Storage::disk('local')->assertMissing($post->file_path);
+        $this->assertSame(['Outra turma'], $student->notifications()->get()->pluck('data.body')->all());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'classroom.deleted', 'classroom_id' => null]);
+        $this->assertSame('Turma de teste', AuditLog::where('action', 'classroom.deleted')->sole()->metadata['name']);
+        $this->assertModelExists($otherClassroom);
     }
 }

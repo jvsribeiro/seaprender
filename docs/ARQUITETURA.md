@@ -1,4 +1,4 @@
-# Arquitetura — Se Aprender
+# Arquitetura — SenaGo
 
 ## Visão geral
 

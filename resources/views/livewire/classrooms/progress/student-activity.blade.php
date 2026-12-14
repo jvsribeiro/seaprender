@@ -34,7 +34,7 @@
             </div>
             <div class="min-w-0 border-2 border-noite/10 bg-creme/50 p-3">
                 <p class="text-sm font-semibold">Saldo na lojinha</p>
-                <p class="font-marca text-2xl font-bold text-azul">{{ $balance }} <span class="text-sm font-semibold">pontos</span></p>
+                <p class="font-marca text-2xl font-bold text-azul">{{ $balance }} <span class="text-sm font-semibold">SenaCoins</span></p>
             </div>
         </div>
     </x-ui.card>

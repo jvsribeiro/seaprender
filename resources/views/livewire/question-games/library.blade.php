@@ -31,7 +31,7 @@
                 @foreach ($games as $game)
                     <article class="card min-w-0 overflow-hidden p-0" wire:key="question-game-{{ $game->id }}">
                         <x-classroom-theme :theme="$game->theme" class="classroom-cover flex h-14 items-center justify-end px-4">
-                            <x-pixel :name="$game->theme['sprite']" class="relative w-8" />
+                            <x-pixel :name="$game->theme['sprite']" :palette="['w' => $game->theme['accent']]" class="relative w-8" />
                         </x-classroom-theme>
                         <div class="p-4">
                             <p class="text-xs font-semibold uppercase tracking-wide text-azul">{{ $game->topic ?: 'Se Pergunta' }}</p>

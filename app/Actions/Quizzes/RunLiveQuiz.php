@@ -6,18 +6,22 @@ use App\Actions\Classrooms\AwardAutomaticPoints;
 use App\Actions\Posts\PublishPost;
 use App\Actions\RecordAuditLog;
 use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use App\Enums\PostType;
+use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\LiveQuiz;
 use App\Models\Post;
 use App\Models\QuestionGame;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 use stdClass;
 
@@ -62,6 +66,7 @@ class RunLiveQuiz
                 'title' => $quiz->title,
                 'questions' => $questions->all(),
                 'seconds_per_question' => $seconds,
+                'point_settings' => LiveQuiz::storablePointSettings(null, $classroom),
             ]);
 
         });
@@ -88,6 +93,7 @@ class RunLiveQuiz
                 'questions' => $game->questions,
                 'seconds_per_question' => $game->seconds_per_question,
                 'game_settings' => ['theme' => $game->theme, 'topic' => $game->topic, 'intro' => $game->intro],
+                'point_settings' => LiveQuiz::storablePointSettings($game->point_settings, $classroom),
             ]);
 
             if ($publish) {
@@ -291,22 +297,6 @@ class RunLiveQuiz
     }
 
     /**
-     * Shop rules earned in a finished room: taking part needs one answer, the podium needs points.
-     *
-     * @return list<PointRule>
-     */
-    public function shopRules(int $answers, int $points, int $position): array
-    {
-        if ($answers < 1) {
-            return [];
-        }
-
-        $podium = [1 => PointRule::LiveFirst, 2 => PointRule::LiveSecond, 3 => PointRule::LiveThird];
-
-        return $points > 0 && isset($podium[$position]) ? [PointRule::LivePlayed, $podium[$position]] : [PointRule::LivePlayed];
-    }
-
-    /**
      * Correct answers in a row that end at the given round. A wrong or missing answer breaks the streak.
      */
     public function streak(LiveQuiz $room, int $studentId, int $round): int
@@ -332,34 +322,117 @@ class RunLiveQuiz
         return $room->speedPoints($now) + LiveQuiz::streakBonus($this->streak($room, $studentId, $room->question_index - 1));
     }
 
+    /**
+     * Show every question of a finished room with the right answer and the explanation, and tell the class.
+     *
+     * @throws ValidationException
+     */
+    public function publishAnswers(User $host, LiveQuiz $room): void
+    {
+        Gate::forUser($host)->authorize('manage', $room->classroom);
+
+        DB::transaction(function () use ($host, $room) {
+            $room = LiveQuiz::query()->lockForUpdate()->findOrFail($room->id);
+
+            if ($room->phase !== LiveQuiz::FINISHED) {
+                throw ValidationException::withMessages(['room' => 'Termine a partida antes de mostrar o gabarito.']);
+            }
+
+            if ($room->answers_published_at !== null) {
+                return;
+            }
+
+            $room->update(['answers_published_at' => now()]);
+            $this->recordAuditLog->handle($host, 'live_quiz.answers_published', $room, ['title' => $room->title]);
+
+            $students = User::query()->where('role', UserRole::Student)
+                ->whereIn('id', $room->classroom->activeEnrollments()->select('user_id'))->get();
+            Notification::send($students, ClassroomNotice::answersPublished($room));
+        });
+    }
+
+    /**
+     * Hand out the shop points of a finished room whose teacher chose to release them by hand.     *
+     *
+     * @return int How many players received points.
+     *
+     * @throws ValidationException
+     */
+    public function releasePoints(User $host, LiveQuiz $room): int
+    {
+        Gate::forUser($host)->authorize('manage', $room->classroom);
+
+        return DB::transaction(function () use ($host, $room) {
+            $room = LiveQuiz::query()->lockForUpdate()->findOrFail($room->id);
+            $this->ensureActive($room->classroom);
+
+            if ($room->phase !== LiveQuiz::FINISHED) {
+                throw ValidationException::withMessages(['room' => 'Termine a partida antes de dar os SenaCoins.']);
+            }
+
+            if ($room->points_granted_at !== null) {
+                return 0;
+            }
+
+            $players = $this->grantShopPoints($room);
+            $this->recordAuditLog->handle($host, 'live_quiz.points_released', $room, ['title' => $room->title, 'players' => $players]);
+
+            return $players;
+        });
+    }
+
     private function finishRoom(User $host, LiveQuiz $room): void
     {
         $room->update(['phase' => LiveQuiz::FINISHED, 'question_ends_at' => null]);
         $this->recordAuditLog->handle($host, 'live_quiz.finished', $room, ['title' => $room->title]);
-        $this->grantShopPoints($room);
+
+        if ($room->pointSettings()['timing'] === PointTiming::Instant) {
+            $this->grantShopPoints($room);
+        }
     }
 
     /**
-     * Credit the classroom rules for taking part and for the podium. Each rule is granted once per room.
+     * Credit the points for taking part and for the podium, once per room, and tell each player once.
+     *
+     * The keys match the ones used before the teacher could choose the values, so a room is never paid twice.
+     *
+     * @return int How many players received points.
      */
-    private function grantShopPoints(LiveQuiz $room): void
+    private function grantShopPoints(LiveQuiz $room): int
     {
         $classroom = $room->classroom;
+        $room->update(['points_granted_at' => now()]);
+
         if (! $classroom->isActive()) {
-            return;
+            return 0;
         }
 
+        $settings = $room->pointSettings();
+        $podium = [1 => [PointRule::LiveFirst, $settings['first']], 2 => [PointRule::LiveSecond, $settings['second']], 3 => [PointRule::LiveThird, $settings['third']]];
         $enrolled = $classroom->activeEnrollments()->pluck('user_id')->flip();
+        $rewarded = 0;
 
         foreach ($this->ranking($room) as $player) {
-            if (! $enrolled->has($player->id)) {
+            if (! $enrolled->has($player->id) || $player->answers < 1) {
                 continue;
             }
 
-            foreach ($this->shopRules($player->answers, $player->points, $player->rank) as $rule) {
-                $this->awardAutomaticPoints->handle($classroom, $player->id, $rule, "live:{$room->id}", $room->title);
+            $reason = 'Partida ao vivo · '.$room->title;
+            $earned = $this->awardAutomaticPoints->grant($classroom, $player->id, $settings['played'], AwardAutomaticPoints::key(PointRule::LivePlayed, "live:{$room->id}"), $reason, notify: false);
+
+            if ($player->points > 0 && isset($podium[$player->rank])) {
+                [$rule, $bonus] = $podium[$player->rank];
+                $reason .= " · {$player->rank}º lugar";
+                $earned += $this->awardAutomaticPoints->grant($classroom, $player->id, $bonus, AwardAutomaticPoints::key($rule, "live:{$room->id}"), $reason, notify: false);
+            }
+
+            if ($earned > 0) {
+                $rewarded++;
+                User::query()->find($player->id)?->notify(ClassroomNotice::pointsEarned($classroom, $earned, $reason));
             }
         }
+
+        return $rewarded;
     }
 
     /** @param array<string, mixed> $attributes */
@@ -380,7 +453,7 @@ class RunLiveQuiz
     private function ensureActive(Classroom $classroom): void
     {
         if (! $classroom->isActive()) {
-            throw ValidationException::withMessages(['room' => 'A turma está arquivada.']);
+            throw ValidationException::withMessages(['room' => 'A turma foi encerrada.']);
         }
     }
 }

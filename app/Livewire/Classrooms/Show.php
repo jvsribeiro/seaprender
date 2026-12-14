@@ -3,6 +3,7 @@
 namespace App\Livewire\Classrooms;
 
 use App\Actions\Classrooms\ChangeClassroomStatus;
+use App\Actions\Classrooms\DeleteClassroom;
 use App\Actions\Classrooms\EnrollStudent;
 use App\Actions\Classrooms\ImportStudents;
 use App\Actions\Classrooms\RegenerateEnrollmentCode;
@@ -51,6 +52,9 @@ class Show extends Component
 
     /** @var array{enrolled: int, skipped: int, errors: list<string>}|null */
     public ?array $importResult = null;
+
+    /** Name of the class typed by the teacher to confirm that it is deleted for good. */
+    public string $deleteConfirmation = '';
 
     public function mount(Classroom $classroom, RecordAuditLog $recordAuditLog): void
     {
@@ -149,7 +153,26 @@ class Show extends Component
 
         $changeClassroomStatus->handle($this->user(), $this->classroom, $status);
 
-        $this->dispatch('toast', message: $status === ClassroomStatus::Active ? 'Turma reativada.' : 'Turma arquivada.');
+        $this->dispatch('toast', message: $status === ClassroomStatus::Active ? 'Turma reaberta.' : 'Turma encerrada. Os alunos ainda veem tudo, sem poder responder.');
+    }
+
+    /**
+     * Delete a closed class for good. The teacher types its name to confirm.
+     */
+    public function deleteClassroom(DeleteClassroom $deleteClassroom): void
+    {
+        Gate::authorize('manage', $this->classroom);
+
+        if (trim($this->deleteConfirmation) !== $this->classroom->name) {
+            $this->addError('deleteConfirmation', 'Digite o nome da turma exatamente como aparece acima.');
+
+            return;
+        }
+
+        $deleteClassroom->handle($this->user(), $this->classroom);
+
+        session()->flash('toast', 'Turma excluída.');
+        $this->redirectRoute('classrooms.index', navigate: true);
     }
 
     public function render(): View

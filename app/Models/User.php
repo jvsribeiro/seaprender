@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\ClassroomStatus;
 use App\Enums\EnrollmentStatus;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
@@ -114,5 +115,16 @@ class User extends Authenticatable
     public function isTeacher(): bool
     {
         return $this->role === UserRole::Teacher;
+    }
+
+    /**
+     * Students see the Dev Ranking only when a teacher turned it on in one of their running classes.
+     */
+    public function seesDevRanking(): bool
+    {
+        return ! $this->isStudent() || $this->enrolledClassrooms()
+            ->where('classrooms.status', ClassroomStatus::Active->value)
+            ->where('classrooms.ranking_enabled', true)
+            ->exists();
     }
 }

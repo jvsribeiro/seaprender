@@ -65,23 +65,171 @@
         line-height: 1.6;
     }
 
-    .reaction {
+    /* A mural post: a short header, the text, then one quiet row of reactions. */
+    .post-head {
+        display: flex;
+        gap: 0.75rem;
+        align-items: flex-start;
+    }
+
+    .post-sprite {
+        flex-shrink: 0;
+        width: 2rem;
+        margin-top: 0.2rem;
+    }
+
+    .post-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        font-size: 0.8rem;
+        color: rgb(7 26 51 / 0.72);
+    }
+
+    .post-meta > * + *::before {
+        margin-inline: 0.4rem;
+        content: '·';
+    }
+
+    .post-pin {
+        font-weight: 700;
+        color: #8a4b00;
+    }
+
+    .post-menu {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .post-menu-button {
+        display: grid;
+        place-items: center;
+        width: 2.25rem;
+        height: 2.25rem;
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--color-noite);
+        cursor: pointer;
+        background: transparent;
+        border: 2px solid transparent;
+    }
+
+    .post-menu-button:hover,
+    .post-menu-button[aria-expanded='true'] {
+        background: var(--color-creme);
+        border-color: rgb(7 26 51 / 0.2);
+    }
+
+    .post-menu-panel {
+        position: absolute;
+        top: calc(100% + 0.25rem);
+        right: 0;
+        z-index: 20;
+        display: grid;
+        min-width: 12rem;
+        padding: 0.35rem;
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 4px 4px 0 0 rgb(7 26 51 / 0.18);
+    }
+
+    .post-menu-item {
+        display: block;
+        width: 100%;
+        padding: 0.55rem 0.7rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        background: transparent;
+    }
+
+    .post-menu-item:hover {
+        background: var(--color-creme);
+    }
+
+    .post-due {
         display: inline-flex;
         gap: 0.35rem;
         align-items: center;
-        min-height: 2.25rem;
         padding: 0.2rem 0.6rem;
+        margin-top: 0.75rem;
         font-size: 0.875rem;
         font-weight: 600;
+        background: var(--color-creme);
+        border-left: 4px solid var(--color-laranja);
+    }
+
+    .post-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 0.75rem;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 0.6rem;
+        margin-top: 0.9rem;
+        border-top: 2px solid rgb(7 26 51 / 0.08);
+    }
+
+    .post-seen {
+        margin-top: 0.4rem;
+        font-size: 0.875rem;
+        color: rgb(7 26 51 / 0.82);
+    }
+
+    .post-seen > summary {
+        width: fit-content;
+        font-weight: 600;
         cursor: pointer;
-        background: #fff;
-        border: 2px solid rgb(7 26 51 / 0.25);
-        transition: transform 120ms ease, border-color 120ms ease;
+    }
+
+    .post-seen-doubt {
+        margin-left: 0.5rem;
+        color: #8a4b00;
+    }
+
+    .mural-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem 1rem;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .subject-manager[open] {
+        flex-basis: 100%;
+    }
+
+    .subject-manager > summary {
+        width: fit-content;
+        margin-left: auto;
+    }
+
+    .reaction {
+        display: inline-flex;
+        gap: 0.3rem;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.25rem;
+        min-height: 2.25rem;
+        padding: 0.15rem 0.45rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        cursor: pointer;
+        background: transparent;
+        border: 2px solid transparent;
+        transition: transform 120ms ease, background-color 120ms ease;
     }
 
     .reaction:hover {
-        border-color: var(--color-noite);
+        background: var(--color-creme);
+        border-color: rgb(7 26 51 / 0.2);
         transform: translateY(-2px);
+    }
+
+    .reaction-count {
+        font-variant-numeric: tabular-nums;
     }
 
     .reaction[aria-pressed='true'] {
@@ -104,17 +252,6 @@
         }
     }
 
-    /* On phones the emoji and the count are enough; the label stays for screen readers. */
-    @media (max-width: 40rem) {
-        .reaction-label {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-            white-space: nowrap;
-        }
-    }
 
     @media (pointer: coarse) {
         .reaction {
@@ -124,9 +261,26 @@
     }
 
     .comments {
-        padding-top: 0.75rem;
-        margin-top: 0.75rem;
-        border-top: 2px solid rgb(7 26 51 / 0.1);
+        margin-top: 0.35rem;
+    }
+
+    .comments-toggle {
+        display: inline-flex;
+        gap: 0.35rem;
+        align-items: center;
+        min-height: 2.25rem;
+        padding: 0.15rem 0.35rem;
+        margin-left: -0.35rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--color-azul);
+        cursor: pointer;
+        background: transparent;
+    }
+
+    .comments-toggle:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
     }
 
     .comment {
@@ -352,7 +506,8 @@
 
     .code-screen-code {
         margin-top: 1rem;
-        font-family: var(--font-pixel);
+        font-family: var(--font-marca);
+        letter-spacing: 0.08em;
         font-size: clamp(2.5rem, 11vw, 7rem);
         line-height: 1.1;
         color: var(--color-noite);
@@ -360,5 +515,39 @@
         overflow-wrap: anywhere;
         background: var(--color-creme);
         border: 4px solid var(--color-noite);
+    }
+}
+
+/* Post written by the AI from a lesson file. */
+@layer components {
+    .ai-file-box {
+        padding: 1rem;
+        background: linear-gradient(180deg, #f1f7ff 0%, #fff 70%);
+        border: 3px solid var(--color-azul);
+    }
+
+    .ai-file-draft {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-top: 0.75rem;
+    }
+}
+
+/* A closed class stays open for reading. */
+@layer components {
+    .closed-banner {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        background: var(--color-creme);
+        border: 3px solid var(--color-noite);
+        border-left-width: 10px;
+    }
+
+    .closed-list .card {
+        background: #f6f6f4;
     }
 }

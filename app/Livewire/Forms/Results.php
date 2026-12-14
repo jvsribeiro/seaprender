@@ -2,7 +2,10 @@
 
 namespace App\Livewire\Forms;
 
+use App\Actions\Classrooms\ActivityPoints;
 use App\Enums\FormQuestionType;
+use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\User;
@@ -11,8 +14,10 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -41,11 +46,21 @@ class Results extends Component
     /** Student whose answers are being read, if any. */
     public ?int $student = null;
 
+    public string $points = '';
+
+    public string $pointsTiming = 'instant';
+
+    /** Points the teacher gives to the student being read. */
+    public string $studentPoints = '';
+
     public function mount(Form $form): void
     {
         Gate::authorize('manage', $form->classroom);
 
         $this->form = $form;
+        $this->points = (string) $form->pointValue();
+        $this->pointsTiming = $form->points_timing->value;
+        $this->studentPoints = (string) $form->pointValue();
     }
 
     public function show(string $tab): void
@@ -94,7 +109,53 @@ class Results extends Component
         $this->student = null;
     }
 
-    public function render(): View
+    public function savePoints(ActivityPoints $activityPoints): void
+    {
+        $data = $this->validate([
+            'points' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointsTiming' => ['required', Rule::enum(PointTiming::class)],
+        ], [], ['points' => 'SenaCoins', 'pointsTiming' => 'quando dar os SenaCoins']);
+
+        $activityPoints->configure($this->user(), $this->form, (int) $data['points'], PointTiming::from($data['pointsTiming']));
+
+        $this->form->refresh();
+        $this->studentPoints = (string) $this->form->pointValue();
+        $this->dispatch('toast', message: 'SenaCoins do formulário salvos.');
+    }
+
+    /**
+     * Give the form value to everyone who answered and has not received points for it yet.
+     */
+    public function releaseAll(ActivityPoints $activityPoints): void
+    {
+        $paid = $activityPoints->releaseForm($this->user(), $this->form, $this->responses()->pluck('user_id')->all(), $this->form->pointValue());
+
+        $this->dispatch('sfx', sound: 'coin');
+        $this->dispatch('toast', message: match ($paid) {
+            0 => 'Todos que responderam já tinham recebido os SenaCoins.',
+            1 => 'SenaCoins entregues a 1 aluno.',
+            default => "SenaCoins entregues a {$paid} alunos.",
+        });
+    }
+
+    /**
+     * Give the student being read the amount the teacher chose after reading the answers.
+     */
+    public function giveStudentPoints(ActivityPoints $activityPoints): void
+    {
+        abort_if($this->student === null, 404);
+
+        $data = $this->validate(['studentPoints' => ['required', 'integer', 'between:1,'.PointRule::MAX_POINTS]], [], ['studentPoints' => 'SenaCoins']);
+
+        $paid = $activityPoints->releaseForm($this->user(), $this->form, [$this->student], (int) $data['studentPoints']);
+
+        if ($paid > 0) {
+            $this->dispatch('sfx', sound: 'coin');
+        }
+        $this->dispatch('toast', message: $paid > 0 ? 'SenaCoins entregues.' : 'Este aluno já recebeu os SenaCoins do formulário.');
+    }
+
+    public function render(ActivityPoints $activityPoints): View
     {
         $classroom = $this->form->classroom;
 
@@ -107,6 +168,7 @@ class Results extends Component
 
         $studentCount = $this->students()->count();
         $answeredCount = $this->responses()->count();
+        $paid = $activityPoints->paidForm($this->form, $this->responses()->pluck('user_id'));
 
         return view('livewire.forms.results', [
             'classroom' => $classroom,
@@ -115,6 +177,8 @@ class Results extends Component
             'studentCount' => $studentCount,
             'answeredCount' => $answeredCount,
             'flaggedCount' => $this->responses()->where('flagged', true)->count(),
+            'paid' => $paid,
+            'waiting' => $answeredCount - count($paid),
             ...match (true) {
                 $this->student !== null => $this->studentView(),
                 $this->question !== null => $this->questionView(),
@@ -217,6 +281,12 @@ class Results extends Component
                 ->get(['id', 'user_id', 'flagged', 'created_at'])
                 ->keyBy('user_id'),
         ];
+    }
+
+    private function user(): User
+    {
+        /** @var User */
+        return Auth::user();
     }
 
     private function questionType(?int $index): ?FormQuestionType

@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Classrooms;
 
+use App\Enums\ClassroomStatus;
 use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -22,6 +24,7 @@ class Index extends Component
     public function updatedSearch(): void
     {
         $this->resetPage();
+        $this->resetPage('encerradas');
     }
 
     public function render(): View
@@ -30,13 +33,21 @@ class Index extends Component
         $user = Auth::user();
 
         return view('livewire.classrooms.index', [
-            'classrooms' => Classroom::visibleTo($user)
-                ->with('teacher:id,name')
-                ->withCount('activeEnrollments')
-                ->when($this->search !== '', fn ($query) => $query->whereLike('name', "%{$this->search}%"))
-                ->orderBy('status')
-                ->orderByDesc('id')
-                ->paginate(12),
+            'classrooms' => $this->listed($user, ClassroomStatus::Active)->paginate(12),
+            'closedClassrooms' => $this->listed($user, ClassroomStatus::Archived)->paginate(12, pageName: 'encerradas'),
         ]);
+    }
+
+    /**
+     * @return Builder<Classroom>
+     */
+    private function listed(User $user, ClassroomStatus $status): Builder
+    {
+        return Classroom::visibleTo($user)
+            ->where('status', $status)
+            ->with('teacher:id,name')
+            ->withCount('activeEnrollments')
+            ->when($this->search !== '', fn ($query) => $query->whereLike('name', "%{$this->search}%"))
+            ->orderByDesc('id');
     }
 }

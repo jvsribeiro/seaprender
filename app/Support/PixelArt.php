@@ -14,6 +14,7 @@ final class PixelArt
         'w' => '#FFFFFF',
         'p' => '#FBC483',
         's' => '#FFE3C2',
+        'g' => '#FFC93C',
     ];
 
     private const SPRITES = [
@@ -108,6 +109,20 @@ final class PixelArt
             'w..........w',
             '.wwwwwwwwww.',
         ],
+        'bell' => [
+            '.....ww.....',
+            '....wwww....',
+            '...wwwwww...',
+            '..wwwwwwww..',
+            '..wwwwwwww..',
+            '..wwwwwwww..',
+            '..wwwwwwww..',
+            '.wwwwwwwwww.',
+            'wwwwwwwwwwww',
+            'wwwwwwwwwwww',
+            '............',
+            '.....ww.....',
+        ],
         'check' => [
             '..........ww',
             '.........www',
@@ -119,19 +134,44 @@ final class PixelArt
             '..wwww......',
             '...ww.......',
         ],
+        'speaker' => [
+            '....w......',
+            '...ww...w..',
+            'wwwww.w..w.',
+            'wwwww..w.w.',
+            'wwwww..w.w.',
+            'wwwww..w.w.',
+            'wwwww.w..w.',
+            '...ww...w..',
+            '....w......',
+        ],
+        'speaker-off' => [
+            '....w......',
+            '...ww......',
+            'wwwww.w...w',
+            'wwwww..w.w.',
+            'wwwww...w..',
+            'wwwww..w.w.',
+            'wwwww.w...w',
+            '...ww......',
+            '....w......',
+        ],
         'coin' => [
-            '....oooo....',
-            '..oollyyoo..',
-            '.ollyyyyydo.',
-            '.olyyooyydo.',
-            'olyyyooyyydo',
-            'olyyyooyyydo',
-            'olyyyooyyydo',
-            'olyyyooyyydo',
-            '.olyyooyydo.',
-            '.oyyyyyyddo.',
-            '..ooyyddoo..',
-            '....oooo....',
+            '.....ooooo.....',
+            '...oolllyyoo...',
+            '..ollggyggyyo..',
+            '.olgggylygggyo.',
+            '.olggggyggggdo.',
+            'olgaaaawaaaagdo',
+            'olaawaawaaayado',
+            'oyawwwawaaaaado',
+            'oyaawaawayaaado',
+            'oyawwwwawwwwado',
+            '.oyaaaawaaaado.',
+            '.oygggggggggdo.',
+            '..oyygggggddo..',
+            '...ooyydddoo...',
+            '.....ooooo.....',
         ],
         'star' => [
             '......o......',
@@ -213,6 +253,19 @@ final class PixelArt
         }
 
         return $output;
+    }
+
+    public static function has(string $name): bool
+    {
+        return isset(self::SPRITES[$name]);
+    }
+
+    /**
+     * One-colour sprites are drawn in white for dark backgrounds such as the menu.
+     */
+    public static function isMonochrome(string $name): bool
+    {
+        return trim(implode('', self::SPRITES[$name]), '.w') === '';
     }
 
     /**

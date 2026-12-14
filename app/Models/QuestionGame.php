@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['classroom_id', 'title', 'topic', 'intro', 'seconds_per_question', 'theme', 'questions'])]
+#[Fillable(['classroom_id', 'title', 'topic', 'intro', 'seconds_per_question', 'theme', 'questions', 'point_settings'])]
 #[Hidden(['questions'])]
 class QuestionGame extends Model
 {
@@ -15,6 +15,7 @@ class QuestionGame extends Model
         return [
             'theme' => 'array',
             'questions' => 'array',
+            'point_settings' => 'array',
         ];
     }
 }

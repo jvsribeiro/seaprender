@@ -1,4 +1,4 @@
-<x-layout :title="$tab === 'login' ? 'Entrar | Se Aprender' : 'Se Aprender | Toda aula é uma fase nova'">
+<x-layout :title="$tab === 'login' ? 'Entrar | SenaGo' : 'SenaGo | Toda aula é uma fase nova'">
     <x-auth-scene>
         <h2 id="titulo-acesso" class="sr-only">{{ $tab === 'login' ? 'Entrar' : 'Criar conta' }}</h2>
 

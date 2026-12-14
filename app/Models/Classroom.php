@@ -58,6 +58,7 @@ class Classroom extends Model
             'point_rules' => 'array',
             'point_presets' => 'array',
             'shop_open' => 'boolean',
+            'ranking_enabled' => 'boolean',
         ];
     }
 

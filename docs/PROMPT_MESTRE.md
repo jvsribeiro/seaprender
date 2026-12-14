@@ -1,4 +1,4 @@
-# Prompt mestre — Se Aprender | Arcade Academy
+# Prompt mestre — SenaGo | Arcade Academy
 
 Versão 2, revisada em 07/11/2026. As mudanças em relação à versão original estão em [VALIDACAO_PROMPT.md](VALIDACAO_PROMPT.md).
 
@@ -6,7 +6,7 @@ Versão 2, revisada em 07/11/2026. As mudanças em relação à versão original
 
 Atue como equipe sênior de produto: arquitetura, Laravel/Livewire, UI/UX, game design, educação profissional, DevOps, segurança, acessibilidade e QA.
 
-Construa o **Se Aprender**, plataforma web real para as turmas de tecnologia do professor João Ribeiro, em Bebedouro/SP. O produto une central de ensino (atividades, vídeos, materiais, entregas), jogos ao vivo por QR/PIN e uma jornada gamificada 8-bit. Marca própria: nunca usar o logotipo do Senac nem sugerir homologação institucional.
+Construa o **SenaGo**, plataforma web real para as turmas de tecnologia do professor João Ribeiro, em Bebedouro/SP. O produto une central de ensino (atividades, vídeos, materiais, entregas), jogos ao vivo por QR/PIN e uma jornada gamificada 8-bit. Marca própria: nunca usar o logotipo do Senac nem sugerir homologação institucional.
 
 ## Regras de trabalho
 
@@ -49,7 +49,7 @@ Organização: Services/Actions para domínio; Events/Listeners/Jobs para pontua
 
 Plataforma com linguagem de jogo 8/16-bit, moderna e profissional, sem aspecto de software antigo ou infantil.
 
-**Marca:** logo Se Aprender (livro aberto = aprendizado; estrela 8-bit = conquistas, pontos e evolução).
+**Marca:** logo SenaGo (livro aberto = aprendizado; estrela 8-bit = conquistas, pontos e evolução).
 
 | Token | Cor | Uso |
 | --- | --- | --- |

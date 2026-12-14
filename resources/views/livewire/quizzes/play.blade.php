@@ -5,15 +5,30 @@
     </div>
 
     @if ($attempt)
-        <div class="card flex items-center gap-4" role="status">
+        <div class="card flex flex-wrap items-center gap-4" role="status">
             <x-pixel name="trophy" class="w-12 shrink-0" />
-            <div>
-                <p class="font-pixel text-4xl font-bold leading-none text-azul">{{ $attempt->score }} de {{ $attempt->total }}</p>
+            <div class="min-w-0 flex-1">
+                <p class="font-marca text-4xl font-bold leading-none tabular-nums text-azul">{{ $attempt->score }} de {{ $attempt->total }}</p>
                 <p class="mt-1 font-medium">acertos</p>
             </div>
+            @if (($paid !== null || $earned > 0) && ! $canManage)
+                <p class="points-pill">
+                    <x-pixel name="coin" class="w-5 shrink-0" />
+                    @if ($paid !== null)
+                        +{{ $paid }} {{ $paid === 1 ? 'SenaCoin' : 'SenaCoins' }} na lojinha
+                    @else
+                        +{{ $earned }} {{ $earned === 1 ? 'SenaCoin' : 'SenaCoins' }} quando o professor liberar
+                    @endif
+                </p>
+            @endif
         </div>
     @elseif ($canManage)
         <p class="card py-3 font-medium">Esta é a visão do professor, com as respostas certas à mostra.</p>
+    @elseif ($pointValue > 0)
+        <p class="card flex items-center gap-3 py-3 font-medium">
+            <x-pixel name="coin" class="w-7 shrink-0" />
+            Este quiz vale {{ $pointValue }} {{ $pointValue === 1 ? 'SenaCoin' : 'SenaCoins' }} na lojinha. Você ganha a parte que acertar.
+        </p>
     @endif
 
     <form wire:submit="submit" class="grid grid-cols-1 gap-5">
@@ -61,7 +76,7 @@
                 @enderror
                 <div><x-ui.button type="submit">Enviar respostas</x-ui.button></div>
             @else
-                <p class="card py-3 font-medium" role="status">A turma está arquivada e este quiz não recebe mais respostas.</p>
+                <p class="card py-3 font-medium" role="status">A turma foi encerrada e este quiz não recebe mais respostas.</p>
             @endif
         @endunless
     </form>

@@ -63,7 +63,7 @@
 
             @if ($pointPresets)
                 <div wire:key="draw-points-{{ $drawKey }}" x-show="!spinning">
-                    <p id="draw-points-label" class="text-sm font-semibold">Dar pontos para {{ $drawnShortName }}</p>
+                    <p id="draw-points-label" class="text-sm font-semibold">Dar SenaCoins para {{ $drawnShortName }}</p>
                     <div class="mt-2 flex flex-wrap gap-2" role="group" aria-labelledby="draw-points-label">
                         @foreach ($pointPresets as $index => $preset)
                             {{-- A granted preset stays a button, so the keyboard focus is kept. The server ignores a repeat. --}}
@@ -81,7 +81,7 @@
                             </button>
                         @endforeach
                     </div>
-                    <p class="mt-2 text-sm">Os pontos entram no saldo do aluno na lojinha.</p>
+                    <p class="mt-2 text-sm">Os SenaCoins entram no saldo do aluno na lojinha.</p>
                 </div>
             @endif
         </div>

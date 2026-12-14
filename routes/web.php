@@ -4,6 +4,7 @@ use App\Http\Controllers\PostAttachmentController;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\TrackLastSeen;
 use App\Livewire\Account\ChangePassword;
+use App\Livewire\Account\Points as AccountPoints;
 use App\Livewire\Admin\AuditLogs;
 use App\Livewire\Admin\Users;
 use App\Livewire\Admin\UserShow;
@@ -21,6 +22,7 @@ use App\Livewire\Quizzes\Editor;
 use App\Livewire\Quizzes\LiveRoom;
 use App\Livewire\Quizzes\Play;
 use App\Livewire\Quizzes\Results;
+use App\Livewire\Ranking;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing', ['tab' => 'register'])->middleware('guest')->name('home');
@@ -28,6 +30,8 @@ Route::view('/', 'landing', ['tab' => 'register'])->middleware('guest')->name('h
 Route::middleware(['auth', TrackLastSeen::class, RequirePasswordChange::class])->group(function () {
     Route::livewire('/painel', Dashboard::class)->name('dashboard');
     Route::livewire('/trocar-senha', ChangePassword::class)->name('password.change');
+    Route::livewire('/meus-senacoins', AccountPoints::class)->name('account.points');
+    Route::livewire('/dev-ranking', Ranking::class)->name('ranking');
 
     Route::livewire('/turmas', Index::class)->name('classrooms.index');
     Route::livewire('/turmas/criar', Form::class)->name('classrooms.create');

@@ -5,6 +5,8 @@ namespace App\Livewire\Quizzes;
 use App\Actions\Quizzes\PublishQuiz;
 use App\Actions\Quizzes\SaveQuiz;
 use App\Contracts\LessonAssistant;
+use App\Enums\PointRule;
+use App\Enums\PointTiming;
 use App\Models\Classroom;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
@@ -35,6 +37,10 @@ class Editor extends Component
 
     public string $subjectId = '';
 
+    public string $points = '';
+
+    public string $pointsTiming = 'instant';
+
     public function mount(?Classroom $classroom = null, ?Quiz $quiz = null): void
     {
         $classroom = $quiz?->exists ? $quiz->classroom : $classroom;
@@ -44,6 +50,7 @@ class Editor extends Component
         $this->classroomId = $classroom->id;
 
         if (! $quiz?->exists) {
+            $this->points = (string) $classroom->pointsFor(PointRule::QuizCompleted);
             $this->addQuestion();
 
             return;
@@ -53,6 +60,8 @@ class Editor extends Component
         $this->title = $quiz->title;
         $this->description = (string) $quiz->description;
         $this->subjectId = (string) $quiz->subject_id;
+        $this->points = (string) $quiz->pointValue();
+        $this->pointsTiming = $quiz->points_timing->value;
         $this->questions = $quiz->questions->map(fn (QuizQuestion $question) => [
             'prompt' => $question->prompt,
             'options' => $question->options,
@@ -99,11 +108,15 @@ class Editor extends Component
             'title' => ['required', 'string', 'max:160'],
             'description' => ['nullable', 'string', 'max:2000'],
             'subjectId' => ['nullable', Rule::exists('subjects', 'id')->where('classroom_id', $classroom->id)],
+            'points' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
+            'pointsTiming' => ['required', Rule::enum(PointTiming::class)],
             ...$this->questionRules(),
         ], $this->questionMessages(), [
             'title' => 'título',
             'description' => 'descrição',
             'subjectId' => 'matéria',
+            'points' => 'SenaCoins',
+            'pointsTiming' => 'quando dar os SenaCoins',
             ...$this->questionLabels(),
         ]);
 
@@ -115,6 +128,8 @@ class Editor extends Component
                 'title' => $this->title,
                 'description' => $this->description ?: null,
                 'subject_id' => $this->subjectId ? (int) $this->subjectId : null,
+                'points' => (int) $this->points,
+                'points_timing' => PointTiming::from($this->pointsTiming),
             ],
             $this->questions,
         );

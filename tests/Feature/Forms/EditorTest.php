@@ -4,6 +4,7 @@ namespace Tests\Feature\Forms;
 
 use App\Actions\Forms\SaveForm;
 use App\Enums\FormStatus;
+use App\Enums\PointTiming;
 use App\Enums\PostType;
 use App\Livewire\Forms\Editor;
 use App\Livewire\Forms\Index;
@@ -173,6 +174,19 @@ class EditorTest extends TestCase
             ->assertSee('Reative a turma para salvar formulários.');
 
         $this->assertDatabaseCount('forms', 0);
+    }
+
+    public function test_teacher_sets_how_much_the_form_is_worth_and_when_it_pays(): void
+    {
+        $classroom = Classroom::factory()->create();
+
+        $this->fillEditor($classroom)->assertSet('points', '10')
+            ->set('points', '-1')->call('save')->assertHasErrors(['points' => 'between'])
+            ->set('points', '15')->set('pointsTiming', 'later')->call('save')->assertHasNoErrors();
+
+        $form = Form::sole();
+        $this->assertSame(15, $form->points);
+        $this->assertSame(PointTiming::Later, $form->points_timing);
     }
 
     public function test_student_cannot_open_the_editor(): void

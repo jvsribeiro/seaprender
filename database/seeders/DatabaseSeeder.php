@@ -349,7 +349,7 @@ class DatabaseSeeder extends Seeder
     {
         $rewards = [
             ['title' => 'Escolher a música da aula', 'description' => 'A trilha da próxima aula prática fica por sua conta.', 'cost' => 30, 'stock' => 5],
-            ['title' => 'Adesivo pixel do Se Aprender', 'description' => 'Entregue na aula seguinte ao resgate.', 'cost' => 60, 'stock' => 10],
+            ['title' => 'Adesivo pixel do SenaGo', 'description' => 'Entregue na aula seguinte ao resgate.', 'cost' => 60, 'stock' => 10],
             ['title' => 'Sentar com quem quiser na prática', 'description' => null, 'cost' => 120, 'stock' => 3],
         ];
 

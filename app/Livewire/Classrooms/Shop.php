@@ -3,9 +3,7 @@
 namespace App\Livewire\Classrooms;
 
 use App\Actions\Classrooms\ManageRewards;
-use App\Enums\EnrollmentStatus;
 use App\Enums\PointRule;
-use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -14,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -27,12 +26,6 @@ class Shop extends Component
     #[Locked]
     public string $operationId;
 
-    public string $studentId = '';
-
-    public string $points = '';
-
-    public string $reason = '';
-
     public string $rewardTitle = '';
 
     public string $description = '';
@@ -44,15 +37,6 @@ class Shop extends Component
     /** @var array<string, int|string> Points of each automatic rule, keyed by PointRule value. */
     public array $rules = [];
 
-    /** @var list<int|string> */
-    public array $selectedStudents = [];
-
-    public string $presetLabel = '';
-
-    public string $presetPoints = '';
-
-    private const MAX_PRESETS = 12;
-
     public function mount(Classroom $classroom): void
     {
         Gate::authorize('view', $classroom);
@@ -61,6 +45,12 @@ class Shop extends Component
         $this->operationId = (string) Str::uuid();
         $this->rules = $classroom->pointRules();
     }
+
+    /**
+     * Points the teacher gives while the shop is open show up in the balance without reloading.
+     */
+    #[On('points-arrived')]
+    public function refreshBalance(): void {}
 
     public function setShopOpen(bool $open, ManageRewards $rewards): void
     {
@@ -77,95 +67,13 @@ class Shop extends Component
         $data = $this->validate(
             ['rules' => ['required', 'array'], 'rules.*' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS]],
             [],
-            ['rules.*' => 'pontos'],
+            ['rules.*' => 'SenaCoins'],
         );
 
         $rewards->saveRules($this->user(), $this->classroom, $data['rules']);
 
         $this->rules = $this->classroom->refresh()->pointRules();
-        $this->dispatch('toast', message: 'Pontos automáticos salvos.');
-    }
-
-    /**
-     * Give a ready-made reason to every selected student with one click.
-     */
-    public function awardPreset(int $index, ManageRewards $rewards): void
-    {
-        Gate::authorize('manage', $this->classroom);
-
-        $preset = $this->classroom->pointPresets()[$index] ?? abort(404);
-
-        $data = $this->validate(
-            ['selectedStudents' => ['required', 'array', 'max:300'], 'selectedStudents.*' => ['integer', 'min:1']],
-            ['selectedStudents.required' => 'Marque pelo menos um aluno.'],
-            ['selectedStudents' => 'alunos'],
-        );
-
-        $awarded = $rewards->awardMany(
-            $this->user(),
-            $this->classroom,
-            array_map(intval(...), $data['selectedStudents']),
-            (int) $preset['points'],
-            $preset['label'],
-            $this->operationId,
-        );
-
-        $this->operationId = (string) Str::uuid();
-        $this->reset('selectedStudents');
-        $this->dispatch('toast', message: "+{$preset['points']} pontos para ".($awarded === 1 ? '1 aluno.' : "{$awarded} alunos."));
-    }
-
-    public function addPreset(ManageRewards $rewards): void
-    {
-        Gate::authorize('manage', $this->classroom);
-
-        $data = $this->validate([
-            'presetLabel' => ['required', 'string', 'max:60'],
-            'presetPoints' => ['required', 'integer', 'between:1,'.PointRule::MAX_POINTS],
-        ], [], ['presetLabel' => 'motivo', 'presetPoints' => 'pontos']);
-
-        $presets = $this->classroom->pointPresets();
-
-        if (count($presets) >= self::MAX_PRESETS) {
-            $this->addError('presetLabel', 'O limite é de '.self::MAX_PRESETS.' motivos. Remova um antes de criar outro.');
-
-            return;
-        }
-
-        $rewards->savePresets($this->user(), $this->classroom, [...$presets, ['label' => trim($data['presetLabel']), 'points' => (int) $data['presetPoints']]]);
-
-        $this->classroom->refresh();
-        $this->reset('presetLabel', 'presetPoints');
-    }
-
-    public function removePreset(int $index, ManageRewards $rewards): void
-    {
-        Gate::authorize('manage', $this->classroom);
-
-        $presets = $this->classroom->pointPresets();
-        abort_unless(array_key_exists($index, $presets), 404);
-        unset($presets[$index]);
-
-        $rewards->savePresets($this->user(), $this->classroom, array_values($presets));
-
-        $this->classroom->refresh();
-    }
-
-    public function award(ManageRewards $rewards): void
-    {
-        Gate::authorize('manage', $this->classroom);
-
-        $data = $this->validate([
-            'studentId' => ['required', 'integer', 'min:1'],
-            'points' => ['required', 'integer', 'between:1,1000'],
-            'reason' => ['required', 'string', 'max:160'],
-        ], [], ['studentId' => 'aluno', 'points' => 'pontos', 'reason' => 'motivo']);
-
-        $rewards->award($this->user(), $this->classroom, (int) $data['studentId'], (int) $data['points'], $data['reason'], $this->operationId);
-
-        $this->operationId = (string) Str::uuid();
-        $this->reset('studentId', 'points', 'reason');
-        $this->dispatch('toast', message: 'Pontos concedidos.');
+        $this->dispatch('toast', message: 'SenaCoins padrão salvos.');
     }
 
     public function createReward(ManageRewards $rewards): void
@@ -200,7 +108,9 @@ class Shop extends Component
         $rewards->redeem($this->user(), $this->classroom, $rewardId, $this->operationId);
 
         $this->operationId = (string) Str::uuid();
-        $this->dispatch('toast', message: 'Resgate solicitado.');
+        $this->dispatch('points-changed');
+        $this->dispatch('sfx', sound: 'coin');
+        $this->dispatch('toast', message: 'Resgate solicitado. O professor recebe um aviso para entregar.');
     }
 
     public function settle(int $redemptionId, bool $delivered, ManageRewards $rewards): void
@@ -223,18 +133,9 @@ class Shop extends Component
             'ruleCases' => PointRule::cases(),
             'earnRules' => array_filter(PointRule::cases(), fn (PointRule $rule) => $rules[$rule->value] > 0),
             'rulePoints' => $rules,
-            'presets' => $canManage ? $this->classroom->pointPresets() : [],
-            'balances' => $canManage
-                ? DB::table('classroom_point_entries')->where('classroom_id', $classroomId)
-                    ->select('user_id')->selectRaw('sum(amount) as balance')->groupBy('user_id')->pluck('balance', 'user_id')
-                : collect(),
             'canRedeem' => $this->user()->isStudent() && $this->classroom->isActive() && $this->classroom->shop_open,
             'balance' => $canManage ? null : $entries->sum('amount'),
             'entries' => $canManage ? collect() : $entries->latest('id')->limit(15)->get(),
-            'students' => $canManage && $this->classroom->isActive() ? User::query()
-                ->where('role', UserRole::Student)
-                ->whereHas('enrollments', fn ($query) => $query->where('classroom_id', $classroomId)->where('status', EnrollmentStatus::Active))
-                ->orderBy('name')->orderBy('id')->get(['id', 'name']) : collect(),
             'catalog' => DB::table('classroom_rewards')->where('classroom_id', $classroomId)
                 ->when(! $canManage, fn ($query) => $query->where('enabled', true))
                 ->latest('id')->paginate(12, pageName: 'brindes'),

@@ -3,6 +3,7 @@
 namespace App\Actions\Quizzes;
 
 use App\Actions\RecordAuditLog;
+use App\Enums\PointTiming;
 use App\Models\Classroom;
 use App\Models\Quiz;
 use App\Models\User;
@@ -14,7 +15,7 @@ class SaveQuiz
     public function __construct(private RecordAuditLog $recordAuditLog) {}
 
     /**
-     * @param  array{title: string, description: ?string, subject_id: ?int}  $attributes
+     * @param  array{title: string, description: ?string, subject_id: ?int, points?: int, points_timing?: PointTiming}  $attributes
      * @param  list<array{prompt: string, options: list<string>, correct: int, explanation: ?string}>  $questions
      *
      * @throws ValidationException

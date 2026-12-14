@@ -19,16 +19,35 @@
 
     <h2 class="sr-only">Lista de turmas</h2>
 
-    @if ($classrooms->isEmpty())
+    @if ($classrooms->isEmpty() && $closedClassrooms->isEmpty())
         <div class="card">
             <x-ui.empty :title="$search === '' ? 'Nenhuma turma por aqui' : 'Nada encontrado'" />
         </div>
     @else
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach ($classrooms as $classroom)
-                <x-classroom-card :classroom="$classroom" wire:key="classroom-{{ $classroom->id }}" />
-            @endforeach
-        </div>
-        <div class="mt-5">{{ $classrooms->links('components.ui.pagination') }}</div>
+        @if ($classrooms->isNotEmpty())
+            <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                @foreach ($classrooms as $classroom)
+                    <x-classroom-card :classroom="$classroom" wire:key="classroom-{{ $classroom->id }}" />
+                @endforeach
+            </div>
+            <div class="mt-5">{{ $classrooms->links('components.ui.pagination') }}</div>
+        @endif
+
+        @if ($closedClassrooms->isNotEmpty())
+            <section class="closed-list mt-8" aria-labelledby="turmas-encerradas">
+                <h2 id="turmas-encerradas" class="font-marca text-xl font-semibold text-azul">Turmas encerradas</h2>
+                <p class="mb-3 text-sm">
+                    {{ auth()->user()->isStudent()
+                        ? 'Você ainda pode abrir estas turmas para ver o mural, as suas atividades e os seus SenaCoins.'
+                        : 'Os alunos ainda veem o que aconteceu. Abra a turma para reabrir ou excluir de vez.' }}
+                </p>
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                    @foreach ($closedClassrooms as $classroom)
+                        <x-classroom-card :classroom="$classroom" wire:key="closed-classroom-{{ $classroom->id }}" />
+                    @endforeach
+                </div>
+                <div class="mt-5">{{ $closedClassrooms->links('components.ui.pagination') }}</div>
+            </section>
+        @endif
     @endif
 </div>

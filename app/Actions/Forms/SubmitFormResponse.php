@@ -2,10 +2,9 @@
 
 namespace App\Actions\Forms;
 
-use App\Actions\Classrooms\AwardAutomaticPoints;
+use App\Actions\Classrooms\ActivityPoints;
 use App\Actions\RecordAuditLog;
 use App\Enums\FormQuestionType;
-use App\Enums\PointRule;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\User;
@@ -21,7 +20,7 @@ class SubmitFormResponse
 
     public function __construct(
         private RecordAuditLog $recordAuditLog,
-        private AwardAutomaticPoints $awardAutomaticPoints,
+        private ActivityPoints $activityPoints,
     ) {}
 
     /**
@@ -49,7 +48,7 @@ class SubmitFormResponse
             }
 
             if (! $form->classroom->isActive()) {
-                throw ValidationException::withMessages(['answers' => 'A turma está arquivada e não recebe mais respostas.']);
+                throw ValidationException::withMessages(['answers' => 'A turma foi encerrada e não recebe mais respostas.']);
             }
 
             if (! $form->isPublished()) {
@@ -74,7 +73,7 @@ class SubmitFormResponse
             ]);
 
             $this->recordAuditLog->handle($student, 'form.answered', $form, ['title' => $form->title]);
-            $this->awardAutomaticPoints->handle($form->classroom, $student->id, PointRule::FormSubmitted, "form:{$form->id}", $form->title);
+            $this->activityPoints->afterFormResponse($form, $response);
 
             return $response;
         });

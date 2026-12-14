@@ -33,7 +33,7 @@
                     <p class="text-sm font-semibold">{{ $details['score'] }} de {{ $details['total'] }} acertos</p>
                 @endif
                 @if (is_numeric($details['points'] ?? null))
-                    <p class="text-sm font-semibold">{{ $details['points'] }} pontos</p>
+                    <p class="text-sm font-semibold">{{ $details['points'] }} SenaCoins</p>
                 @endif
             </div>
         </li>

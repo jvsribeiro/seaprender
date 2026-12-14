@@ -12,9 +12,11 @@ use App\Models\Enrollment;
 use App\Models\Post;
 use App\Models\PostComment;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -93,9 +95,44 @@ class MuralInteractionTest extends TestCase
         );
 
         Livewire::actingAs($bia)->test(Comments::class, ['post' => $post])
-            ->assertSee('2 comentários')
+            ->assertSee('2 comentários')->assertDontSee('Pode sim!');
+
+        // Checked on the first render: later updates come back as JSON, where accented names are escaped.
+        Livewire::actingAs($bia)->test(Comments::class, ['post' => $post, 'open' => true])
             ->assertSeeInOrder([$ana->name, 'posso entregar em dupla?', 'Professor', 'Pode sim!'])
             ->assertDontSeeHtml('<script>alert(1)</script>');
+    }
+
+    public function test_student_earns_the_post_points_once_after_reacting_and_commenting(): void
+    {
+        Notification::fake();
+        $post = Post::factory()->create(['interaction_points' => 3]);
+        $student = Enrollment::factory()->for($post->classroom)->create()->user;
+        $feed = Livewire::actingAs($student)->test(Feed::class, ['classroom' => $post->classroom])
+            ->assertSee('Curta e comente: +3 SenaCoins')
+            ->call('react', $post->id, 'star');
+
+        $this->assertDatabaseCount('classroom_point_entries', 0);
+
+        Livewire::actingAs($student)->test(Comments::class, ['post' => $post])
+            ->set('body', 'Entendi a explicação!')->call('comment')->assertDispatched('points-earned')
+            ->set('body', 'Só mais uma coisa')->call('comment');
+        $feed->call('react', $post->id, 'heart')->assertSee('+3 SenaCoins ganhos');
+
+        $this->assertDatabaseHas('classroom_point_entries', ['classroom_id' => $post->classroom_id, 'user_id' => $student->id, 'amount' => 3]);
+        $this->assertDatabaseCount('classroom_point_entries', 1);
+        Notification::assertSentToTimes($student, ClassroomNotice::class, 1);
+    }
+
+    public function test_teacher_earns_no_points_on_a_post_that_pays_students(): void
+    {
+        $post = Post::factory()->create(['interaction_points' => 3]);
+        $teacher = $post->classroom->teacher;
+
+        Livewire::actingAs($teacher)->test(Feed::class, ['classroom' => $post->classroom])->call('react', $post->id, 'star');
+        Livewire::actingAs($teacher)->test(Comments::class, ['post' => $post])->set('body', 'Comentem aqui!')->call('comment')->assertHasNoErrors();
+
+        $this->assertDatabaseCount('classroom_point_entries', 0);
     }
 
     public function test_only_the_author_or_the_teacher_removes_a_comment_and_moderation_is_audited(): void
@@ -133,7 +170,8 @@ class MuralInteractionTest extends TestCase
         $this->assertTrue($post->refresh()->comments_locked);
 
         Livewire::actingAs($student)->test(Comments::class, ['post' => $post])
-            ->assertSee('O professor fechou os comentários desta publicação.')
+            ->assertSee('Fechados pelo professor')
+            ->set('open', true)->assertSee('O professor fechou os comentários desta publicação.')
             ->set('body', 'Ainda quero falar')->call('comment')
             ->assertHasErrors(['body']);
 

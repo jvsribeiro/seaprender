@@ -2,13 +2,17 @@
 
 namespace Tests\Feature\Forms;
 
+use App\Enums\PointTiming;
 use App\Livewire\Forms\Results;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -95,6 +99,34 @@ class ResultsTest extends TestCase
         $student = $this->enroll($form, 'Ana Lima');
 
         $this->actingAs($student)->get(route('forms.results', $form))->assertForbidden();
+    }
+
+    public function test_teacher_gives_a_chosen_amount_to_one_student_and_the_form_value_to_the_others(): void
+    {
+        Notification::fake();
+        $form = Form::factory()->published()->create(['points' => 10, 'points_timing' => PointTiming::Later]);
+        $ana = $this->enroll($form, 'Ana Lima');
+        $bruno = $this->enroll($form, 'Bruno Reis');
+        $carla = $this->enroll($form, 'Carla Dias');
+        FormResponse::factory()->for($form)->for($ana)->create();
+        FormResponse::factory()->for($form)->for($bruno)->create();
+
+        Livewire::actingAs($form->classroom->teacher)->test(Results::class, ['form' => $form])
+            ->assertSee('2 alunos esperando os SenaCoins')
+            ->call('openStudent', $ana->id)
+            ->set('studentPoints', '0')->call('giveStudentPoints')->assertHasErrors(['studentPoints' => 'between'])
+            ->set('studentPoints', '7')->call('giveStudentPoints')->assertHasNoErrors()
+            ->assertSee('Recebeu +7 SenaCoins por este formulário.')
+            ->call('back')->call('releaseAll')->call('releaseAll')
+            ->assertSee('Todos que responderam já receberam os SenaCoins.');
+
+        $this->assertSame(
+            [$ana->id => 7, $bruno->id => 10],
+            DB::table('classroom_point_entries')->orderBy('user_id')->pluck('amount', 'user_id')->map(fn (mixed $amount): int => (int) $amount)->all(),
+        );
+        Notification::assertSentToTimes($ana, ClassroomNotice::class, 1);
+        Notification::assertSentToTimes($bruno, ClassroomNotice::class, 1);
+        Notification::assertNothingSentTo($carla);
     }
 
     public function test_teacher_of_another_classroom_gets_404_on_the_results(): void

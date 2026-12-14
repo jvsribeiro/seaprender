@@ -39,7 +39,7 @@
                         <p class="wrap-anywhere text-sm"><span class="font-semibold">Motivo</span> {{ $details['reason'] }}</p>
                     @endif
                     @if (isset($details['points']))
-                        <p class="text-sm font-semibold">{{ $details['points'] }} pontos</p>
+                        <p class="text-sm font-semibold">{{ $details['points'] }} SenaCoins</p>
                     @endif
                     @if (isset($details['score'], $details['total']))
                         <p class="text-sm font-semibold">{{ $details['score'] }} de {{ $details['total'] }} acertos</p>
@@ -51,7 +51,7 @@
                         <p class="text-sm">{{ $details['enrolled'] }} matriculados · {{ $details['skipped'] }} já na turma · {{ $details['errors'] }} com erro</p>
                     @endif
                     @if (isset($details['status']))
-                        <p class="text-sm font-semibold">{{ $details['status'] === 'active' ? 'Turma ativa' : 'Turma arquivada' }}</p>
+                        <p class="text-sm font-semibold">{{ $details['status'] === 'active' ? 'Turma ativa' : 'Turma encerrada' }}</p>
                     @endif
                 </div>
             </li>

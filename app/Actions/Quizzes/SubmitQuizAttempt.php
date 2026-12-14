@@ -2,9 +2,8 @@
 
 namespace App\Actions\Quizzes;
 
-use App\Actions\Classrooms\AwardAutomaticPoints;
+use App\Actions\Classrooms\ActivityPoints;
 use App\Actions\RecordAuditLog;
-use App\Enums\PointRule;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
@@ -13,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class SubmitQuizAttempt
 {
-    public function __construct(private RecordAuditLog $recordAuditLog, private AwardAutomaticPoints $awardAutomaticPoints) {}
+    public function __construct(private RecordAuditLog $recordAuditLog, private ActivityPoints $activityPoints) {}
 
     /**
      * Grade the answers on the server. Each student answers a quiz once.
@@ -25,7 +24,7 @@ class SubmitQuizAttempt
     public function handle(User $student, Quiz $quiz, array $answers): QuizAttempt
     {
         if (! $quiz->classroom->isActive()) {
-            throw ValidationException::withMessages(['answers' => 'A turma está arquivada e não recebe mais respostas.']);
+            throw ValidationException::withMessages(['answers' => 'A turma foi encerrada e não recebe mais respostas.']);
         }
 
         $questions = $quiz->questions()->get();
@@ -49,11 +48,7 @@ class SubmitQuizAttempt
             $this->recordAuditLog->handle($student, 'quiz.answered', $quiz, ['title' => $quiz->title, 'score' => $attempt->score, 'total' => $attempt->total]);
         }
 
-        $this->awardAutomaticPoints->handle($quiz->classroom, $student->id, PointRule::QuizCompleted, "quiz:{$quiz->id}", $quiz->title);
-
-        if ($attempt->total > 0 && $attempt->score === $attempt->total) {
-            $this->awardAutomaticPoints->handle($quiz->classroom, $student->id, PointRule::QuizPerfect, "quiz:{$quiz->id}", $quiz->title);
-        }
+        $this->activityPoints->afterQuizAttempt($quiz, $attempt);
 
         return $attempt;
     }

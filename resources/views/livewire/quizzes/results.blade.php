@@ -8,6 +8,27 @@
     </div>
 
     <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <form wire:submit="savePoints" class="card lg:col-span-2">
+            <x-points-settings
+                value-hint="O aluno ganha a parte que acertou: num quiz que vale 10 SenaCoins, quem acerta 8 de 10 perguntas ganha 8."
+                instant-hint="Quem responder daqui para a frente recebe assim que enviar."
+                later-hint="Ninguém recebe até você clicar em Dar SenaCoins agora."
+            >
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    @if ($quiz->classroom->isActive())
+                        <x-ui.button type="submit" variant="secondary" wire:loading.attr="disabled" wire:target="savePoints">Salvar SenaCoins</x-ui.button>
+                    @endif
+                    @if ($waiting > 0 && $quiz->classroom->isActive())
+                        <x-ui.button wire:click="releasePoints" wire:loading.attr="disabled" wire:target="releasePoints">Dar SenaCoins agora</x-ui.button>
+                        <span class="text-sm font-semibold" role="status">{{ $waiting === 1 ? '1 aluno esperando os SenaCoins' : "{$waiting} alunos esperando os SenaCoins" }}</span>
+                    @elseif ($waiting > 0)
+                        <span class="text-sm" role="status">{{ $waiting === 1 ? '1 aluno esperando os SenaCoins' : "{$waiting} alunos esperando os SenaCoins" }}. Reabra a turma para dar os SenaCoins.</span>
+                    @elseif ($attempts->isNotEmpty())
+                        <span class="text-sm" role="status">Todos que responderam já receberam os SenaCoins.</span>
+                    @endif
+                </div>
+            </x-points-settings>
+        </form>
         <x-ui.card title="Alunos">
             @if ($students->isEmpty())
                 <x-ui.empty title="Ninguém matriculado ainda" sprite="coin" />
@@ -17,7 +38,12 @@
                         <li class="flex items-center justify-between gap-3 py-2" wire:key="student-{{ $student->id }}">
                             <span class="min-w-0 truncate font-semibold">{{ $student->name }}</span>
                             @if ($attempts->has($student->id))
-                                <span class="shrink-0">{{ $attempts[$student->id]->score }} de {{ $attempts[$student->id]->total }}</span>
+                                <span class="shrink-0 tabular-nums">
+                                    {{ $attempts[$student->id]->score }} de {{ $attempts[$student->id]->total }}
+                                    <span @class(['ml-2 text-sm font-semibold', 'text-azul' => isset($paid[$student->id]), 'text-noite/70' => ! isset($paid[$student->id])])>
+                                        {{ isset($paid[$student->id]) ? '+'.$paid[$student->id].' SenaCoins' : 'sem SenaCoins ainda' }}
+                                    </span>
+                                </span>
                             @else
                                 <span class="shrink-0 text-noite/75">Não respondeu</span>
                             @endif

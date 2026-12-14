@@ -11,7 +11,7 @@ enum ClassroomStatus: string
     {
         return match ($this) {
             self::Active => 'Ativa',
-            self::Archived => 'Arquivada',
+            self::Archived => 'Encerrada',
         };
     }
 }

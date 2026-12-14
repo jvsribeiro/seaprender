@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Quizzes;
 
+use App\Actions\Classrooms\ActivityPoints;
 use App\Actions\Quizzes\SubmitQuizAttempt;
+use App\Enums\PointTiming;
 use App\Models\Quiz;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -36,15 +38,25 @@ class Play extends Component
 
         abort_unless($this->quiz->isPublished() && $this->user()->isStudent(), 403);
 
-        $submitQuizAttempt->handle($this->user(), $this->quiz, $this->answers);
+        $attempt = $submitQuizAttempt->handle($this->user(), $this->quiz, $this->answers);
+        $points = $this->quiz->points_timing === PointTiming::Instant ? $this->quiz->pointsFor($attempt->score, $attempt->total) : 0;
 
-        $this->dispatch('toast', message: 'Respostas enviadas.');
+        $this->dispatch('sfx', sound: $attempt->score === $attempt->total ? 'win' : 'success');
+        if ($points > 0) {
+            $this->dispatch('points-earned');
+        }
+        $this->dispatch('toast', message: $points > 0 ? 'Respostas enviadas. Você ganhou '.$points.($points === 1 ? ' SenaCoin.' : ' SenaCoins.') : 'Respostas enviadas.');
     }
 
-    public function render(): View
+    public function render(ActivityPoints $activityPoints): View
     {
+        $attempt = $this->quiz->attempts()->where('user_id', $this->user()->id)->first();
+
         return view('livewire.quizzes.play', [
-            'attempt' => $this->quiz->attempts()->where('user_id', $this->user()->id)->first(),
+            'attempt' => $attempt,
+            'pointValue' => $this->quiz->pointValue(),
+            'earned' => $attempt ? $this->quiz->pointsFor($attempt->score, $attempt->total) : 0,
+            'paid' => $attempt === null ? null : $activityPoints->paidQuiz($this->quiz, [$attempt->user_id])[$attempt->user_id] ?? null,
             'canManage' => Gate::allows('manage', $this->quiz->classroom),
             'questions' => $this->quiz->questions()->get(),
         ])->title($this->quiz->title);

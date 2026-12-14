@@ -237,7 +237,8 @@ class Tools extends Component
 
         $this->awardedPresets[] = $preset;
         $this->awardOperationId = (string) Str::uuid();
-        $this->dispatch('toast', message: '+'.$choice['points'].' pontos para '.ClassroomDisplayName::abbreviate((string) $this->drawnName).'.');
+        $this->dispatch('sfx', sound: 'coin');
+        $this->dispatch('toast', message: '+'.$choice['points'].' SenaCoins para '.ClassroomDisplayName::abbreviate((string) $this->drawnName).'.');
     }
 
     public function drawGroups(RecordAuditLog $recordAuditLog): void

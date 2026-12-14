@@ -25,6 +25,15 @@ interface LessonAssistant
     public function questions(string $instructions, int $count, ?LessonMaterial $material = null): array;
 
     /**
+     * Draft a mural post that presents the lesson file to the class. The teacher reviews it and publishes.
+     *
+     * @return array{title: string, body: string}
+     *
+     * @throws AssistantException
+     */
+    public function post(string $instructions, LessonMaterial $material): array;
+
+    /**
      * Rewrite a mural draft so it reads clearly for the class, without adding facts.
      *
      * @throws AssistantException

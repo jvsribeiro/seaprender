@@ -6,21 +6,62 @@
             @unless ($classroom->isActive())
                 <x-ui.badge tone="muted">{{ $classroom->status->label() }}</x-ui.badge>
             @endunless
+            @if ($canManage && $classroom->isActive())
+                <x-ui.button class="inline-flex items-center gap-2" x-data x-on:click="$dispatch('open-give-points')" data-tour="give-points"><x-pixel name="coin" class="w-5 shrink-0" /> Dar SenaCoins</x-ui.button>
+            @endif
             @if ($canManage)
                 <x-ui.button variant="secondary" :href="route('classrooms.edit', $classroom)">Editar</x-ui.button>
                 <x-ui.confirm
-                    :title="$classroom->isActive() ? 'Arquivar esta turma?' : 'Reativar esta turma?'"
-                    :label="$classroom->isActive() ? 'Arquivar' : 'Reativar'"
+                    :title="$classroom->isActive() ? 'Encerrar esta turma?' : 'Reabrir esta turma?'"
+                    :label="$classroom->isActive() ? 'Encerrar turma' : 'Reabrir turma'"
                     action="toggleArchived"
                 >
                     <x-slot:trigger>
-                        <x-ui.button variant="secondary">{{ $classroom->isActive() ? 'Arquivar' : 'Reativar' }}</x-ui.button>
+                        <x-ui.button variant="secondary">{{ $classroom->isActive() ? 'Encerrar turma' : 'Reabrir turma' }}</x-ui.button>
                     </x-slot:trigger>
-                    {{ $classroom->isActive() ? 'Ela some da busca dos alunos e o código deixa de funcionar.' : 'Ela volta a aparecer na busca dos alunos.' }}
+                    {{ $classroom->isActive()
+                        ? 'Os alunos continuam vendo o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata. O código de entrada para de funcionar. Dá para reabrir depois.'
+                        : 'Os alunos voltam a responder, comentar e resgatar, e o código de entrada volta a funcionar.' }}
                 </x-ui.confirm>
+                @unless ($classroom->isActive())
+                    <div x-data class="contents">
+                        <x-ui.button variant="danger" x-on:click="$refs.excluirTurma.showModal()">Excluir de vez</x-ui.button>
+                        <dialog x-ref="excluirTurma" class="modal" aria-labelledby="excluir-turma-titulo" wire:ignore.self>
+                            <h2 id="excluir-turma-titulo" class="font-marca text-xl font-semibold text-erro">Excluir a turma de vez?</h2>
+                            <p class="mt-2">Isso apaga o mural, os arquivos, os quizzes, os formulários, as partidas, os SenaCoins, a lojinha e as matrículas. Não dá para desfazer.</p>
+                            <form wire:submit="deleteClassroom" class="mt-4 grid gap-3">
+                                <div>
+                                    <label for="deleteConfirmation" class="mb-1 block text-sm font-semibold">Para confirmar, digite o nome da turma: <span class="wrap-anywhere">{{ $classroom->name }}</span></label>
+                                    <input id="deleteConfirmation" type="text" class="field-input" autocomplete="off" wire:model="deleteConfirmation" @error('deleteConfirmation') aria-invalid="true" aria-describedby="deleteConfirmation-erro" @enderror>
+                                    @error('deleteConfirmation')
+                                        <p id="deleteConfirmation-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
+                                    @enderror
+                                </div>
+                                <div class="flex flex-wrap justify-end gap-3">
+                                    <x-ui.button variant="secondary" x-on:click="$refs.excluirTurma.close()">Cancelar</x-ui.button>
+                                    <x-ui.button type="submit" variant="danger" wire:loading.attr="disabled" wire:target="deleteClassroom">Excluir de vez</x-ui.button>
+                                </div>
+                            </form>
+                        </dialog>
+                    </div>
+                @endunless
             @endif
         </div>
     </x-ui.hero>
+
+    @unless ($classroom->isActive())
+        <div class="closed-banner mt-5" role="status">
+            <x-pixel name="scroll" class="w-8 shrink-0" on-light />
+            <p>
+                <strong>Turma encerrada.</strong>
+                @if ($canManage)
+                    Os alunos ainda veem o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata. Reabra para voltar a usar ou exclua de vez.
+                @else
+                    Você ainda pode ver o mural, as suas atividades e os seus SenaCoins, mas não dá mais para responder, comentar nem resgatar.
+                @endif
+            </p>
+        </div>
+    @endunless
 
     @error('classroom')
         <p class="alert mt-5" role="alert">{{ $message }}</p>
@@ -32,7 +73,7 @@
         $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'quizzes' => 'check', 'formularios' => 'clipboard', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'scroll'];
         $showSidebar = in_array($activeTab, ['mural', 'quizzes', 'alunos'], true);
     @endphp
-    <nav class="tabs mt-6 lg:flex-wrap" aria-label="Seções da turma" x-data x-init="let tab = $el.querySelector('[aria-current]'); if (tab) $el.scrollLeft += tab.getBoundingClientRect().left - $el.getBoundingClientRect().left - 16">
+    <nav class="tabs mt-6" aria-label="Seções da turma" x-data x-init="let tab = $el.querySelector('[aria-current]'); if (tab) $el.scrollLeft += tab.getBoundingClientRect().left - $el.getBoundingClientRect().left - 16">
         @foreach ($tabs as $key => $label)
             <button type="button" class="tab inline-flex items-center gap-2 px-3" wire:click="$set('tab', '{{ $key }}')" wire:key="tab-{{ $key }}" data-tour="tab-{{ $key }}" @if ($activeTab === $key) aria-current="page" @endif>
                 <x-pixel :name="$tabIcons[$key]" :palette="['w' => 'currentColor']" class="size-5 shrink-0" />
@@ -125,6 +166,9 @@
                                     </div>
                                     <x-classroom-progress-meter class="roster-meter" :student="$enrollment->user" :totals="$progressTotals" />
                                     <div class="roster-actions">
+                                        @if ($classroom->isActive())
+                                            <button type="button" class="btn-quiet text-sm font-semibold" x-data x-on:click="$dispatch('open-give-points'); $wire.dispatch('give-points-to', { studentId: {{ $enrollment->user->id }} })">Dar SenaCoins<span class="sr-only"> para {{ $enrollment->user->name }}</span></button>
+                                        @endif
                                         <a class="btn-quiet text-sm font-semibold" href="{{ route('classrooms.show', [$classroom, 'aba' => 'progresso', 'aluno' => $enrollment->user->id]) }}" wire:navigate>Ver atividades<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
                                         @if ($enrollment->user->studies_with_other_teachers && ! auth()->user()->isAdmin())
                                             <span class="text-sm text-noite/75">Senha pela administração<span class="sr-only">: {{ $enrollment->user->name }} também estuda com outros professores</span></span>
@@ -248,6 +292,17 @@
             </div>
         @endif
     </div>
+
+    @if ($canManage && $classroom->isActive())
+        {{-- One dialog for the whole page: the hero button, the shop and each student open it. --}}
+        <dialog class="modal modal-wide" aria-labelledby="give-points-dialog-title" x-data x-on:open-give-points.window="$el.showModal()" wire:ignore.self>
+            <div class="mb-2 flex items-start justify-between gap-3">
+                <h2 id="give-points-dialog-title" class="flex items-center gap-2 font-marca text-xl font-semibold text-azul"><x-pixel name="coin" class="w-6" /> Dar SenaCoins</h2>
+                <form method="dialog"><button type="submit" class="btn-px btn-sm btn-secondary">Fechar</button></form>
+            </div>
+            <livewire:classrooms.give-points :classroom="$classroom" :key="'give-points-'.$classroom->id" />
+        </dialog>
+    @endif
 
     @if ($temporaryPassword)
         <x-ui.temporary-password :password="$temporaryPassword" :owner="$temporaryPasswordOwner" />

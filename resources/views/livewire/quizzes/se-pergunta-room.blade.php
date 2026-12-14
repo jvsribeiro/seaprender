@@ -79,7 +79,7 @@
                 @error($field) <p class="game-panel p-3 font-semibold" role="alert">{{ $message }}</p> @enderror
             @endforeach
             @unless ($active)
-                <p class="game-panel p-3" role="status">Esta turma está arquivada.</p>
+                <p class="game-panel p-3" role="status">Esta turma foi encerrada.</p>
             @endunless
 
             @if ($lobby)
@@ -106,7 +106,7 @@
                             <div class="game-card min-w-0 p-4">
                                 <h3 class="game-kicker game-kicker-dark">Como entrar</h3>
                                 <ol class="game-steps mt-3">
-                                    <li><span class="game-step-number" aria-hidden="true">1</span><span class="min-w-0 wrap-anywhere">Abra o Se Aprender e entre na turma <strong>{{ $classroom->name }}</strong>.</span></li>
+                                    <li><span class="game-step-number" aria-hidden="true">1</span><span class="min-w-0 wrap-anywhere">Abra o SenaGo e entre na turma <strong>{{ $classroom->name }}</strong>.</span></li>
                                     <li><span class="game-step-number" aria-hidden="true">2</span><span class="min-w-0">Toque no aviso <strong>Se Pergunta</strong> no topo da turma ou na publicação do mural.</span></li>
                                     <li><span class="game-step-number" aria-hidden="true">3</span><span class="min-w-0">Toque em <strong>Entrar no jogo</strong> e olhe para o telão.</span></li>
                                 </ol>
@@ -147,7 +147,7 @@
                     <h2 class="font-marca text-3xl font-bold sm:text-5xl">Prepare-se!</h2>
                     <div class="game-countdown-ring">
                         <x-pixel name="star" class="game-sprite game-sprite-twinkle w-7" />
-                        <div class="game-countdown-number font-pixel" role="timer" aria-label="Contagem regressiva" x-text="secondsLeft ? Math.min(secondsLeft, 3) : 'Já!'">{{ min(3, $secondsLeft) }}</div>
+                        <div class="game-countdown-number font-marca" role="timer" aria-label="Contagem regressiva" x-text="secondsLeft ? Math.min(secondsLeft, 3) : 'Já!'">{{ min(3, $secondsLeft) }}</div>
                         <x-pixel name="star" class="game-sprite game-sprite-twinkle w-7" />
                     </div>
                     @if ($canJoin && ! $isPlayer)
@@ -346,21 +346,32 @@
                                 @endforeach
                             </ol>
                         @endif
-                        <p class="max-w-xl text-sm">Classificação com até 10 jogadores. Os pontos da loja por participação e pódio já foram creditados conforme as regras da turma.</p>
+                        <p class="max-w-xl text-sm">Classificação com até 10 jogadores.</p>
+                        @include('livewire.quizzes.room-points')
                     @elseif ($isPlayer)
                         <p class="game-points font-marca text-4xl font-bold tabular-nums sm:text-6xl">{{ $ownScore }} pontos</p>
                         <p class="font-marca text-xl font-bold">Você ficou em {{ $standing['position'] }}º de {{ $standing['players'] }}</p>
                         @if ($shopReward > 0)
                             <p class="flex flex-wrap items-center justify-center gap-2 font-semibold">
                                 <x-pixel name="coin" class="game-sprite game-sprite-spin w-6" />
-                                +{{ $shopReward }} {{ $shopReward === 1 ? 'ponto' : 'pontos' }} na loja da turma
+                                +{{ $shopReward }} {{ $shopReward === 1 ? 'SenaCoin' : 'SenaCoins' }} na loja da turma{{ $pointsPending ? ' quando o professor liberar' : '' }}
                             </p>
                         @endif
                     @else
                         <p class="text-sm">A partida foi encerrada.</p>
                     @endif
-                    <x-ui.button variant="secondary" :href="route('classrooms.show', ['classroom' => $classroom, 'aba' => 'se-pergunta'])">Voltar ao Se Pergunta</x-ui.button>
+                    @if ($canManage)
+                        <x-ui.button variant="secondary" :href="route('classrooms.show', ['classroom' => $classroom, 'aba' => 'se-pergunta'])">Voltar ao Se Pergunta</x-ui.button>
+                    @else
+                        <x-ui.button :href="route('classrooms.show', $classroom)">Voltar para a turma</x-ui.button>
+                    @endif
                 </section>
+
+                @if ($answerKey)
+                    @include('livewire.quizzes.answer-key')
+                @elseif (! $canManage)
+                    <p class="card w-full text-center">O professor ainda não mostrou o gabarito. Quando mostrar, chega um aviso no sininho.</p>
+                @endif
             @endif
         </div>
     </x-classroom-theme>

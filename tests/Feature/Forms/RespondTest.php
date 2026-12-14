@@ -3,6 +3,7 @@
 namespace Tests\Feature\Forms;
 
 use App\Actions\Forms\SubmitFormResponse;
+use App\Enums\PointTiming;
 use App\Livewire\Forms\Respond;
 use App\Models\AuditLog;
 use App\Models\Classroom;
@@ -31,7 +32,7 @@ class RespondTest extends TestCase
 
         $component = $this->answer($student, $form, [1, [2, 0], 'Linguagem de marcação', ''], typedInShortText: 21)
             ->assertHasNoErrors()
-            ->assertDispatched('toast', message: 'Respostas enviadas. Você ganhou 10 pontos.');
+            ->assertDispatched('toast', message: 'Respostas enviadas. Você ganhou 10 SenaCoins.');
 
         $component->set('answers', [0, [], 'Outra resposta', ''])->call('submit')->assertHasNoErrors();
 
@@ -43,6 +44,18 @@ class RespondTest extends TestCase
         $this->assertDatabaseCount('classroom_point_entries', 1);
         $this->assertDatabaseHas('classroom_point_entries', ['classroom_id' => $form->classroom_id, 'user_id' => $student->id, 'amount' => 10]);
         $this->assertSame(1, AuditLog::query()->where('action', 'form.answered')->where('classroom_id', $form->classroom_id)->count());
+    }
+
+    public function test_form_that_pays_later_gives_no_points_when_the_student_sends_it(): void
+    {
+        $form = Form::factory()->published()->create(['points_timing' => PointTiming::Later]);
+
+        $this->answer($this->studentOf($form), $form, [1, [2, 0], 'Linguagem de marcação', ''], typedInShortText: 21)
+            ->assertHasNoErrors()
+            ->assertDispatched('toast', message: 'Respostas enviadas. O professor dá os SenaCoins depois de ler.');
+
+        $this->assertDatabaseCount('form_responses', 1);
+        $this->assertDatabaseCount('classroom_point_entries', 0);
     }
 
     public function test_student_opens_a_published_form(): void
@@ -114,7 +127,7 @@ class RespondTest extends TestCase
 
         $this->answer($this->studentOf($form), $form, [0, [], 'Linguagem de marcação', ''], typedInShortText: 21)
             ->assertHasErrors(['answers'])
-            ->assertSee('A turma está arquivada e este formulário não recebe mais respostas.')
+            ->assertSee('A turma foi encerrada e este formulário não recebe mais respostas.')
             ->assertDontSee('Enviar respostas');
 
         $this->assertDatabaseCount('form_responses', 0);

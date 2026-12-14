@@ -1,4 +1,4 @@
-# PRD — Se Aprender
+# PRD — SenaGo
 
 ## Visão
 

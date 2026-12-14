@@ -19,6 +19,10 @@
                     @error('type') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
                 </fieldset>
 
+                @if ($aiAvailable && $aiFromFile)
+                    @include('livewire.classrooms.feed-attachment')
+                @endif
+
                 <div class="sm:col-span-2"><x-ui.input name="title" label="Título" maxlength="160" /></div>
 
                 <div class="sm:col-span-2">
@@ -62,19 +66,31 @@
 
                 <div class="sm:col-span-2"><x-ui.input name="url" label="{{ $type === 'link' ? 'Link' : 'Link (opcional)' }}" type="url" placeholder="https://" /></div>
 
-                <div class="sm:col-span-2">
-                    <label for="attachment" class="mb-1 block text-sm font-semibold">{{ $type === 'slide' ? 'Arquivo' : 'Arquivo (opcional)' }}</label>
-                    <input id="attachment" type="file" class="field-input" accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.zip" wire:model="attachment">
-                    <p wire:loading wire:target="attachment" class="mt-1 text-sm">Enviando arquivo…</p>
-                    @error('attachment')
-                        <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
-                    @else
-                        <p class="mt-1 text-sm text-noite/70">PDF, PowerPoint, Word, Excel, imagem ou ZIP, até 12 MB.</p>
-                    @enderror
-                </div>
+                @unless ($aiAvailable && $aiFromFile)
+                    @include('livewire.classrooms.feed-attachment')
+                @endunless
+
+
+                <fieldset class="sm:col-span-2">
+                    <legend class="mb-1 block text-sm font-semibold">Vale SenaCoin?</legend>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" class="mt-1 size-4 shrink-0 accent-azul" wire:model.live="rewardInteraction">
+                        <span>Quem curtir e comentar esta publicação ganha SenaCoins na lojinha</span>
+                    </label>
+                    @if ($rewardInteraction)
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <label for="interactionPoints" class="text-sm font-semibold">SenaCoins</label>
+                            <input id="interactionPoints" type="number" min="1" max="1000" inputmode="numeric" class="field-input w-24 font-marca text-lg font-bold tabular-nums" wire:model="interactionPoints" @error('interactionPoints') aria-invalid="true" aria-describedby="interactionPoints-erro" @enderror>
+                            <span class="text-sm text-noite/75">Cada aluno ganha uma vez, depois de curtir e comentar.</span>
+                        </div>
+                        @error('interactionPoints')
+                            <p id="interactionPoints-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
+                        @enderror
+                    @endif
+                </fieldset>
 
                 <div class="flex flex-wrap gap-3 sm:col-span-2">
-                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="attachment,publish,enrichWithAi">Publicar</x-ui.button>
+                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="attachment,publish,enrichWithAi,draftFromFile">Publicar</x-ui.button>
                     <x-ui.button variant="secondary" wire:click="$set('composing', false)">Cancelar</x-ui.button>
                 </div>
             </form>
@@ -85,7 +101,10 @@
                     <p class="text-sm">Publique um recado ou crie uma atividade para a turma.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
-                    <x-ui.button wire:click="$set('composing', true)">Nova publicação</x-ui.button>
+                    <x-ui.button wire:click="compose">Nova publicação</x-ui.button>
+                    @if ($aiAvailable)
+                        <button type="button" class="ai-button" wire:click="compose(true)"><span aria-hidden="true">✨</span> Post com IA a partir de arquivo</button>
+                    @endif
                     <x-ui.button variant="secondary" :href="route('quizzes.create', $classroom)">Criar quiz</x-ui.button>
                     @if (Route::has('forms.create'))
                         <x-ui.button variant="secondary" :href="route('forms.create', $classroom)">Criar formulário</x-ui.button>
@@ -97,38 +116,44 @@
     @endif
 
     @if ($subjects->isNotEmpty() || $canManage)
-        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por matéria">
-            <button type="button" class="chip" aria-pressed="{{ $filterSubject === 0 ? 'true' : 'false' }}" wire:click="$set('filterSubject', 0)">Todas</button>
-            @foreach ($subjects as $subject)
-                <button type="button" class="chip" aria-pressed="{{ $filterSubject === $subject->id ? 'true' : 'false' }}" wire:click="$set('filterSubject', {{ $subject->id }})" wire:key="subject-{{ $subject->id }}">{{ $subject->name }}</button>
-            @endforeach
-        </div>
-    @endif
-
-    @if ($canManage)
-        <details class="card py-3">
-            <summary class="cursor-pointer font-marca font-semibold text-azul">Organizar matérias</summary>
-            <p class="mt-2 text-sm">Matérias viram filtros no mural, para a turma achar o conteúdo mais rápido.</p>
-            <form wire:submit="addSubject" class="mt-3 flex flex-wrap items-start gap-3">
-                <div class="min-w-48 flex-1"><x-ui.input name="newSubject" label="Nova matéria" maxlength="80" /></div>
-                <x-ui.button type="submit" class="sm:mt-6">Adicionar</x-ui.button>
-            </form>
+        <div class="mural-filters">
             @if ($subjects->isNotEmpty())
-                <ul class="mt-3 grid gap-1">
+                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por matéria">
+                    <button type="button" class="chip" aria-pressed="{{ $filterSubject === 0 ? 'true' : 'false' }}" wire:click="$set('filterSubject', 0)">Todas</button>
                     @foreach ($subjects as $subject)
-                        <li class="flex items-center justify-between gap-3" wire:key="subject-row-{{ $subject->id }}">
-                            {{ $subject->name }}
-                            <x-ui.confirm title="Excluir esta matéria?" label="Excluir" action="removeSubject({{ $subject->id }})">
-                                <x-slot:trigger>
-                                    <button type="button" class="btn-quiet text-sm text-erro">Excluir<span class="sr-only"> {{ $subject->name }}</span></button>
-                                </x-slot:trigger>
-                                As publicações continuam no mural, só ficam sem matéria.
-                            </x-ui.confirm>
-                        </li>
+                        <button type="button" class="chip" aria-pressed="{{ $filterSubject === $subject->id ? 'true' : 'false' }}" wire:click="$set('filterSubject', {{ $subject->id }})" wire:key="subject-{{ $subject->id }}">{{ $subject->name }}</button>
                     @endforeach
-                </ul>
+                </div>
             @endif
-        </details>
+
+            @if ($canManage)
+                <details class="subject-manager">
+                    <summary class="btn-quiet text-sm">Organizar matérias</summary>
+                    <div class="card mt-2 py-3">
+                        <p class="text-sm">Matérias viram filtros no mural, para a turma achar o conteúdo mais rápido.</p>
+                        <form wire:submit="addSubject" class="mt-3 flex flex-wrap items-start gap-3">
+                            <div class="min-w-48 flex-1"><x-ui.input name="newSubject" label="Nova matéria" maxlength="80" /></div>
+                            <x-ui.button type="submit" class="sm:mt-6">Adicionar</x-ui.button>
+                        </form>
+                        @if ($subjects->isNotEmpty())
+                            <ul class="mt-3 grid gap-1">
+                                @foreach ($subjects as $subject)
+                                    <li class="flex items-center justify-between gap-3" wire:key="subject-row-{{ $subject->id }}">
+                                        {{ $subject->name }}
+                                        <x-ui.confirm title="Excluir esta matéria?" label="Excluir" action="removeSubject({{ $subject->id }})">
+                                            <x-slot:trigger>
+                                                <button type="button" class="btn-quiet text-sm text-erro">Excluir<span class="sr-only"> {{ $subject->name }}</span></button>
+                                            </x-slot:trigger>
+                                            As publicações continuam no mural, só ficam sem matéria.
+                                        </x-ui.confirm>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </div>
+                </details>
+            @endif
+        </div>
     @endif
 
     @if ($posts->isEmpty())
@@ -147,30 +172,58 @@
                 $totals = $reactionTotals->get($post->id, collect());
                 $ownReaction = $ownReactions->get($post->id);
             @endphp
-            <article id="post-{{ $post->id }}" @class(['card scroll-mt-20', 'post-pinned' => $post->pinned_at]) wire:key="post-{{ $post->id }}" @if ($loop->first) data-tour="mural-post" @endif>
-                <div class="flex items-start gap-3">
-                    <x-pixel :name="$post->type->sprite()" class="w-9 shrink-0" />
+            <article id="post-{{ $post->id }}" @class(['card post scroll-mt-20', 'post-pinned' => $post->pinned_at]) wire:key="post-{{ $post->id }}" @if ($loop->first) data-tour="mural-post" @endif>
+                <header class="post-head">
+                    <x-pixel :name="$post->type->sprite()" class="post-sprite" on-light />
                     <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <x-ui.badge>{{ $post->liveQuiz?->isQuestionGame() ? 'Se Pergunta' : $post->type->label() }}</x-ui.badge>
-                            @if ($post->subject)
-                                <x-ui.badge tone="muted">{{ $post->subject->name }}</x-ui.badge>
-                            @endif
+                        <p class="post-meta">
                             @if ($post->pinned_at)
-                                <span class="badge badge-pin"><span aria-hidden="true">📌</span> Fixado</span>
+                                <span class="post-pin"><span aria-hidden="true">📌</span> Fixado</span>
                             @endif
-                        </div>
-                        <h2 class="mt-1 wrap-anywhere font-marca text-lg font-semibold text-azul">{{ $post->title }}</h2>
-                        <p class="text-sm text-noite/75">{{ $post->author?->name ?? 'Professor' }} · {{ $post->created_at->diffForHumans() }}</p>
+                            <span>{{ $post->liveQuiz?->isQuestionGame() ? 'Se Pergunta' : $post->type->label() }}</span>
+                            @if ($post->subject)
+                                <span>{{ $post->subject->name }}</span>
+                            @endif
+                            <span>{{ $post->author?->name ?? 'Professor' }}</span>
+                            <time datetime="{{ $post->created_at->toIso8601String() }}">{{ $post->created_at->diffForHumans() }}</time>
+                        </p>
+                        <h2 class="mt-0.5 wrap-anywhere font-marca text-lg font-semibold leading-snug text-azul">{{ $post->title }}</h2>
                     </div>
-                </div>
+
+                    @if ($canManage)
+                        <div class="post-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+                            <button type="button" class="post-menu-button" x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false">
+                                <span aria-hidden="true">⋯</span><span class="sr-only">Opções de {{ $post->title }}</span>
+                            </button>
+                            <div class="post-menu-panel" x-show="open" x-cloak x-transition.opacity.duration.100ms>
+                                <button type="button" class="post-menu-item" wire:click="togglePin({{ $post->id }})" wire:loading.attr="disabled" wire:target="togglePin({{ $post->id }})">
+                                    {{ $post->pinned_at ? 'Desafixar' : 'Fixar no topo' }}<span class="sr-only"> {{ $post->title }}</span>
+                                </button>
+                                @if ($post->form_id)
+                                    <a class="post-menu-item" href="{{ route('classrooms.show', [$classroom, 'aba' => 'formularios']) }}" wire:navigate>Gerenciar formulário</a>
+                                @else
+                                    <x-ui.confirm title="Remover esta publicação?" label="Remover" action="removePost({{ $post->id }})">
+                                        <x-slot:trigger>
+                                            <button type="button" class="post-menu-item text-erro">Remover<span class="sr-only"> {{ $post->title }}</span></button>
+                                        </x-slot:trigger>
+                                        @if ($post->type->acceptsResponses())
+                                            A publicação e as respostas recebidas serão apagadas.
+                                        @else
+                                            Ela some do mural e o arquivo é apagado.
+                                        @endif
+                                    </x-ui.confirm>
+                                @endif
+                            </div>
+                        </div>
+                    @endif
+                </header>
 
                 @if ($post->body)
                     <p class="post-body mt-3 whitespace-pre-line wrap-anywhere">{{ $post->body }}</p>
                 @endif
 
                 @if ($post->due_on)
-                    <p class="mt-3 text-sm font-semibold">Entrega até {{ $post->due_on->format('d/m/Y') }}</p>
+                    <p class="post-due"><span aria-hidden="true">📅</span> Entrega até {{ $post->due_on->format('d/m/Y') }}</p>
                 @endif
 
                 @if ($post->url || $post->file_path || $post->quiz_id || $post->form_id || $post->liveQuiz)
@@ -199,8 +252,8 @@
                     <livewire:classrooms.participation :post="$post" :key="'participation-'.$post->id" />
                 @endif
 
-                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t-2 border-noite/10 pt-3">
-                    <div class="flex flex-wrap gap-1.5" role="group" aria-label="Reagir a {{ $post->title }}">
+                <div class="post-foot">
+                    <div class="flex flex-wrap gap-1" role="group" aria-label="Reagir a {{ $post->title }}">
                         @foreach ($reactions as $key => $reaction)
                             <button
                                 type="button"
@@ -208,57 +261,53 @@
                                 aria-pressed="{{ $ownReaction === $key ? 'true' : 'false' }}"
                                 aria-label="{{ $reaction['label'] }}: {{ $totals->get($key, 0) }}"
                                 title="{{ $reaction['label'] }}"
+                                data-sfx="pop"
+                                @disabled(! $classroom->isActive())
                                 wire:click="react({{ $post->id }}, '{{ $key }}')"
                                 wire:key="reaction-{{ $post->id }}-{{ $key }}"
                             >
                                 <span class="reaction-emoji" aria-hidden="true">{{ $reaction['emoji'] }}</span>
-                                <span class="reaction-label">{{ $reaction['label'] }}</span>
                                 @if ($totals->get($key, 0) > 0)
-                                    <span class="font-bold" aria-hidden="true">{{ $totals->get($key) }}</span>
+                                    <span class="reaction-count" aria-hidden="true">{{ $totals->get($key) }}</span>
                                 @endif
                             </button>
                         @endforeach
                     </div>
 
-                    @if ($canManage)
-                        <div class="flex flex-wrap items-center gap-3">
-                            <button type="button" class="btn-quiet text-sm" wire:click="togglePin({{ $post->id }})" wire:loading.attr="disabled" wire:target="togglePin({{ $post->id }})">
-                                {{ $post->pinned_at ? 'Desafixar' : 'Fixar no topo' }}<span class="sr-only"> {{ $post->title }}</span>
-                            </button>
-                            @if ($post->form_id)
-                                <a class="btn-quiet text-sm" href="{{ route('classrooms.show', [$classroom, 'aba' => 'formularios']) }}" wire:navigate>Gerenciar formulário</a>
-                            @else
-                            <x-ui.confirm title="Remover esta publicação?" label="Remover" action="removePost({{ $post->id }})">
-                                <x-slot:trigger>
-                                    <button type="button" class="btn-quiet text-sm text-erro">Remover<span class="sr-only"> {{ $post->title }}</span></button>
-                                </x-slot:trigger>
-                                @if ($post->type->acceptsResponses())
-                                    A publicação e as respostas recebidas serão apagadas.
-                                @else
-                                    Ela some do mural e o arquivo é apagado.
-                                @endif
-                            </x-ui.confirm>
-                            @endif
-                        </div>
+                    @if ($post->interaction_points > 0)
+                        @if (isset($rewardedPosts[$post->id]))
+                            <span class="points-pill points-pill-done"><span aria-hidden="true">✓</span> +{{ $rewardedPosts[$post->id] }} {{ $rewardedPosts[$post->id] === 1 ? 'SenaCoin ganho' : 'SenaCoins ganhos' }}</span>
+                        @else
+                            <span class="points-pill points-pill-small">
+                                <x-pixel name="coin" class="w-4 shrink-0" />
+                                {{ $canManage ? 'Vale' : 'Curta e comente:' }} +{{ $post->interaction_points }} {{ $post->interaction_points === 1 ? 'SenaCoin' : 'SenaCoins' }}
+                            </span>
+                        @endif
                     @endif
                 </div>
 
                 @if ($canManage)
                     @php
-                        $viewerIds = $post->viewers->pluck('id');
-                        $missing = $students->whereNotIn('id', $viewerIds);
+                        $missing = $students->whereNotIn('id', $post->viewers->pluck('id'));
                         $doubts = $post->likers->where('pivot.reaction', 'doubt');
                     @endphp
-                    @if ($doubts->isNotEmpty())
-                        <p class="mt-2 text-sm"><span class="font-semibold"><span aria-hidden="true">🤔</span> Com dúvida:</span> {{ $doubts->pluck('name')->sort()->implode(', ') }}</p>
-                    @endif
-                    <details class="mt-2 text-sm">
-                        <summary class="cursor-pointer font-semibold">Visto por {{ $students->count() - $missing->count() }} de {{ $students->count() }}</summary>
-                        @if ($missing->isEmpty())
-                            <p class="mt-1">Toda a turma viu.</p>
-                        @else
-                            <p class="mt-1"><span class="font-semibold">Ainda não viram:</span> {{ $missing->pluck('name')->sort()->implode(', ') }}</p>
-                        @endif
+                    <details class="post-seen">
+                        <summary>
+                            Visto por {{ $students->count() - $missing->count() }} de {{ $students->count() }}
+                            @if ($doubts->isNotEmpty())
+                                <span class="post-seen-doubt"><span aria-hidden="true">🤔</span> {{ $doubts->count() === 1 ? '1 com dúvida' : $doubts->count().' com dúvida' }}</span>
+                            @endif
+                        </summary>
+                        <div class="mt-1 grid gap-1">
+                            @if ($doubts->isNotEmpty())
+                                <p><span class="font-semibold">Com dúvida:</span> {{ $doubts->pluck('name')->sort()->implode(', ') }}</p>
+                            @endif
+                            @if ($missing->isEmpty())
+                                <p>Toda a turma viu.</p>
+                            @else
+                                <p><span class="font-semibold">Ainda não viram:</span> {{ $missing->pluck('name')->sort()->implode(', ') }}</p>
+                            @endif
+                        </div>
                     </details>
                 @endif
 
