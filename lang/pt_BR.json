@@ -15,5 +15,9 @@
     "Pagination Navigation": "Navegação entre páginas",
     "Go to page :page": "Ir para a página :page",
     "pagination.previous": "Anterior",
-    "pagination.next": "Próxima"
+    "pagination.next": "Próxima",
+    "Verify your email address": "Confirme seu e-mail",
+    "Please click the button below to verify your email address.": "Clique no botão abaixo para confirmar o seu e-mail e liberar a sua conta no ZeraFase.",
+    "Verify Email Address": "Confirmar e-mail",
+    "If you did not create an account, no further action is required.": "Se você não criou uma conta, ignore este e-mail."
 }

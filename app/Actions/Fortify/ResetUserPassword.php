@@ -15,6 +15,8 @@ class ResetUserPassword implements ResetsUserPasswords
     /**
      * Validate and reset the user's forgotten password.
      *
+     * The reset link only reaches the owner of the address, so it also confirms the e-mail.
+     *
      * @param  array<string, string>  $input
      *
      * @throws ValidationException
@@ -27,6 +29,7 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $user->forceFill([
             'password' => Hash::make($input['password']),
+            'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
     }
 }

@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'landing', ['tab' => 'register'])->middleware('guest')->name('home');
 
-Route::middleware(['auth', TrackLastSeen::class, RequirePasswordChange::class])->group(function () {
+Route::middleware(['auth', 'verified', TrackLastSeen::class, RequirePasswordChange::class])->group(function () {
     Route::livewire('/painel', Dashboard::class)->name('dashboard');
     Route::livewire('/trocar-senha', ChangePassword::class)->name('password.change');
     Route::livewire('/meus-senacoins', AccountPoints::class)->name('account.points');

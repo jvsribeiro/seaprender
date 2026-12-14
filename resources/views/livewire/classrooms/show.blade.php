@@ -72,16 +72,16 @@
     <livewire:classrooms.live-notice :classroom="$classroom" :key="'live-notice-'.$classroom->id" />
 
     @php
-        $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'quizzes' => 'check', 'formularios' => 'clipboard', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'scroll'];
-        $showSidebar = in_array($activeTab, ['mural', 'quizzes', 'alunos'], true);
+        $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'quizzes' => 'check', 'formularios' => 'clipboard', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'aprovacao' => 'user-check', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'scroll'];
+        $showSidebar = in_array($activeTab, ['mural', 'quizzes', 'aprovacao', 'alunos'], true);
     @endphp
     <nav class="tabs mt-6" aria-label="Seções da turma" x-data x-init="let tab = $el.querySelector('[aria-current]'); if (tab) $el.scrollLeft += tab.getBoundingClientRect().left - $el.getBoundingClientRect().left - 16">
         @foreach ($tabs as $key => $label)
             <button type="button" class="tab inline-flex items-center gap-2 px-3" wire:click="$set('tab', '{{ $key }}')" wire:key="tab-{{ $key }}" data-tour="tab-{{ $key }}" @if ($activeTab === $key) aria-current="page" @endif>
                 <x-pixel :name="$tabIcons[$key]" :palette="['w' => 'currentColor']" class="size-5 shrink-0" />
                 {{ $label }}
-                @if ($key === 'alunos' && $pendingCount > 0)
-                    <span class="rounded-full bg-pessego px-2 py-0.5 text-xs font-bold text-noite" aria-label="{{ $pendingCount }} solicitações pendentes">{{ $pendingCount }}</span>
+                @if ($key === 'aprovacao' && $pendingCount > 0)
+                    <span class="rounded-full bg-pessego px-2 py-0.5 text-xs font-bold text-noite" aria-label="{{ $pendingCount }} {{ $pendingCount === 1 ? 'pedido esperando' : 'pedidos esperando' }}">{{ $pendingCount }}</span>
                 @endif
             </button>
         @endforeach
@@ -119,32 +119,74 @@
                 <livewire:classrooms.access-report :classroom="$classroom" :key="'access-'.$classroom->id" />
             @elseif ($activeTab === 'auditoria')
                 <livewire:classrooms.audit :classroom="$classroom" :key="'audit-'.$classroom->id" />
-            @else
-                @if ($requests?->isNotEmpty())
-                    <x-ui.card title="Solicitações de inscrição">
-                        <p class="mt-1 text-sm">Pedidos feitos antes da entrada por código. Aprove para liberar o mural e as atividades, ou passe o código da turma ao aluno.</p>
-                        @unless ($classroom->isActive())
-                            <p class="mt-2 text-sm">Reative a turma para analisar os pedidos.</p>
-                        @endunless
-                        <ul class="mt-3 divide-y divide-noite/10">
+            @elseif ($activeTab === 'aprovacao')
+                <x-ui.card>
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="min-w-0 flex-1 basis-64">
+                            <h2 class="font-marca text-xl font-semibold text-azul">Pedidos para entrar</h2>
+                            <p class="mt-1 text-sm">Quem digita o código ou abre o link de convite aparece aqui. O aluno só vê o mural e as atividades depois que você aprova.</p>
+                        </div>
+                        @if ($classroom->isActive() && $requests->total() > 1)
+                            <x-ui.confirm title="Aprovar todos os pedidos?" label="Aprovar todos" action="approveAll">
+                                <x-slot:trigger>
+                                    <x-ui.button variant="secondary">Aprovar todos ({{ $requests->total() }})</x-ui.button>
+                                </x-slot:trigger>
+                                Os {{ $requests->total() }} alunos da lista passam a ver o mural e as atividades da turma.
+                            </x-ui.confirm>
+                        @endif
+                    </div>
+                    @unless ($classroom->isActive())
+                        <p class="alert mt-3">Reative a turma para analisar os pedidos.</p>
+                    @endunless
+                    @if ($requests->isEmpty())
+                        <x-ui.empty title="Nenhum pedido esperando" sprite="user-check">
+                            Mostre o código da turma na aula ou mande o link de convite. Os pedidos chegam aqui e no sininho.
+                        </x-ui.empty>
+                    @else
+                        <ul class="mt-3 divide-y-2 divide-noite/10">
                             @foreach ($requests as $request)
                                 <li class="flex flex-wrap items-center justify-between gap-3 py-3" wire:key="pending-enrollment-{{ $request->id }}">
-                                    <div class="min-w-0 flex-1 basis-40">
-                                        <p class="wrap-anywhere font-semibold">{{ $request->user->name }}</p>
-                                        <p class="break-all text-sm text-noite/75">{{ $request->user->email }}</p>
+                                    <div class="flex min-w-0 flex-1 basis-48 items-center gap-3">
+                                        <x-ui.avatar :name="$request->user->name" />
+                                        <div class="min-w-0">
+                                            <p class="wrap-anywhere font-semibold">{{ $request->user->name }}</p>
+                                            <p class="break-all text-sm text-noite/75">{{ $request->user->email }}</p>
+                                            <p class="text-sm text-noite/75">Pediu {{ $request->created_at->diffForHumans() }}</p>
+                                        </div>
                                     </div>
                                     @if ($classroom->isActive())
                                         <div class="flex flex-wrap gap-2">
-                                            <x-ui.button wire:click="reviewEnrollment({{ $request->id }}, true)" wire:loading.attr="disabled" wire:target="reviewEnrollment">Aprovar<span class="sr-only"> {{ $request->user->name }}</span></x-ui.button>
-                                            <x-ui.button variant="secondary" wire:click="reviewEnrollment({{ $request->id }}, false)" wire:loading.attr="disabled" wire:target="reviewEnrollment">Recusar<span class="sr-only"> {{ $request->user->name }}</span></x-ui.button>
+                                            <x-ui.button wire:click="reviewEnrollment({{ $request->id }}, true)" wire:loading.attr="disabled" wire:target="reviewEnrollment,approveAll">Aprovar<span class="sr-only"> {{ $request->user->name }}</span></x-ui.button>
+                                            <x-ui.button variant="secondary" wire:click="reviewEnrollment({{ $request->id }}, false)" wire:loading.attr="disabled" wire:target="reviewEnrollment,approveAll">Recusar<span class="sr-only"> {{ $request->user->name }}</span></x-ui.button>
                                         </div>
                                     @endif
                                 </li>
                             @endforeach
                         </ul>
-                        {{ $requests->links('components.ui.pagination') }}
+                        <div class="mt-3">{{ $requests->links('components.ui.pagination') }}</div>
+                    @endif
+                </x-ui.card>
+
+                @if ($rejectedRequests->isNotEmpty())
+                    <x-ui.card title="Pedidos recusados">
+                        <p class="mt-1 text-sm">Recusou por engano? Aprove aqui e o aluno entra na turma.</p>
+                        <ul class="mt-3 divide-y-2 divide-noite/10">
+                            @foreach ($rejectedRequests as $request)
+                                <li class="flex flex-wrap items-center justify-between gap-3 py-3" wire:key="rejected-enrollment-{{ $request->id }}">
+                                    <div class="min-w-0 flex-1 basis-48">
+                                        <p class="wrap-anywhere font-semibold">{{ $request->user->name }}</p>
+                                        <p class="break-all text-sm text-noite/75">{{ $request->user->email }} · recusado {{ $request->updated_at->diffForHumans() }}</p>
+                                    </div>
+                                    @if ($classroom->isActive())
+                                        <x-ui.button variant="secondary" wire:click="reviewEnrollment({{ $request->id }}, true)" wire:loading.attr="disabled" wire:target="reviewEnrollment,approveAll">Aprovar mesmo assim<span class="sr-only"> {{ $request->user->name }}</span></x-ui.button>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                        <div class="mt-3">{{ $rejectedRequests->links('components.ui.pagination') }}</div>
                     </x-ui.card>
                 @endif
+            @else
                 <x-ui.card>
                     <div class="flex flex-wrap items-baseline justify-between gap-2">
                         <h2 class="font-marca text-xl font-semibold text-azul">Alunos matriculados</h2>
@@ -159,7 +201,7 @@
                             @endif
                         </x-ui.empty>
                     @else
-                        <p class="mt-1 text-sm">A barra mostra quantas atividades cada aluno já concluiu. Para ver o detalhe de cada um, abra a aba Progresso.</p>
+                        <p class="mt-1 text-sm">A barra mostra quantas atividades cada aluno já concluiu. Em "Ver desempenho" você vê o que o aluno fez e de onde vieram os SenaCoins dele.</p>
                         <ul class="roster mt-3">
                             @foreach ($enrollments as $enrollment)
                                 <li class="roster-row" wire:key="enrollment-{{ $enrollment->id }}">
@@ -173,7 +215,7 @@
                                         @if ($canManage && $classroom->isActive())
                                             <button type="button" class="btn-quiet text-sm font-semibold" x-data x-on:click="$dispatch('open-give-points'); $wire.dispatch('give-points-to', { studentId: {{ $enrollment->user->id }} })">Dar SenaCoins<span class="sr-only"> para {{ $enrollment->user->name }}</span></button>
                                         @endif
-                                        <a class="btn-quiet text-sm font-semibold" href="{{ route('classrooms.show', [$classroom, 'aba' => 'progresso', 'aluno' => $enrollment->user->id]) }}" wire:navigate>Ver atividades<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
+                                        <a class="btn-quiet text-sm font-semibold" href="{{ route('classrooms.show', [$classroom, 'aba' => 'progresso', 'aluno' => $enrollment->user->id]) }}" wire:navigate>Ver desempenho<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
                                         @if (! $canManage)
                                             <a class="btn-quiet text-sm" href="{{ route('admin.users.show', $enrollment->user) }}" wire:navigate>Conta<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
                                         @elseif ($enrollment->user->studies_with_other_teachers)
@@ -204,7 +246,7 @@
 
                 @if ($canManage && $classroom->isActive())
                     <x-ui.card title="Adicionar aluno">
-                        <p class="mt-1 text-sm">Matricule direto pelo e-mail, sem precisar do código. Quem ainda não tem conta define a senha em "Esqueci a senha".</p>
+                        <p class="mt-1 text-sm">Matricule direto pelo e-mail: o aluno entra já aprovado, sem código. Quem ainda não tem conta define a senha em "Esqueci a senha".</p>
                         <form wire:submit="addStudent" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
                             <x-ui.input name="studentName" label="Nome" autocomplete="off" />
                             <x-ui.input name="studentEmail" label="E-mail" type="email" autocomplete="off" />
@@ -263,13 +305,16 @@
                             },
                         }"
                     >
-                        <p class="mt-1 text-sm">O aluno procura a turma em "Procurar turmas" e digita este código para entrar.</p>
+                        <p class="mt-1 text-sm">O aluno digita este código em "Procurar turmas" e você aprova a entrada na aba Aprovação de alunos.</p>
+                        <p class="mt-2 text-sm font-semibold">{{ $classroom->is_public ? 'Turma pública: aparece na busca dos alunos.' : 'Turma privada: só encontra quem tem o código.' }}
+                            <a class="font-normal text-azul underline underline-offset-2" href="{{ route('classrooms.edit', $classroom) }}" wire:navigate>Mudar</a>
+                        </p>
                         <p class="ticket mt-3">{{ $classroom->enrollment_code }}</p>
                         <div class="mt-3" x-data>
                             <x-ui.button variant="secondary" x-on:click="$refs.projetar.showModal()">Mostrar em tela grande</x-ui.button>
                             <dialog x-ref="projetar" class="modal code-screen" aria-label="Código da turma em tela grande">
                                 <p class="font-marca text-xl font-semibold text-azul">{{ $classroom->name }}</p>
-                                <p class="mt-1">Em "Procurar turmas", clique em "Entrar com código" e digite:</p>
+                                <p class="mt-1">Abra "Procurar turmas" e digite o código. Depois é só esperar o professor aprovar.</p>
                                 <p class="code-screen-code">{{ $classroom->enrollment_code }}</p>
                                 <form method="dialog" class="mt-4"><button class="btn-px btn-sm btn-secondary">Fechar</button></form>
                             </dialog>

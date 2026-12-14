@@ -32,6 +32,9 @@
                                 <div class="min-w-0">
                                     <a class="block truncate font-semibold text-azul underline underline-offset-2" href="{{ route('admin.users.show', $user) }}" wire:navigate>{{ $user->name }}</a>
                                     <p class="truncate text-sm text-noite/75">{{ $user->email }}</p>
+                                    @unless ($user->hasVerifiedEmail())
+                                        <p class="text-sm font-semibold text-erro">E-mail não confirmado</p>
+                                    @endunless
                                     @if ($user->isTeacher())
                                         <p class="text-sm">
                                             @if ($user->teaching_area)

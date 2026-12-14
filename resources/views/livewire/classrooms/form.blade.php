@@ -27,6 +27,24 @@
 
         <x-ui.card>
             <div class="flex items-start gap-3">
+                <x-pixel name="lens" class="w-9 shrink-0" on-light />
+                <div>
+                    <h2 class="font-marca text-xl font-semibold text-azul">Quem encontra a turma</h2>
+                    <p class="mt-1 text-sm">Em qualquer caso, o aluno entra com o código ou o link de convite, e você aprova a entrada na aba Aprovação de alunos.</p>
+                </div>
+            </div>
+            <div class="mt-4 flex items-start gap-3">
+                <input id="is_public" type="checkbox" class="mt-1 size-5 shrink-0 accent-azul" wire:model="is_public" aria-describedby="is_public-dica">
+                <div>
+                    <label for="is_public" class="block font-semibold">Turma pública</label>
+                    <p id="is_public-dica" class="text-sm text-noite/80">Aparece em "Procurar turmas" para todos os alunos. Desmarcada, a turma fica privada: só chega nela quem recebe o código ou o link.</p>
+                </div>
+            </div>
+            @error('is_public') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+        </x-ui.card>
+
+        <x-ui.card>
+            <div class="flex items-start gap-3">
                 <x-pixel name="star" class="w-9 shrink-0" />
                 <div>
                     <h2 class="font-marca text-xl font-semibold text-azul">Tema da turma</h2>

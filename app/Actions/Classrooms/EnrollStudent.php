@@ -18,6 +18,8 @@ class EnrollStudent
     /**
      * Enroll a student by e-mail. New accounts get a random password, so the
      * student has to prove ownership of the address through the password reset.
+     * Their e-mail counts as confirmed: the teacher vouches for it, and the student may
+     * also sign in with a temporary password from the teacher without opening any e-mail.
      *
      * @return bool Whether the student became active in the classroom.
      *
@@ -35,6 +37,10 @@ class EnrollStudent
                 ['email' => Str::lower($email)],
                 ['name' => $name, 'password' => Str::password(32)],
             );
+
+            if ($student->wasRecentlyCreated) {
+                $student->markEmailAsVerified();
+            }
 
             if (! $student->isStudent()) {
                 throw ValidationException::withMessages(['studentEmail' => 'Esse e-mail é de uma conta de professor ou da administração.']);

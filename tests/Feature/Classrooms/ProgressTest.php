@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Classrooms;
 
+use App\Actions\Classrooms\AwardAutomaticPoints;
+use App\Actions\Classrooms\ManageRewards;
 use App\Enums\PostType;
 use App\Livewire\Classrooms\Progress;
 use App\Livewire\Classrooms\StudentActivity;
@@ -16,6 +18,7 @@ use App\Models\User;
 use App\Support\ClassroomProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -202,8 +205,8 @@ class ProgressTest extends TestCase
         Livewire::actingAs($classroom->teacher)->test(StudentActivity::class, ['classroom' => $classroom, 'studentId' => $student->id])
             ->assertViewHas('muralSeen', 1)
             ->assertViewHas('muralTotal', 2)
-            ->assertViewHas('balance', 15)
-            ->assertSeeInOrder(['Ana Lima', 'Atividades feitas', 'Publicações do mural abertas', 'Saldo na lojinha'])
+            ->assertViewHas('points', fn (array $points): bool => $points['earned'] === 20 && $points['balance'] === 15)
+            ->assertSeeInOrder(['Ana Lima', 'Atividades feitas', 'Publicações do mural abertas', 'SenaCoins ganhos', 'Saldo na lojinha'])
             ->assertSeeInOrder(['Atividades da turma', 'Quiz de CSS', 'Pendente', 'Quiz de HTML', '3 de 4 acertos', 'Feito', '10/03/2026'])
             ->assertSeeInOrder(['Partidas ao vivo', 'Jogo de revisão', '100 pontos na partida'])
             ->assertSeeInOrder(['O que fez por último', 'Baixou um arquivo', 'Apostila de HTML']);
@@ -212,6 +215,27 @@ class ProgressTest extends TestCase
             ->get(route('classrooms.show', [$classroom, 'aba' => 'progresso', 'aluno' => $student->id]))
             ->assertOk()
             ->assertSeeInOrder(['Voltar para a lista de alunos', 'Atividades da turma', 'Quiz de CSS', 'Pendente']);
+    }
+
+    public function test_teacher_sees_where_the_senacoins_of_a_student_came_from(): void
+    {
+        $classroom = Classroom::factory()->create(['shop_open' => true]);
+        $teacher = $classroom->teacher;
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+        $otherClassroom = Enrollment::factory()->for($student)->create()->classroom;
+        $rewards = app(ManageRewards::class);
+        app(AwardAutomaticPoints::class)->grant($classroom, $student->id, 10, 'quiz:1', 'Quiz · Quiz de HTML · 2 de 3 acertos', notify: false);
+        $rewards->award($teacher, $classroom, $student->id, 40, 'Ajudou a turma', (string) Str::uuid());
+        $rewards->create($teacher, $classroom, ['title' => 'Adesivo', 'description' => null, 'cost' => 30, 'stock' => 2]);
+        $rewards->redeem($student, $classroom, DB::table('classroom_rewards')->sole()->id, (string) Str::uuid());
+        $rewards->award($otherClassroom->teacher, $otherClassroom, $student->id, 7, 'Ponto de outra turma', (string) Str::uuid());
+
+        $page = Livewire::actingAs($teacher)->test(StudentActivity::class, ['classroom' => $classroom, 'studentId' => $student->id]);
+
+        $page->assertViewHas('points', ['activities' => 10, 'teacher' => 40, 'shop' => -30, 'earned' => 50, 'balance' => 20])
+            ->assertSeeInOrder(['De onde vieram os SenaCoins', 'Atividades e jogos', '+10', 'Dados pelo professor', '+40', 'Lojinha', '-30'])
+            ->assertSeeInOrder(['-30', 'Resgate de Adesivo', 'Resgate na lojinha', '+40', 'Ajudou a turma', 'Dado por '.$teacher->name, '+10', 'Quiz · Quiz de HTML · 2 de 3 acertos', 'Automático'])
+            ->assertDontSee('Ponto de outra turma');
     }
 
     public function test_student_detail_does_not_exist_for_who_is_not_actively_enrolled(): void

@@ -8,7 +8,7 @@ use App\Models\Post;
 use Illuminate\Notifications\Notification;
 
 /**
- * A line in the bell: points earned, something new on the mural or a prize to hand over.
+ * A line in the bell: points earned, something new on the mural, a prize to hand over or a request to join.
  *
  * Every notice links to a page of the classroom, which checks access again when it is opened.
  */
@@ -19,6 +19,8 @@ class ClassroomNotice extends Notification
     public const ACTIVITY = 'activity';
 
     public const REDEMPTION = 'redemption';
+
+    public const ENROLLMENT = 'enrollment';
 
     public function __construct(
         public string $kind,
@@ -86,6 +88,30 @@ class ClassroomNotice extends Notification
             $delivered ? $reward : "{$reward}. Os {$cost} SenaCoins voltaram para o seu saldo.",
             route('classrooms.show', [$classroom, 'aba' => 'loja'], absolute: false),
             'chest',
+        );
+    }
+
+    public static function enrollmentRequested(Classroom $classroom, string $student): self
+    {
+        return new self(
+            self::ENROLLMENT,
+            $classroom,
+            'Pedido para entrar na turma',
+            "{$student} quer entrar. Aprove ou recuse na aba Aprovação de alunos.",
+            route('classrooms.show', [$classroom, 'aba' => 'aprovacao'], absolute: false),
+            'users',
+        );
+    }
+
+    public static function enrollmentReviewed(Classroom $classroom, bool $approved): self
+    {
+        return new self(
+            self::ENROLLMENT,
+            $classroom,
+            $approved ? 'Entrada aprovada' : 'Pedido recusado',
+            $approved ? 'O professor liberou a sua entrada. Bons estudos!' : 'O professor não aprovou a sua entrada. Fale com ele se achar que foi engano.',
+            $approved ? route('classrooms.show', $classroom, absolute: false) : route('classrooms.index', absolute: false),
+            $approved ? 'check' : 'users',
         );
     }
 

@@ -10,9 +10,12 @@
                     <x-ui.button :href="route('classrooms.show', $classroom)">Abrir turma</x-ui.button>
                 @elseif ($status === \App\Enums\EnrollmentStatus::Rejected || $status === \App\Enums\EnrollmentStatus::Removed)
                     <p class="text-sm">Fale com o professor sobre a sua inscrição.</p>
+                @elseif ($status === \App\Enums\EnrollmentStatus::Pending)
+                    <x-ui.badge>Aguardando aprovação</x-ui.badge>
+                    <p class="mt-2 text-sm">Seu pedido já está com o professor. A turma abre para você assim que ele aprovar.</p>
                 @else
-                    <p class="mb-3 text-sm">Este convite do professor já traz o código da turma.</p>
-                    <x-ui.button wire:click="join" wire:loading.attr="disabled">Entrar na turma</x-ui.button>
+                    <p class="mb-3 text-sm">Este convite do professor já traz o código da turma. Depois do pedido, o professor aprova a sua entrada.</p>
+                    <x-ui.button wire:click="join" wire:loading.attr="disabled">Pedir para entrar</x-ui.button>
                 @endif
             </div>
             @error('code')

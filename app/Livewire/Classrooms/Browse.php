@@ -45,7 +45,8 @@ class Browse extends Component
     }
 
     /**
-     * The catalog only helps the student find the classroom. Entering always takes the teacher's code.
+     * The catalog lists only public classrooms and only helps the student find one. Asking to enter always takes
+     * the teacher's code, and the teacher approves the request.
      */
     public function join(JoinClassroom $joinClassroom): void
     {
@@ -53,7 +54,7 @@ class Browse extends Component
 
         $this->validate(['code' => ['required', 'string', 'max:20']], [], ['code' => 'código']);
 
-        $classroom = Classroom::findOrFail($this->joining);
+        $classroom = Classroom::query()->where('is_public', true)->findOrFail($this->joining);
 
         $this->redirectAfterEnrollment($joinClassroom->handle($this->user(), $this->code, $classroom));
     }
@@ -69,6 +70,7 @@ class Browse extends Component
             'classrooms' => Classroom::query()
                 ->with(['teacher:id,name', 'enrollments' => fn ($query) => $query->where('user_id', $user->id)])
                 ->where('status', ClassroomStatus::Active)
+                ->where('is_public', true)
                 ->whereDoesntHave('enrollments', fn ($query) => $query
                     ->where('user_id', $user->id)
                     ->where('status', EnrollmentStatus::Removed))

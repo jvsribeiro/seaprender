@@ -13,7 +13,7 @@ use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
 
 /**
- * What one student did in the classroom, for whoever manages it.
+ * How one student is doing in the classroom, for whoever manages it: what they did and where their SenaCoins came from.
  */
 class StudentActivity extends Component
 {
@@ -47,7 +47,8 @@ class StudentActivity extends Component
             'checklist' => ClassroomProgress::checklist($this->classroom, $student->id),
             'muralSeen' => ClassroomProgress::muralViews($this->classroom, [$student->id])[$student->id] ?? 0,
             'muralTotal' => $this->classroom->posts()->count(),
-            'balance' => ClassroomProgress::pointsBalance($this->classroom, $student->id),
+            'points' => ClassroomProgress::pointSources($this->classroom, $student->id),
+            'pointHistory' => ClassroomProgress::pointHistory($this->classroom, $student->id)->paginate(10, pageName: 'senacoins'),
             'games' => ClassroomProgress::liveGames($this->classroom, $student->id),
             'logs' => ClassroomProgress::timeline($this->classroom, $student->id)->paginate(10, pageName: 'historico'),
         ]);

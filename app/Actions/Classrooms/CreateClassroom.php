@@ -15,7 +15,7 @@ class CreateClassroom
     ) {}
 
     /**
-     * @param  array{name: string, course: string, curricular_unit: string, period: string, starts_on: string, ends_on: string}  $attributes
+     * @param  array{name: string, course: string, curricular_unit: string, period: string, starts_on: string, ends_on: string, is_public?: bool}  $attributes
      */
     public function handle(User $teacher, array $attributes): Classroom
     {

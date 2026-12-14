@@ -126,6 +126,7 @@ class DatabaseSeeder extends Seeder
             'curricular_unit' => 'Infraestrutura de Redes',
             'period' => 'Tarde',
             'enrollment_code' => $generateEnrollmentCode->handle(),
+            'is_public' => true,
             'theme_palette' => 'ocean',
         ]);
 

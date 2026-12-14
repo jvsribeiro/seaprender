@@ -465,9 +465,10 @@
         grid-column: 2;
     }
 
+    /* The name keeps a minimum width: an auto column of actions would otherwise take all the free space first. */
     @media (min-width: 52rem) {
         .roster-row {
-            grid-template-columns: auto minmax(0, 1.4fr) minmax(11rem, 1fr) auto;
+            grid-template-columns: auto minmax(10rem, 1.4fr) minmax(11rem, 1fr) auto;
             gap: 1rem;
         }
 
@@ -477,6 +478,7 @@
     }
 
     .roster-name {
+        overflow-wrap: anywhere;
         font-family: var(--font-marca);
         font-size: 1.125rem;
         font-weight: 600;
@@ -485,6 +487,7 @@
     }
 
     .roster-email {
+        overflow-wrap: anywhere;
         margin-top: 0.1rem;
         font-size: 0.95rem;
         line-height: 1.35;

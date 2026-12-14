@@ -12,6 +12,8 @@ use App\Actions\Classrooms\ReviewEnrollment;
 use App\Actions\RecordAuditLog;
 use App\Actions\Users\IssueTemporaryPassword;
 use App\Enums\ClassroomStatus;
+use App\Enums\EnrollmentStatus;
+use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
 use App\Support\ClassroomProgress;
@@ -109,9 +111,30 @@ class Show extends Component
         $changed = $review->handle($this->user(), $this->classroom, $enrollmentId, $approve);
 
         $this->dispatch('toast', message: match (true) {
-            ! $changed => 'Essa solicitação já foi analisada.',
-            $approve => 'Solicitação aprovada. O aluno já pode abrir a turma.',
-            default => 'Solicitação recusada.',
+            ! $changed => 'Esse pedido já foi analisado.',
+            $approve => 'Entrada aprovada. O aluno já pode abrir a turma.',
+            default => 'Pedido recusado.',
+        });
+    }
+
+    /**
+     * Approve every request waiting in the classroom, for the day the whole class asks to enter at once.
+     * Accounts that stopped being students wait for a decision one by one.
+     */
+    public function approveAll(ReviewEnrollment $review): void
+    {
+        Gate::authorize('manage', $this->classroom);
+
+        $approved = $this->classroom->pendingEnrollments()
+            ->whereRelation('user', 'role', UserRole::Student)
+            ->pluck('id')
+            ->filter(fn (int $enrollmentId): bool => $review->handle($this->user(), $this->classroom, $enrollmentId, true))
+            ->count();
+
+        $this->dispatch('toast', message: match ($approved) {
+            0 => 'Nenhum pedido esperando.',
+            1 => '1 entrada aprovada.',
+            default => "{$approved} entradas aprovadas.",
         });
     }
 
@@ -191,7 +214,7 @@ class Show extends Component
             'formularios' => 'Formulários',
             'se-pergunta' => 'Se Pergunta',
             'loja' => 'Lojinha',
-            ...($canManage ? ['ferramentas' => 'Ferramentas', ...$reports] : []),
+            ...($canManage ? ['ferramentas' => 'Ferramentas', 'aprovacao' => 'Aprovação de alunos', ...$reports] : []),
         ];
         $activeTab = array_key_exists($this->tab, $tabs) ? $this->tab : array_key_first($tabs);
 
@@ -202,8 +225,12 @@ class Show extends Component
             'tabs' => $tabs,
             'activeTab' => $activeTab,
             'pendingCount' => $canManage ? $this->classroom->pendingEnrollments()->count() : 0,
-            'requests' => $activeTab === 'alunos' && $canManage
-                ? $this->classroom->pendingEnrollments()->with('user:id,name,email')->oldest('id')->paginate(10, pageName: 'solicitacoes')
+            'requests' => $activeTab === 'aprovacao' && $canManage
+                ? $this->classroom->pendingEnrollments()->with('user:id,name,email')->oldest('id')->paginate(20, pageName: 'solicitacoes')
+                : null,
+            'rejectedRequests' => $activeTab === 'aprovacao' && $canManage
+                ? $this->classroom->enrollments()->where('status', EnrollmentStatus::Rejected)->with('user:id,name,email')
+                    ->latest('updated_at')->latest('id')->paginate(10, pageName: 'recusados')
                 : null,
             'progressTotals' => $activeTab === 'alunos' ? ClassroomProgress::totals($this->classroom) : null,
             'enrollments' => $activeTab === 'alunos'

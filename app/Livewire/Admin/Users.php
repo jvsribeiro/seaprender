@@ -48,6 +48,9 @@ class Users extends Component
 
         $user = User::findOrFail($userId);
         $role = UserRole::from($role);
+        if ($role !== $user->role) {
+            $changeUserRole->ensureConfirmed($user, $role);
+        }
 
         // A new teacher needs the area they teach in, so the role only changes once the admin fills it in.
         if ($role === UserRole::Teacher && ! $user->isTeacher() && ! $user->is($this->actor())) {

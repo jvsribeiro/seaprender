@@ -30,6 +30,10 @@ class ChangeUserRole
         DB::transaction(function () use ($actor, $user, $role, $teachingArea) {
             $user = User::query()->lockForUpdate()->findOrFail($user->id);
 
+            if ($actor !== null && $role !== $user->role) {
+                $this->ensureConfirmed($user, $role);
+            }
+
             if ($role === UserRole::Admin && User::query()->where('role', UserRole::Admin)->whereKeyNot($user->id)->exists()) {
                 throw ValidationException::withMessages(['role' => 'Já existe um administrador. O sistema tem um só.']);
             }
@@ -60,5 +64,17 @@ class ChangeUserRole
                 ]);
             }
         });
+    }
+
+    /**
+     * A new account becomes a teacher or the administrator only after it confirms the e-mail.
+     *
+     * @throws ValidationException
+     */
+    public function ensureConfirmed(User $user, UserRole $role): void
+    {
+        if ($role !== UserRole::Student && ! $user->hasVerifiedEmail()) {
+            throw ValidationException::withMessages(['role' => 'Esta conta ainda não confirmou o e-mail. O perfil muda depois que a pessoa clicar no link que recebeu.']);
+        }
     }
 }

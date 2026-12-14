@@ -227,6 +227,45 @@ final class ClassroomProgress
     }
 
     /**
+     * Where the SenaCoins of a student came from. Activities and games pay on their own, the teacher grants points
+     * by hand, and the shop takes points back when the student redeems a prize (and returns them on a refund).
+     *
+     * @return array{activities: int, teacher: int, shop: int, earned: int, balance: int}
+     */
+    public static function pointSources(Classroom $classroom, int $userId): array
+    {
+        $totals = DB::table('classroom_point_entries')
+            ->where('classroom_id', $classroom->id)->where('user_id', $userId)
+            ->selectRaw('coalesce(sum(case when reward_redemption_id is null and actor_id is null then amount else 0 end), 0) as activities')
+            ->selectRaw('coalesce(sum(case when reward_redemption_id is null and actor_id is not null then amount else 0 end), 0) as teacher')
+            ->selectRaw('coalesce(sum(case when reward_redemption_id is not null then amount else 0 end), 0) as shop')
+            ->selectRaw('coalesce(sum(case when reward_redemption_id is null and amount > 0 then amount else 0 end), 0) as earned')
+            ->selectRaw('coalesce(sum(amount), 0) as balance')
+            ->first();
+
+        return [
+            'activities' => (int) $totals->activities,
+            'teacher' => (int) $totals->teacher,
+            'shop' => (int) $totals->shop,
+            'earned' => (int) $totals->earned,
+            'balance' => (int) $totals->balance,
+        ];
+    }
+
+    /**
+     * Every SenaCoins entry of a student in the classroom, newest first, with the name of who gave the points.
+     */
+    public static function pointHistory(Classroom $classroom, int $userId): QueryBuilder
+    {
+        return DB::table('classroom_point_entries as entries')
+            ->leftJoin('users as actors', 'actors.id', '=', 'entries.actor_id')
+            ->where('entries.classroom_id', $classroom->id)
+            ->where('entries.user_id', $userId)
+            ->orderByDesc('entries.id')
+            ->select(['entries.id', 'entries.amount', 'entries.reason', 'entries.created_at', 'entries.actor_id', 'entries.reward_redemption_id', 'actors.name as actor_name']);
+    }
+
+    /**
      * How many mural posts of the classroom each student opened.
      *
      * @param  list<int>  $userIds

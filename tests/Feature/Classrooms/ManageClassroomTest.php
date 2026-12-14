@@ -44,7 +44,40 @@ class ManageClassroomTest extends TestCase
 
         $this->assertTrue($classroom->teacher->is($teacher));
         $this->assertSame(8, strlen($classroom->enrollment_code));
+        $this->assertFalse($classroom->is_public);
         $this->assertDatabaseHas('audit_logs', ['actor_id' => $teacher->id, 'action' => 'classroom.created']);
+    }
+
+    public function test_teacher_creates_a_public_classroom_listed_in_the_catalog(): void
+    {
+        $teacher = User::factory()->teacher()->create();
+
+        Livewire::actingAs($teacher)->test(Form::class)
+            ->set('name', 'Programação Web T1')
+            ->set('course', 'Técnico em Informática')
+            ->set('curricular_unit', 'Desenvolvimento Web')
+            ->set('starts_on', '2026-02-02')
+            ->set('ends_on', '2026-07-10')
+            ->set('is_public', true)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(Classroom::sole()->is_public);
+        $this->actingAs(User::factory()->create())->get(route('classrooms.browse'))->assertSee('Programação Web T1');
+    }
+
+    public function test_teacher_turns_a_public_classroom_private(): void
+    {
+        $classroom = Classroom::factory()->public()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(Form::class, ['classroom' => $classroom])
+            ->assertSet('is_public', true)
+            ->set('is_public', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertFalse($classroom->refresh()->is_public);
+        $this->actingAs(User::factory()->create())->get(route('classrooms.browse'))->assertDontSee($classroom->name);
     }
 
     public function test_classroom_cannot_end_before_it_starts(): void

@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
+use Tests\TestCase;
+
+class EmailVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_registration_sends_the_confirmation_email(): void
+    {
+        Notification::fake();
+
+        $this->post('/register', [
+            'name' => 'Ana Souza',
+            'email' => 'ana@example.test',
+            'password' => 'senha-de-teste-123',
+            'password_confirmation' => 'senha-de-teste-123',
+        ])->assertRedirect('/painel');
+
+        Notification::assertSentToTimes(User::where('email', 'ana@example.test')->sole(), VerifyEmail::class, 1);
+    }
+
+    public function test_confirmation_email_is_written_in_portuguese(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $mail = (new VerifyEmail)->toMail($user);
+
+        $this->assertSame('Confirme seu e-mail', $mail->subject);
+        $this->assertSame('Confirmar e-mail', $mail->actionText);
+        $this->assertSame(['Clique no botão abaixo para confirmar o seu e-mail e liberar a sua conta no ZeraFase.'], $mail->introLines);
+        $this->assertSame(['Se você não criou uma conta, ignore este e-mail.'], $mail->outroLines);
+    }
+
+    public function test_unconfirmed_account_only_reaches_the_confirmation_page(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'ana@example.test']);
+
+        $this->actingAs($user)->get(route('dashboard'))->assertRedirect(route('verification.notice'));
+        $this->get(route('classrooms.index'))->assertRedirect(route('verification.notice'));
+        $this->get(route('classrooms.browse'))->assertRedirect(route('verification.notice'));
+        $this->get(route('verification.notice'))
+            ->assertOk()
+            ->assertSee('Confirme seu e-mail')
+            ->assertSee('ana@example.test')
+            ->assertSee('Reenviar e-mail');
+    }
+
+    public function test_link_from_the_email_confirms_the_account_and_opens_the_dashboard(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+
+        $response = $this->actingAs($user)->get($link);
+
+        $response->assertRedirect(route('dashboard'))->assertSessionHas('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!');
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
+        $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_link_for_another_address_does_not_confirm_the_account(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1('outra@example.test')]);
+
+        $response = $this->actingAs($user)->get($link);
+
+        $response->assertForbidden();
+        $this->assertFalse($user->refresh()->hasVerifiedEmail());
+    }
+
+    public function test_expired_link_does_not_confirm_the_account(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $link = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => sha1($user->email)]);
+        $this->travel(2)->hours();
+
+        $response = $this->actingAs($user)->get($link);
+
+        $response->assertForbidden();
+        $this->assertFalse($user->refresh()->hasVerifiedEmail());
+    }
+
+    public function test_confirmation_email_can_be_sent_again(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+
+        $response = $this->actingAs($user)->from(route('verification.notice'))->post(route('verification.send'));
+
+        $response->assertRedirect(route('verification.notice'))->assertSessionHas('status', 'verification-link-sent');
+        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+        $this->get(route('verification.notice'))->assertSee('Enviamos um novo link. Confira também a caixa de spam.');
+    }
+
+    public function test_new_password_from_the_emailed_link_also_confirms_the_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create();
+        $this->post(route('password.email'), ['email' => $user->email]);
+        $token = Notification::sent($user, ResetPassword::class)->sole()->token;
+
+        $this->post(route('password.update'), [
+            'token' => $token,
+            'email' => $user->email,
+            'password' => 'nova-senha-de-teste',
+            'password_confirmation' => 'nova-senha-de-teste',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
+    }
+
+    public function test_accounts_created_before_the_confirmation_keep_their_access(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $migration = require database_path('migrations/2026_12_14_120245_mark_existing_users_as_verified.php');
+
+        $migration->up();
+
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
+        $this->actingAs($user)->get(route('dashboard'))->assertOk();
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -10,7 +11,7 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_visitor_can_register_and_reach_the_dashboard(): void
+    public function test_visitor_registers_as_a_student_and_is_asked_to_confirm_the_email(): void
     {
         $response = $this->post('/register', [
             'name' => 'Ana Souza',
@@ -21,9 +22,10 @@ class AuthenticationTest extends TestCase
 
         $response->assertRedirect('/painel');
         $this->assertAuthenticated();
-        $this->assertDatabaseHas('users', ['email' => 'ana@example.com']);
+        $this->assertDatabaseHas('users', ['email' => 'ana@example.com', 'role' => UserRole::Student->value, 'email_verified_at' => null]);
 
-        $this->get('/painel')->assertOk()->assertSee('Olá, Ana!');
+        $this->get('/painel')->assertRedirect(route('verification.notice'));
+        $this->get(route('verification.notice'))->assertOk()->assertSee('Confirme seu e-mail')->assertSee('ana@example.com');
     }
 
     public function test_registration_errors_are_shown_in_portuguese(): void

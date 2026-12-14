@@ -36,4 +36,9 @@ class EnrollmentFactory extends Factory
     {
         return $this->state(['status' => EnrollmentStatus::Removed]);
     }
+
+    public function rejected(): static
+    {
+        return $this->state(['status' => EnrollmentStatus::Rejected]);
+    }
 }

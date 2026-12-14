@@ -7,12 +7,14 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\VerifyEmailResponse;
 use Laravel\Fortify\Fortify;
 use Laravel\Fortify\Http\Responses\SuccessfulPasswordResetLinkRequestResponse;
 
@@ -25,6 +27,15 @@ class FortifyServiceProvider extends ServiceProvider
     {
         // Unknown e-mails get the same answer as known ones, so the form cannot reveal who has an account.
         $this->app->bind(FailedPasswordResetLinkRequestResponse::class, SuccessfulPasswordResetLinkRequestResponse::class);
+
+        // After the link in the e-mail, the person lands where they were going and sees that the account is free to use.
+        $this->app->instance(VerifyEmailResponse::class, new class implements VerifyEmailResponse
+        {
+            public function toResponse($request): RedirectResponse
+            {
+                return redirect()->intended(route('dashboard'))->with('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!');
+            }
+        });
     }
 
     /**
@@ -36,6 +47,7 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::registerView(fn () => view('landing', ['tab' => 'register']));
         Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
         Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
+        Fortify::verifyEmailView(fn () => view('auth.verify-email'));
 
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);

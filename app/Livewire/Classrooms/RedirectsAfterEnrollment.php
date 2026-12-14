@@ -15,6 +15,9 @@ trait RedirectsAfterEnrollment
             return;
         }
 
-        $this->redirectRoute('classrooms.browse', navigate: true);
+        session()->flash('toast', $enrollment->wasRecentlyCreated
+            ? 'Pedido enviado! Assim que o professor aprovar, a turma aparece aqui.'
+            : 'Seu pedido já está com o professor. Assim que ele aprovar, a turma aparece aqui.');
+        $this->redirectRoute('classrooms.index', navigate: true);
     }
 }

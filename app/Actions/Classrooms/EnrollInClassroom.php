@@ -7,6 +7,7 @@ use App\Enums\EnrollmentStatus;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -15,9 +16,10 @@ class EnrollInClassroom
     public function __construct(private RecordAuditLog $recordAuditLog) {}
 
     /**
-     * Enroll a student who presented the classroom code.
+     * Ask to join a classroom with its code.
      *
-     * The code is the teacher's authorization, so the enrollment is active right away.
+     * The code shows that the teacher invited the student, and the teacher still approves the entry in the
+     * "Aprovação de alunos" tab, so the enrollment starts pending. Asking again keeps the same request.
      * Callers must have checked the code: this action never runs for a classroom picked from a list alone.
      *
      * @throws ValidationException
@@ -40,7 +42,7 @@ class EnrollInClassroom
 
             $enrollment = $classroom->enrollments()->firstOrCreate(
                 ['user_id' => $user->id],
-                ['status' => EnrollmentStatus::Active],
+                ['status' => EnrollmentStatus::Pending],
             );
 
             if ($enrollment->status === EnrollmentStatus::Removed) {
@@ -51,16 +53,9 @@ class EnrollInClassroom
                 $this->fail('Sua solicitação foi recusada. Fale com o professor.');
             }
 
-            $joined = $enrollment->wasRecentlyCreated;
-
-            if ($enrollment->status === EnrollmentStatus::Pending) {
-                $enrollment->status = EnrollmentStatus::Active;
-                $enrollment->save();
-                $joined = true;
-            }
-
-            if ($joined) {
-                $this->recordAuditLog->handle($user, 'enrollment.joined', $enrollment);
+            if ($enrollment->wasRecentlyCreated) {
+                $this->recordAuditLog->handle($user, 'enrollment.requested', $enrollment);
+                $classroom->teacher?->notify(ClassroomNotice::enrollmentRequested($classroom, $user->name));
             }
 
             return $enrollment;

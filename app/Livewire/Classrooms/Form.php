@@ -35,6 +35,8 @@ class Form extends Component
 
     public string $ends_on = '';
 
+    public bool $is_public = false;
+
     public string $theme_palette = 'classic';
 
     public string $theme_pattern = 'grid';
@@ -60,6 +62,7 @@ class Form extends Component
         $this->period = $classroom->period;
         $this->starts_on = $classroom->starts_on->toDateString();
         $this->ends_on = $classroom->ends_on->toDateString();
+        $this->is_public = $classroom->is_public;
         $theme = $classroom->theme();
         $this->theme_palette = $theme['palette'];
         $this->theme_pattern = $theme['pattern'];
@@ -89,6 +92,7 @@ class Form extends Component
             'period' => ['required', Rule::in(self::PERIODS)],
             'starts_on' => ['required', 'date'],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on'],
+            'is_public' => ['boolean'],
             'theme_palette' => ['required', Rule::in([...array_keys(ClassroomTheme::PRESETS), 'custom'])],
             'theme_pattern' => ['required', Rule::in(array_keys(ClassroomTheme::PATTERNS))],
             'theme_base' => ['exclude_unless:theme_palette,custom', 'required', ClassroomTheme::COLOR_RULE],

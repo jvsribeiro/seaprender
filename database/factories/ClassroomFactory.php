@@ -29,7 +29,16 @@ class ClassroomFactory extends Factory
             'starts_on' => now()->startOfMonth(),
             'ends_on' => now()->addMonths(6),
             'status' => ClassroomStatus::Active,
+            'is_public' => false,
         ];
+    }
+
+    /**
+     * A classroom listed in "Procurar turmas".
+     */
+    public function public(): static
+    {
+        return $this->state(['is_public' => true]);
     }
 
     public function archived(): static

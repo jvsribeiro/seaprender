@@ -6,7 +6,7 @@
         <livewire:classrooms.student-activity :classroom="$classroom" :student-id="$selected" :key="'student-activity-'.$selected" />
     @elseif ($canManage)
         <x-ui.card title="Acompanhamento da turma">
-            <p class="mt-1 text-sm text-noite/80">Veja quem já fez os quizzes, as reflexões e as votações publicados nesta turma. Abra os detalhes de um aluno para conferir, atividade por atividade, o que está feito e o que falta.</p>
+            <p class="mt-1 text-sm text-noite/80">Veja quem já fez os quizzes, as reflexões e as votações publicados nesta turma. Em "Ver desempenho" você confere, aluno por aluno, o que está feito, o que falta e de onde vieram os SenaCoins.</p>
         </x-ui.card>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -61,7 +61,7 @@
                                         <th class="min-w-40 px-2 py-3 font-semibold" scope="row">
                                             <span class="wrap-anywhere">{{ $row['name'] }}</span>
                                             <div>
-                                                <button type="button" class="btn-quiet text-sm text-azul" wire:click="showStudent({{ $row['id'] }})">Ver detalhes<span class="sr-only"> de {{ $row['name'] }}</span></button>
+                                                <button type="button" class="btn-quiet text-sm text-azul" wire:click="showStudent({{ $row['id'] }})">Ver desempenho<span class="sr-only"> de {{ $row['name'] }}</span></button>
                                             </div>
                                         </th>
                                         <td class="px-2 py-3">

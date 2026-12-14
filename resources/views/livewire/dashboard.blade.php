@@ -56,7 +56,7 @@
                     @if ($user->isTeacher())
                         Crie a primeira para gerar o código de matrícula.
                     @elseif ($user->isStudent())
-                        Depois da inscrição, ela aparece aqui.
+                        Peça para entrar com o código do professor. Depois que ele aprovar, a turma aparece aqui.
                     @endif
                 </x-ui.empty>
             </div>

@@ -18,7 +18,7 @@ final class GuidedTours
             'student' => true,
             'steps' => [
                 ['target' => null, 'title' => 'Boas-vindas ao ZeraFase!', 'text' => 'Aqui você acompanha suas turmas, responde atividades, joga o Se Pergunta e junta SenaCoins. Em menos de um minuto eu mostro o caminho.'],
-                ['target' => '[data-tour="nav-browse"]', 'title' => 'Entre na sua turma', 'text' => 'Abra "Procurar turmas", encontre a turma pelo nome ou pelo professor e digite o código que o professor passou. Sem o código não dá para entrar.'],
+                ['target' => '[data-tour="nav-browse"]', 'title' => 'Entre na sua turma', 'text' => 'Abra "Procurar turmas" e digite o código que o professor passou. O professor aprova o seu pedido e a turma abre para você.'],
                 ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Suas turmas', 'text' => 'Depois de entrar, a turma fica guardada aqui. É por este caminho que você volta ao mural, aos quizzes e à lojinha.'],
                 ['target' => '[data-tour="nav-dashboard"]', 'title' => 'Seu painel', 'text' => 'O painel mostra o seu progresso em cada turma e o que ainda está pendente.'],
                 ['target' => '[data-tour="tour-replay"]', 'title' => 'Tudo pronto!', 'text' => 'Quer rever este passeio? Use "Ver o tour" no menu sempre que precisar.'],
@@ -29,7 +29,7 @@ final class GuidedTours
             'student' => true,
             'steps' => [
                 ['target' => '[data-tour="browse-search"]', 'title' => '1. Procure a turma', 'text' => 'Digite o nome da turma, do curso ou do professor.'],
-                ['target' => null, 'title' => '2. Entre com o código', 'text' => 'No cartão da turma, clique em "Entrar com código" e digite o código que o professor mostrou na aula. Você entra na hora.'],
+                ['target' => null, 'title' => '2. Peça para entrar', 'text' => 'Digite o código que o professor mostrou na aula. Turma privada não aparece na lista: use o campo do código no fim da página. Depois é só esperar o professor aprovar.'],
             ],
         ],
         'student-classroom' => [
@@ -50,7 +50,7 @@ final class GuidedTours
             'student' => false,
             'steps' => [
                 ['target' => null, 'title' => 'Boas-vindas ao ZeraFase!', 'text' => 'Mural, quizzes, formulários, jogo ao vivo, ferramentas de aula e lojinha de SenaCoins em um só lugar. Veja por onde começar.'],
-                ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Crie a sua turma', 'text' => 'Em "Turmas" você cria a turma. Ela ganha um código, e é com ele que os alunos entram.'],
+                ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Crie a sua turma', 'text' => 'Em "Turmas" você cria a turma. Ela ganha um código: os alunos pedem para entrar com ele e você aprova.'],
                 ['target' => '[data-tour="nav-ranking"]', 'title' => 'Dev Ranking', 'text' => 'Um ranking da turma por SenaCoins ganhos. Ele começa desligado: você liga só nas turmas em que achar que ajuda.'],
                 ['target' => '[data-tour="tour-replay"]', 'title' => 'Passeio em cada tela', 'text' => 'Ao abrir uma turma, outro passeio rápido apresenta cada ferramenta. Para rever, use "Ver o tour".'],
             ],
@@ -59,14 +59,15 @@ final class GuidedTours
             'route' => 'classrooms.show',
             'student' => false,
             'steps' => [
-                ['target' => '[data-tour="classroom-code"]', 'title' => 'Código da turma', 'text' => 'Mostre este código na aula. O aluno procura a turma e digita o código para entrar. Só entra quem tem o código.'],
+                ['target' => '[data-tour="classroom-code"]', 'title' => 'Código da turma', 'text' => 'Mostre este código na aula. O aluno digita o código e o pedido chega na aba Aprovação de alunos. Só entra quem tem o código e a sua aprovação.'],
                 ['target' => '[data-tour="tab-mural"]', 'title' => 'Mural', 'text' => 'Publique avisos, atividades, slides e links. A IA melhora o seu texto com um clique, e a turma reage e comenta.'],
                 ['target' => '[data-tour="tab-quizzes"]', 'title' => 'Quizzes', 'text' => 'Crie quizzes de múltipla escolha. A IA gera as perguntas a partir de um assunto ou do arquivo da sua aula.'],
                 ['target' => '[data-tour="tab-formularios"]', 'title' => 'Formulários', 'text' => 'Envie perguntas para marcar e para escrever. As respostas escritas são digitadas: copiar e colar ficam bloqueados, a não ser que você libere no formulário.'],
                 ['target' => '[data-tour="tab-se-pergunta"]', 'title' => 'Se Pergunta', 'text' => 'O jogo ao vivo no estilo quiz de auditório, com música, ranking e pódio.'],
                 ['target' => '[data-tour="tab-loja"]', 'title' => 'Lojinha', 'text' => 'Os SenaCoins entram sozinhos quando o aluno participa. Cadastre brindes e libere os resgates quando quiser.'],
                 ['target' => '[data-tour="tab-ferramentas"]', 'title' => 'Ferramentas da aula', 'text' => 'Roleta de alunos, sorteio de grupos, cronômetro, placar e mais, prontos para projetar.'],
-                ['target' => '[data-tour="tab-alunos"]', 'title' => 'Alunos e acessos', 'text' => 'Acompanhe quem entrou, quem fez as atividades e quem precisa de ajuda.'],
+                ['target' => '[data-tour="tab-aprovacao"]', 'title' => 'Aprovação de alunos', 'text' => 'Os pedidos para entrar na turma chegam aqui e no sininho. Aprove ou recuse cada um.'],
+                ['target' => '[data-tour="tab-alunos"]', 'title' => 'Alunos e acessos', 'text' => 'Acompanhe quem entrou, quem fez as atividades e quem precisa de ajuda. Em "Ver desempenho" aparece de onde vieram os SenaCoins de cada aluno.'],
             ],
         ],
     ];

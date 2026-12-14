@@ -6,6 +6,7 @@ use App\Actions\RecordAuditLog;
 use App\Enums\EnrollmentStatus;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -14,6 +15,13 @@ class ReviewEnrollment
 {
     public function __construct(private RecordAuditLog $recordAuditLog) {}
 
+    /**
+     * Approve or refuse a request to join. A refused request can still be approved later, if the teacher changes their mind.
+     *
+     * @return bool Whether the request changed.
+     *
+     * @throws ValidationException
+     */
     public function handle(User $teacher, Classroom $classroom, int $enrollmentId, bool $approve): bool
     {
         Gate::forUser($teacher)->authorize('manage', $classroom);
@@ -27,7 +35,9 @@ class ReviewEnrollment
             }
 
             $enrollment = $classroom->enrollments()->lockForUpdate()->findOrFail($enrollmentId);
-            if ($enrollment->status !== EnrollmentStatus::Pending) {
+            $reviewable = $enrollment->status === EnrollmentStatus::Pending
+                || ($approve && $enrollment->status === EnrollmentStatus::Rejected);
+            if (! $reviewable) {
                 return false;
             }
 
@@ -39,6 +49,7 @@ class ReviewEnrollment
             $enrollment->save();
 
             $this->recordAuditLog->handle($teacher, $approve ? 'enrollment.approved' : 'enrollment.rejected', $enrollment);
+            $enrollment->user->notify(ClassroomNotice::enrollmentReviewed($classroom, $approve));
 
             return true;
         });

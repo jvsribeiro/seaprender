@@ -42,6 +42,26 @@ class AdminTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->id, 'action' => 'user.role_changed', 'subject_id' => $student->id]);
     }
 
+    public function test_admin_cannot_make_an_unconfirmed_account_a_teacher(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $user = User::factory()->unverified()->create(['name' => 'Carla Mendes']);
+
+        Livewire::actingAs($admin)->test(Users::class)
+            ->assertSee('E-mail não confirmado')
+            ->call('changeRole', $user->id, UserRole::Teacher->value)
+            ->assertHasErrors(['role'])
+            ->assertSee('Esta conta ainda não confirmou o e-mail.')
+            ->assertSet('areaUserId', null)
+            ->call('editArea', $user->id)
+            ->set('area', 'Redes')
+            ->call('saveArea')
+            ->assertHasErrors(['role']);
+
+        $this->assertSame(UserRole::Student, $user->refresh()->role);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'user.role_changed']);
+    }
+
     public function test_admin_changes_the_area_of_a_teacher_and_a_former_teacher_keeps_none(): void
     {
         $admin = User::factory()->admin()->create();

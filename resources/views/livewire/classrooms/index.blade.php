@@ -17,6 +17,24 @@
 
     <div wire:loading.delay class="mb-3 text-sm font-medium">Carregando…</div>
 
+    @if ($requests->isNotEmpty())
+        <section class="card mb-6" aria-labelledby="pedidos-esperando">
+            <h2 id="pedidos-esperando" class="font-marca text-xl font-semibold text-azul">Esperando o professor aprovar</h2>
+            <p class="mt-1 text-sm">A turma aparece na sua lista assim que o professor aprovar. Você recebe um aviso no sininho.</p>
+            <ul class="mt-3 divide-y-2 divide-noite/10">
+                @foreach ($requests as $request)
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2.5" wire:key="request-{{ $request->id }}">
+                        <div class="min-w-0">
+                            <p class="wrap-anywhere font-semibold">{{ $request->classroom->name }}</p>
+                            <p class="text-sm text-noite/75">{{ $request->classroom->teacher->name }} · pedido {{ $request->created_at->diffForHumans() }}</p>
+                        </div>
+                        <x-ui.badge>Aguardando aprovação</x-ui.badge>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <h2 class="sr-only">Lista de turmas</h2>
 
     @if ($classrooms->isEmpty() && $closedClassrooms->isEmpty())

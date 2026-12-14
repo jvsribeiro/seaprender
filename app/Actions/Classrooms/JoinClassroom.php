@@ -19,7 +19,8 @@ class JoinClassroom
     public function __construct(private EnrollInClassroom $enrollInClassroom) {}
 
     /**
-     * Enter a classroom with the code handed out by the teacher. It is the only way a student enrolls on their own.
+     * Ask to enter a classroom with the code handed out by the teacher. It is the only way a student asks on their own,
+     * and the teacher approves the request in the "Aprovação de alunos" tab.
      *
      * @param  Classroom|null  $expected  The classroom chosen in the catalog. A code of another classroom is refused like a wrong one.
      *

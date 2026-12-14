@@ -3,6 +3,7 @@
 namespace App\Livewire\Classrooms;
 
 use App\Enums\ClassroomStatus;
+use App\Enums\EnrollmentStatus;
 use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
@@ -33,6 +34,14 @@ class Index extends Component
         $user = Auth::user();
 
         return view('livewire.classrooms.index', [
+            'requests' => $user->isStudent()
+                ? $user->enrollments()
+                    ->where('status', EnrollmentStatus::Pending)
+                    ->whereRelation('classroom', 'status', ClassroomStatus::Active)
+                    ->with('classroom.teacher:id,name')
+                    ->latest('id')
+                    ->get()
+                : collect(),
             'classrooms' => $this->listed($user, ClassroomStatus::Active)->paginate(12),
             'closedClassrooms' => $this->listed($user, ClassroomStatus::Archived)->paginate(12, pageName: 'encerradas'),
         ]);

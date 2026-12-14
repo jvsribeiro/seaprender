@@ -18,7 +18,7 @@ class RosterTest extends TestCase
 
     public function test_only_the_teacher_can_review_a_pending_request_and_rejection_keeps_access_closed(): void
     {
-        $request = Enrollment::factory()->create(['status' => EnrollmentStatus::Pending]);
+        $request = Enrollment::factory()->pending()->for(Classroom::factory()->public())->create();
         $classroom = $request->classroom;
         $student = Enrollment::factory()->for($classroom)->create()->user;
         $otherClassroom = Classroom::factory()->create();
@@ -29,12 +29,11 @@ class RosterTest extends TestCase
             ->call('reviewEnrollment', $request->id, true)->assertForbidden();
 
         Livewire::actingAs($classroom->teacher)->test(Show::class, ['classroom' => $classroom])
-            ->set('tab', 'alunos')->call('reviewEnrollment', $request->id, false)->assertHasNoErrors()
-            ->call('reviewEnrollment', $request->id, true)->assertHasNoErrors();
+            ->set('tab', 'aprovacao')->call('reviewEnrollment', $request->id, false)->assertHasNoErrors();
 
         $this->assertSame(EnrollmentStatus::Rejected, $request->refresh()->status);
         $this->assertDatabaseHas('audit_logs', ['classroom_id' => $classroom->id, 'action' => 'enrollment.rejected']);
-        $this->actingAs($request->user)->get(route('classrooms.browse'))->assertSee('Solicitação recusada');
+        $this->actingAs($request->user)->get(route('classrooms.browse'))->assertSee('Pedido recusado');
         $this->get(route('classrooms.show', $classroom))->assertNotFound();
     }
 
@@ -53,6 +52,7 @@ class RosterTest extends TestCase
         $student = User::where('email', 'yara@example.test')->sole();
 
         $this->assertSame(UserRole::Student, $student->role);
+        $this->assertTrue($student->hasVerifiedEmail());
         $this->assertTrue($classroom->activeEnrollments()->where('user_id', $student->id)->exists());
     }
 

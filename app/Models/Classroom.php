@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'course', 'curricular_unit', 'period', 'starts_on', 'ends_on', 'theme_palette', 'theme_pattern', 'theme_base', 'theme_accent'])]
+#[Fillable(['name', 'course', 'curricular_unit', 'period', 'starts_on', 'ends_on', 'is_public', 'theme_palette', 'theme_pattern', 'theme_base', 'theme_accent'])]
 class Classroom extends Model
 {
     /** @use HasFactory<ClassroomFactory> */
@@ -28,6 +28,7 @@ class Classroom extends Model
      */
     protected $attributes = [
         'status' => 'active',
+        'is_public' => false,
     ];
 
     /**
@@ -55,6 +56,7 @@ class Classroom extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'status' => ClassroomStatus::class,
+            'is_public' => 'boolean',
             'point_rules' => 'array',
             'point_presets' => 'array',
             'shop_open' => 'boolean',

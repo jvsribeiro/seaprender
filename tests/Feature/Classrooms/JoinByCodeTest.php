@@ -8,7 +8,9 @@ use App\Livewire\Classrooms\JoinForm;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Notifications\ClassroomNotice;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -16,36 +18,57 @@ class JoinByCodeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_lowercase_code_enrolls_the_student_once_and_opens_the_classroom(): void
+    public function test_lowercase_code_sends_one_request_to_the_teacher_and_keeps_the_classroom_closed(): void
     {
-        $student = User::factory()->create();
+        $student = User::factory()->create(['name' => 'Ana Souza']);
         $classroom = Classroom::factory()->create(['enrollment_code' => 'ABCD2345']);
+        Notification::fake();
 
         for ($attempt = 0; $attempt < 2; $attempt++) {
             Livewire::actingAs($student)->test(JoinForm::class)
                 ->set('code', ' abcd2345 ')
                 ->call('join')
-                ->assertRedirect(route('classrooms.show', $classroom));
+                ->assertRedirect(route('classrooms.index'));
         }
 
         $this->assertDatabaseCount('enrollments', 1);
-        $this->assertDatabaseHas('enrollments', ['classroom_id' => $classroom->id, 'user_id' => $student->id, 'status' => EnrollmentStatus::Active->value]);
-        $this->assertSame(1, $classroom->refresh()->enrollments()->count());
+        $this->assertDatabaseHas('enrollments', ['classroom_id' => $classroom->id, 'user_id' => $student->id, 'status' => EnrollmentStatus::Pending->value]);
         $this->assertDatabaseCount('audit_logs', 1);
-        $this->assertDatabaseHas('audit_logs', ['actor_id' => $student->id, 'action' => 'enrollment.joined', 'classroom_id' => $classroom->id]);
-        $this->get(route('classrooms.show', $classroom))->assertOk();
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $student->id, 'action' => 'enrollment.requested', 'classroom_id' => $classroom->id]);
+        Notification::assertSentToTimes($classroom->teacher, ClassroomNotice::class, 1);
+        Notification::assertSentTo($classroom->teacher, ClassroomNotice::class, fn (ClassroomNotice $notice): bool => $notice->kind === ClassroomNotice::ENROLLMENT
+            && $notice->body === 'Ana Souza quer entrar. Aprove ou recuse na aba Aprovação de alunos.'
+            && $notice->url === route('classrooms.show', [$classroom, 'aba' => 'aprovacao'], absolute: false));
+        $this->get(route('classrooms.show', $classroom))->assertNotFound();
+        $this->get(route('classrooms.index'))->assertOk()->assertSee('Esperando o professor aprovar')->assertSee($classroom->name);
     }
 
-    public function test_code_activates_an_old_pending_request(): void
+    public function test_code_keeps_an_old_pending_request_waiting_for_the_teacher(): void
     {
         $enrollment = Enrollment::factory()->pending()->create();
+        Notification::fake();
 
         Livewire::actingAs($enrollment->user)->test(JoinForm::class)
             ->set('code', $enrollment->classroom->enrollment_code)
             ->call('join')
-            ->assertRedirect(route('classrooms.show', $enrollment->classroom));
+            ->assertRedirect(route('classrooms.index'));
 
-        $this->assertSame(EnrollmentStatus::Active, $enrollment->refresh()->status);
+        $this->assertSame(EnrollmentStatus::Pending, $enrollment->refresh()->status);
+        $this->assertDatabaseCount('audit_logs', 0);
+        Notification::assertNothingSent();
+    }
+
+    public function test_code_of_a_private_classroom_sends_the_request(): void
+    {
+        $student = User::factory()->create();
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($student)->test(JoinForm::class)
+            ->set('code', $classroom->enrollment_code)
+            ->call('join')
+            ->assertHasNoErrors();
+
+        $this->assertSame(EnrollmentStatus::Pending, $classroom->enrollments()->sole()->status);
     }
 
     public function test_invalid_and_archived_codes_are_refused_the_same_way(): void
@@ -144,7 +167,7 @@ class JoinByCodeTest extends TestCase
         $this->assertDatabaseCount('enrollments', 0);
     }
 
-    public function test_invite_link_shows_the_classroom_and_enrolls_with_its_code(): void
+    public function test_invite_link_shows_the_classroom_and_sends_a_request_with_its_code(): void
     {
         $student = User::factory()->create();
         $classroom = Classroom::factory()->create(['name' => 'Turma convidada', 'enrollment_code' => 'ABCD2345']);
@@ -152,10 +175,10 @@ class JoinByCodeTest extends TestCase
         Livewire::actingAs($student)->test(Invite::class, ['code' => 'abcd2345'])
             ->assertSee('Turma convidada')
             ->call('join')
-            ->assertRedirect(route('classrooms.show', $classroom));
+            ->assertRedirect(route('classrooms.index'));
 
-        $this->assertSame(EnrollmentStatus::Active, $classroom->enrollments()->sole()->status);
-        $this->get(route('invite', 'ABCD2345'))->assertSee('Abrir turma');
+        $this->assertSame(EnrollmentStatus::Pending, $classroom->enrollments()->sole()->status);
+        $this->get(route('invite', 'ABCD2345'))->assertSee('Aguardando aprovação')->assertDontSee('Pedir para entrar');
     }
 
     public function test_invite_links_cannot_be_used_to_guess_codes(): void
