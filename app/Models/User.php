@@ -43,7 +43,21 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'tours_seen' => 'array',
         ];
+    }
+
+    public function hasSeenTour(string $tour): bool
+    {
+        return in_array($tour, $this->tours_seen ?? [], true);
+    }
+
+    public function markTourSeen(string $tour): void
+    {
+        if (! $this->hasSeenTour($tour)) {
+            $this->tours_seen = [...($this->tours_seen ?? []), $tour];
+            $this->save();
+        }
     }
 
     /**

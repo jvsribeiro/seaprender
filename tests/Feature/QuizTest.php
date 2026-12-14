@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Contracts\QuizQuestionGenerator;
 use App\Enums\ClassroomStatus;
 use App\Enums\PostType;
 use App\Enums\QuizStatus;
@@ -17,6 +16,7 @@ use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -177,6 +177,27 @@ class QuizTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'quiz.answered']);
     }
 
+    public function test_answering_awards_automatic_points_once_with_a_bonus_for_a_perfect_score(): void
+    {
+        [$quiz, $student] = $this->publishedQuiz();
+        $classmate = Enrollment::factory()->for($quiz->classroom)->create()->user;
+        $questions = $quiz->questions()->get();
+
+        foreach ([[$student, 1], [$student, 0], [$classmate, 0]] as [$user, $secondAnswer]) {
+            Livewire::actingAs($user)->test(Play::class, ['quiz' => $quiz])
+                ->set("answers.{$questions[0]->id}", 0)
+                ->set("answers.{$questions[1]->id}", $secondAnswer)
+                ->call('submit');
+        }
+
+        $balance = fn (int $userId): int => (int) DB::table('classroom_point_entries')
+            ->where('classroom_id', $quiz->classroom_id)->where('user_id', $userId)->sum('amount');
+
+        $this->assertSame(15, $balance($student->id));
+        $this->assertSame(10, $balance($classmate->id));
+        $this->assertDatabaseCount('classroom_point_entries', 3);
+    }
+
     public function test_second_attempt_does_not_change_the_score(): void
     {
         [$quiz, $student] = $this->publishedQuiz();
@@ -253,43 +274,6 @@ class QuizTest extends TestCase
             ->assertOk()
             ->assertSee('1 de 2')
             ->assertSeeInOrder(['Quem Faltou', 'Não respondeu']);
-    }
-
-    public function test_ai_generator_is_hidden_until_connected(): void
-    {
-        $classroom = Classroom::factory()->create();
-
-        Livewire::actingAs($classroom->teacher)->test(Editor::class, ['classroom' => $classroom])
-            ->assertSee('A IA ainda não foi conectada.')
-            ->set('aiTopic', 'HTML')
-            ->call('generateWithAi')
-            ->assertNotFound();
-    }
-
-    public function test_connected_ai_fills_questions_for_review(): void
-    {
-        $this->app->instance(QuizQuestionGenerator::class, new class implements QuizQuestionGenerator
-        {
-            public function isAvailable(): bool
-            {
-                return true;
-            }
-
-            public function generate(string $topic, int $count): array
-            {
-                return [['prompt' => "Sobre {$topic}", 'options' => ['Sim', 'Não'], 'correct' => 0, 'explanation' => '']];
-            }
-        });
-
-        $classroom = Classroom::factory()->create();
-
-        Livewire::actingAs($classroom->teacher)->test(Editor::class, ['classroom' => $classroom])
-            ->set('aiTopic', 'HTML')
-            ->call('generateWithAi')
-            ->assertSet('questions.0.prompt', 'Sobre HTML')
-            ->assertCount('questions', 1);
-
-        $this->assertDatabaseCount('quizzes', 0);
     }
 
     private function fillEditor(Classroom $classroom): Testable

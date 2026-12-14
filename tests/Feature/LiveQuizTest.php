@@ -12,6 +12,7 @@ use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -76,5 +77,28 @@ class LiveQuizTest extends TestCase
 
         $this->assertDatabaseHas('audit_logs', ['classroom_id' => $classroom->id, 'action' => 'live_quiz.finished']);
         $this->assertDatabaseCount('quiz_attempts', 0);
+    }
+
+    public function test_plain_live_quiz_scores_100_or_zero_whatever_the_speed_and_credits_shop_points_when_it_ends(): void
+    {
+        $this->freezeSecond();
+        $room = LiveQuiz::factory()->create(['seconds_per_question' => 30]);
+        [$slowButRight, $fastButWrong] = Enrollment::factory()->for($room->classroom)->count(2)->create()->pluck('user')->all();
+        foreach ([$slowButRight, $fastButWrong] as $learner) {
+            Livewire::actingAs($learner)->test(LiveRoom::class, ['liveQuiz' => $room])->call('join');
+        }
+        Livewire::actingAs($room->classroom->teacher)->test(LiveRoom::class, ['liveQuiz' => $room])->call('advance', 0, LiveQuiz::LOBBY);
+
+        Livewire::actingAs($fastButWrong)->test(LiveRoom::class, ['liveQuiz' => $room])->call('answer', 0, 0);
+        $this->travel(29)->seconds();
+        Livewire::actingAs($slowButRight)->test(LiveRoom::class, ['liveQuiz' => $room])->call('answer', 0, 1);
+        Livewire::actingAs($room->classroom->teacher)->test(LiveRoom::class, ['liveQuiz' => $room])
+            ->call('advance', 0, LiveQuiz::QUESTION)->call('advance', 0, LiveQuiz::REVEAL)->assertSee('Fim de jogo');
+
+        $this->assertDatabaseHas('live_quiz_answers', ['user_id' => $slowButRight->id, 'score' => 100]);
+        $this->assertDatabaseHas('live_quiz_answers', ['user_id' => $fastButWrong->id, 'score' => 0]);
+        // Defaults: 5 for playing and 15 for first place. A player without points earns no podium bonus.
+        $this->assertSame(20, (int) DB::table('classroom_point_entries')->where('user_id', $slowButRight->id)->sum('amount'));
+        $this->assertSame(5, (int) DB::table('classroom_point_entries')->where('user_id', $fastButWrong->id)->sum('amount'));
     }
 }

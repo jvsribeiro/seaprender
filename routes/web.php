@@ -13,6 +13,9 @@ use App\Livewire\Classrooms\Index;
 use App\Livewire\Classrooms\Invite;
 use App\Livewire\Classrooms\Show;
 use App\Livewire\Dashboard;
+use App\Livewire\Forms\Editor as FormEditor;
+use App\Livewire\Forms\Respond as FormRespond;
+use App\Livewire\Forms\Results as FormResults;
 use App\Livewire\QuestionGames\Editor as QuestionGameEditor;
 use App\Livewire\Quizzes\Editor;
 use App\Livewire\Quizzes\LiveRoom;
@@ -40,6 +43,11 @@ Route::middleware(['auth', TrackLastSeen::class, RequirePasswordChange::class])-
     Route::livewire('/quizzes/{quiz}/editar', Editor::class)->whereNumber('quiz')->name('quizzes.edit');
     Route::livewire('/quizzes/{quiz}/resultados', Results::class)->whereNumber('quiz')->name('quizzes.results');
     Route::livewire('/ao-vivo/{liveQuiz}', LiveRoom::class)->whereNumber('liveQuiz')->name('quizzes.live');
+
+    Route::livewire('/turmas/{classroom}/formularios/criar', FormEditor::class)->whereNumber('classroom')->name('forms.create');
+    Route::livewire('/formularios/{form}', FormRespond::class)->whereNumber('form')->name('forms.show');
+    Route::livewire('/formularios/{form}/editar', FormEditor::class)->whereNumber('form')->name('forms.edit');
+    Route::livewire('/formularios/{form}/respostas', FormResults::class)->whereNumber('form')->name('forms.results');
 
     Route::get('/publicacoes/{post}/arquivo', PostAttachmentController::class)->whereNumber('post')->name('posts.attachment');
 

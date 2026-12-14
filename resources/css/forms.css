@@ -1,0 +1,69 @@
+/* Classroom forms: editor, answering screen and results. */
+@layer components {
+    .form-surface [x-cloak] {
+        display: none !important;
+    }
+
+    /* Drawn checkbox or radio, where an option is shown without an input. */
+    .form-mark {
+        flex-shrink: 0;
+        width: 1.1rem;
+        height: 1.1rem;
+        background: #fff;
+        border: 2px solid var(--color-azul);
+    }
+
+    .form-mark-round {
+        border-radius: 999px;
+    }
+
+    .form-mark-on {
+        background: var(--color-azul);
+        box-shadow: inset 0 0 0 3px #fff;
+    }
+
+    .form-option-chosen {
+        background: var(--color-creme);
+        border-color: var(--color-azul);
+    }
+
+    /* Shown for a few seconds when the browser blocks pasting, copying or dropping text. */
+    .form-typed-notice {
+        display: inline-block;
+        padding: 0.35rem 0.7rem;
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--color-noite);
+        background: var(--color-pessego);
+        border-left: 6px solid var(--color-laranja);
+    }
+
+    /* Badge of an answer that looks pasted. Orange on dark text keeps 4.5:1 contrast. */
+    .form-flag {
+        color: var(--color-noite);
+        background: var(--color-laranja);
+    }
+
+    /* One row of the per-option summary: label, bar and count wrap on narrow screens. */
+    .form-tally {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.15rem 0.75rem;
+        align-items: center;
+    }
+
+    .form-tally progress {
+        grid-column: 1 / -1;
+        width: 100%;
+        height: 0.6rem;
+        accent-color: var(--color-azul);
+    }
+
+    .form-answer-text {
+        padding: 0.75rem;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+        background: var(--color-creme);
+    }
+}

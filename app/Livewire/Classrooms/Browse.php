@@ -2,7 +2,7 @@
 
 namespace App\Livewire\Classrooms;
 
-use App\Actions\Classrooms\EnrollInClassroom;
+use App\Actions\Classrooms\JoinClassroom;
 use App\Enums\ClassroomStatus;
 use App\Enums\EnrollmentStatus;
 use App\Models\Classroom;
@@ -23,6 +23,10 @@ class Browse extends Component
     #[Url(as: 'busca', except: '')]
     public string $search = '';
 
+    public ?int $joining = null;
+
+    public string $code = '';
+
     public function mount(): void
     {
         Gate::authorize('enroll', Classroom::class);
@@ -33,14 +37,25 @@ class Browse extends Component
         $this->resetPage();
     }
 
-    public function enroll(int $classroomId, EnrollInClassroom $enrollInClassroom): void
+    public function chooseClassroom(?int $classroomId): void
+    {
+        $this->joining = $classroomId;
+        $this->reset('code');
+        $this->resetErrorBag('code');
+    }
+
+    /**
+     * The catalog only helps the student find the classroom. Entering always takes the teacher's code.
+     */
+    public function join(JoinClassroom $joinClassroom): void
     {
         Gate::authorize('enroll', Classroom::class);
-        abort_unless(config('app.classroom_open_enrollment'), 403);
 
-        $classroom = Classroom::findOrFail($classroomId);
+        $this->validate(['code' => ['required', 'string', 'max:20']], [], ['code' => 'código']);
 
-        $this->redirectAfterEnrollment($enrollInClassroom->handle($this->user(), $classroom));
+        $classroom = Classroom::findOrFail($this->joining);
+
+        $this->redirectAfterEnrollment($joinClassroom->handle($this->user(), $this->code, $classroom));
     }
 
     public function render(): View
@@ -49,16 +64,11 @@ class Browse extends Component
 
         $user = $this->user();
         $term = "%{$this->search}%";
-        $openEnrollment = config('app.classroom_open_enrollment');
 
         return view('livewire.classrooms.browse', [
-            'openEnrollment' => $openEnrollment,
             'classrooms' => Classroom::query()
                 ->with(['teacher:id,name', 'enrollments' => fn ($query) => $query->where('user_id', $user->id)])
-                ->withCount('activeEnrollments')
                 ->where('status', ClassroomStatus::Active)
-                ->when(! $openEnrollment, fn ($query) => $query
-                    ->whereHas('enrollments', fn ($enrollments) => $enrollments->where('user_id', $user->id)))
                 ->whereDoesntHave('enrollments', fn ($query) => $query
                     ->where('user_id', $user->id)
                     ->where('status', EnrollmentStatus::Removed))

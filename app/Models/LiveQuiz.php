@@ -29,6 +29,20 @@ class LiveQuiz extends Model
 
     public const FINISHED = 'finished';
 
+    /** Points of a correct answer in a plain live quiz. */
+    public const QUIZ_POINTS = 100;
+
+    /** Points of a Se Pergunta answer given the instant the question opens. */
+    public const MAX_POINTS = 1000;
+
+    /** Points of a Se Pergunta answer given as the timer runs out. */
+    public const MIN_POINTS = 500;
+
+    /** Bonus for each correct answer in a row, from the second one on. */
+    public const STREAK_STEP = 100;
+
+    public const MAX_STREAK_BONUS = 500;
+
     protected function casts(): array
     {
         return [
@@ -71,5 +85,30 @@ class LiveQuiz extends Model
     public function isQuestionGame(): bool
     {
         return $this->game_settings !== null;
+    }
+
+    /**
+     * Points of a correct Se Pergunta answer given at this moment: the faster, the closer to the maximum.
+     */
+    public function speedPoints(CarbonInterface $now): int
+    {
+        $window = max(1, $this->seconds_per_question) * 1000;
+        $remaining = ($this->question_ends_at?->getTimestampMs() ?? 0) - $now->getTimestampMs();
+        $remaining = max(0, min($window, $remaining));
+
+        return self::MIN_POINTS + (int) round((self::MAX_POINTS - self::MIN_POINTS) * $remaining / $window);
+    }
+
+    /**
+     * Bonus added to a correct answer that follows this many correct answers in a row.
+     */
+    public static function streakBonus(int $previousCorrectAnswers): int
+    {
+        return min(self::MAX_STREAK_BONUS, self::STREAK_STEP * max(0, $previousCorrectAnswers));
+    }
+
+    public function isLastQuestion(): bool
+    {
+        return $this->question_index + 1 >= count($this->questions);
     }
 }

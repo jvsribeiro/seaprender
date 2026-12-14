@@ -2,8 +2,10 @@
 
 namespace App\Actions\Quizzes;
 
+use App\Actions\Classrooms\AwardAutomaticPoints;
 use App\Actions\Posts\PublishPost;
 use App\Actions\RecordAuditLog;
+use App\Enums\PointRule;
 use App\Enums\PostType;
 use App\Models\Classroom;
 use App\Models\LiveQuiz;
@@ -11,14 +13,21 @@ use App\Models\Post;
 use App\Models\QuestionGame;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
+use stdClass;
 
 class RunLiveQuiz
 {
-    public function __construct(private RecordAuditLog $recordAuditLog, private PublishPost $publishPost) {}
+    public function __construct(
+        private RecordAuditLog $recordAuditLog,
+        private PublishPost $publishPost,
+        private AwardAutomaticPoints $awardAutomaticPoints,
+    ) {}
 
     public function open(User $host, Classroom $classroom, int $quizId, int $seconds): LiveQuiz
     {
@@ -130,6 +139,9 @@ class RunLiveQuiz
         });
     }
 
+    /**
+     * Register the one answer a player has in a round. The score comes from the server clock, never from the browser.
+     */
     public function answer(User $student, LiveQuiz $room, int $round, int $choice): void
     {
         $this->authorizePlayer($student, $room);
@@ -138,7 +150,8 @@ class RunLiveQuiz
             $room = LiveQuiz::query()->lockForUpdate()->findOrFail($room->id);
             $this->ensureActive($room->classroom);
 
-            $phase = $room->currentPhase();
+            $now = now();
+            $phase = $room->currentPhase($now);
             if ($phase !== LiveQuiz::QUESTION || $room->question_index !== $round) {
                 throw ValidationException::withMessages(['room' => $phase === LiveQuiz::COUNTDOWN && $room->question_index === $round
                     ? 'Aguarde o fim da contagem para responder.'
@@ -154,8 +167,8 @@ class RunLiveQuiz
                 'user_id' => $student->id,
                 'question_index' => $round,
                 'choice' => $choice,
-                'score' => $choice === $question['correct'] ? 100 : 0,
-                'created_at' => now(),
+                'score' => $choice === (int) $question['correct'] ? $this->correctAnswerPoints($room, $student->id, $now) : 0,
+                'created_at' => $now,
             ]);
         });
     }
@@ -224,10 +237,129 @@ class RunLiveQuiz
         return DB::table('live_quiz_answers')->where('live_quiz_answers.live_quiz_id', $room->id);
     }
 
+    /**
+     * Players ordered by points. Tied players share a position and the next one skips ahead (1º, 1º, 3º).
+     *
+     * @return Collection<int, stdClass> Rows with id, name, points, answers and rank.
+     */
+    public function ranking(LiveQuiz $room, ?int $limit = null): Collection
+    {
+        $scores = $this->answers($room)->select('user_id')
+            ->selectRaw('sum(score) as points, count(*) as answers')->groupBy('user_id');
+
+        $players = $this->players($room)->join('users', 'users.id', '=', 'live_quiz_players.user_id')
+            ->leftJoinSub($scores, 'scores', 'scores.user_id', '=', 'users.id')
+            ->select('users.id', 'users.name')
+            ->selectRaw('coalesce(scores.points, 0) as points, coalesce(scores.answers, 0) as answers')
+            ->orderByDesc('points')->orderBy('users.name')->orderBy('users.id')
+            ->when($limit !== null, fn (Builder $query) => $query->limit($limit))->get();
+
+        $rank = 0;
+        $previousPoints = null;
+        foreach ($players as $index => $player) {
+            $player->points = (int) $player->points;
+            $player->answers = (int) $player->answers;
+
+            if ($previousPoints !== $player->points) {
+                $rank = $index + 1;
+                $previousPoints = $player->points;
+            }
+
+            $player->rank = $rank;
+        }
+
+        return $players;
+    }
+
+    /**
+     * Total and position of one player, without the names or scores of anyone else.
+     *
+     * @return array{points: int, answers: int, position: int, players: int}
+     */
+    public function standing(LiveQuiz $room, int $studentId): array
+    {
+        $totals = $this->answers($room)->select('user_id')
+            ->selectRaw('sum(score) as points, count(*) as answers')->groupBy('user_id')->get()->keyBy('user_id');
+        $points = (int) ($totals->get($studentId)->points ?? 0);
+
+        return [
+            'points' => $points,
+            'answers' => (int) ($totals->get($studentId)->answers ?? 0),
+            'position' => 1 + $totals->filter(fn (stdClass $other): bool => (int) $other->points > $points)->count(),
+            'players' => $this->players($room)->count(),
+        ];
+    }
+
+    /**
+     * Shop rules earned in a finished room: taking part needs one answer, the podium needs points.
+     *
+     * @return list<PointRule>
+     */
+    public function shopRules(int $answers, int $points, int $position): array
+    {
+        if ($answers < 1) {
+            return [];
+        }
+
+        $podium = [1 => PointRule::LiveFirst, 2 => PointRule::LiveSecond, 3 => PointRule::LiveThird];
+
+        return $points > 0 && isset($podium[$position]) ? [PointRule::LivePlayed, $podium[$position]] : [PointRule::LivePlayed];
+    }
+
+    /**
+     * Correct answers in a row that end at the given round. A wrong or missing answer breaks the streak.
+     */
+    public function streak(LiveQuiz $room, int $studentId, int $round): int
+    {
+        $scores = $this->answers($room)->where('user_id', $studentId)
+            ->where('question_index', '<=', $round)->pluck('score', 'question_index');
+
+        $streak = 0;
+        while ($round >= 0 && (int) $scores->get($round, 0) > 0) {
+            $streak++;
+            $round--;
+        }
+
+        return $streak;
+    }
+
+    private function correctAnswerPoints(LiveQuiz $room, int $studentId, CarbonInterface $now): int
+    {
+        if (! $room->isQuestionGame()) {
+            return LiveQuiz::QUIZ_POINTS;
+        }
+
+        return $room->speedPoints($now) + LiveQuiz::streakBonus($this->streak($room, $studentId, $room->question_index - 1));
+    }
+
     private function finishRoom(User $host, LiveQuiz $room): void
     {
         $room->update(['phase' => LiveQuiz::FINISHED, 'question_ends_at' => null]);
         $this->recordAuditLog->handle($host, 'live_quiz.finished', $room, ['title' => $room->title]);
+        $this->grantShopPoints($room);
+    }
+
+    /**
+     * Credit the classroom rules for taking part and for the podium. Each rule is granted once per room.
+     */
+    private function grantShopPoints(LiveQuiz $room): void
+    {
+        $classroom = $room->classroom;
+        if (! $classroom->isActive()) {
+            return;
+        }
+
+        $enrolled = $classroom->activeEnrollments()->pluck('user_id')->flip();
+
+        foreach ($this->ranking($room) as $player) {
+            if (! $enrolled->has($player->id)) {
+                continue;
+            }
+
+            foreach ($this->shopRules($player->answers, $player->points, $player->rank) as $rule) {
+                $this->awardAutomaticPoints->handle($classroom, $player->id, $rule, "live:{$room->id}", $room->title);
+            }
+        }
     }
 
     /** @param array<string, mixed> $attributes */

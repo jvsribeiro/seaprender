@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Classrooms;
 
+use App\Actions\Classrooms\ManageRewards;
 use App\Actions\Posts\PublishPost;
 use App\Actions\Quizzes\RunLiveQuiz;
 use App\Actions\RecordAuditLog;
@@ -14,6 +15,7 @@ use App\Models\User;
 use App\Support\ClassroomDisplayName;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -23,11 +25,53 @@ use Livewire\Component;
 
 class Tools extends Component
 {
+    /**
+     * Polls the teacher starts with one click. The fields stay editable before publishing.
+     *
+     * @var list<array{label: string, question: string, options: list<string>}>
+     */
+    public const POLL_TEMPLATES = [
+        ['label' => 'Entenderam?', 'question' => 'Entenderam o conteúdo?', 'options' => ['Sim', 'Mais ou menos', 'Ainda não']],
+        ['label' => 'Ritmo da aula', 'question' => 'Como está o ritmo da aula?', 'options' => ['Rápido demais', 'No ponto', 'Devagar demais']],
+        ['label' => 'Prontos?', 'question' => 'Prontos para começar a atividade?', 'options' => ['Sim', 'Quase', 'Preciso de ajuda']],
+        ['label' => 'Verdadeiro ou falso', 'question' => 'A afirmação do quadro é verdadeira ou falsa?', 'options' => ['Verdadeira', 'Falsa']],
+    ];
+
+    /**
+     * @var list<array{label: string, title: string, instructions: string}>
+     */
+    public const REFLECTION_TEMPLATES = [
+        ['label' => 'Aula de hoje', 'title' => 'Como foi a aula de hoje?', 'instructions' => 'Conte o que você aprendeu, o que ficou confuso e o que podemos melhorar na próxima aula.'],
+        ['label' => 'O que ficou', 'title' => 'O que ficou da aula de hoje?', 'instructions' => 'Escreva com as suas palavras, como se explicasse para um colega que faltou.'],
+        ['label' => 'Fim de projeto', 'title' => 'O que você leva deste projeto?', 'instructions' => 'Pense no que deu certo, no que foi difícil e no que faria diferente.'],
+    ];
+
+    /**
+     * Tiles of the launcher, in the order a lesson usually needs them.
+     * The key is the hash that opens the tool and the view is its panel under tools/.
+     *
+     * @var list<array{key: string, view: string, name: string, hint: string, icon: string}>
+     */
+    private const TILES = [
+        ['key' => 'roleta', 'view' => 'student-wheel', 'name' => 'Roleta de alunos', 'hint' => 'Sorteia quem responde, sem repetir.', 'icon' => 'wheel'],
+        ['key' => 'roleta-livre', 'view' => 'free-wheel', 'name' => 'Roleta livre', 'hint' => 'Gira temas, desafios ou prêmios.', 'icon' => 'chest'],
+        ['key' => 'cronometro', 'view' => 'timer', 'name' => 'Cronômetro', 'hint' => 'Marca o tempo de uma atividade.', 'icon' => 'clock'],
+        ['key' => 'dado', 'view' => 'dice', 'name' => 'Dado', 'hint' => 'Rola um dado de 4 a 20 lados.', 'icon' => 'die'],
+        ['key' => 'placar', 'view' => 'scoreboard', 'name' => 'Placar de equipes', 'hint' => 'Conta os pontos de 2 a 6 equipes.', 'icon' => 'podium'],
+        ['key' => 'grupos', 'view' => 'groups', 'name' => 'Formar grupos', 'hint' => 'Divide a turma em grupos aleatórios.', 'icon' => 'users'],
+        ['key' => 'votacao', 'view' => 'poll', 'name' => 'Votação rápida', 'hint' => 'Pergunta à turma e mostra os votos.', 'icon' => 'check'],
+        ['key' => 'reflexao', 'view' => 'reflection', 'name' => 'Reflexão', 'hint' => 'Recolhe o que cada aluno aprendeu.', 'icon' => 'scroll'],
+        ['key' => 'quiz-ao-vivo', 'view' => 'live-quiz', 'name' => 'Quiz ao vivo', 'hint' => 'Abre uma sala para jogar um quiz.', 'icon' => 'trophy'],
+    ];
+
     #[Locked]
     public Classroom $classroom;
 
     #[Locked]
     public array $drawnIds = [];
+
+    #[Locked]
+    public ?int $drawnId = null;
 
     #[Locked]
     public ?string $drawnName = null;
@@ -47,6 +91,13 @@ class Tools extends Component
     #[Locked]
     public ?int $groupsPostId = null;
 
+    #[Locked]
+    public string $awardOperationId = '';
+
+    /** @var list<int> Presets already granted to the student drawn last. */
+    #[Locked]
+    public array $awardedPresets = [];
+
     public string $quizId = '';
 
     public string $seconds = '30';
@@ -63,7 +114,10 @@ class Tools extends Component
 
     public function mount(Classroom $classroom): void
     {
+        Gate::authorize('manage', $classroom);
+
         $this->classroom = $classroom;
+        $this->awardOperationId = (string) Str::uuid();
     }
 
     public function openQuiz(RunLiveQuiz $runner): void
@@ -127,7 +181,12 @@ class Tools extends Component
         $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
     }
 
-    public function drawStudent(RecordAuditLog $recordAuditLog): void
+    /**
+     * Draw on the server, so the wheel in the browser only animates a choice it cannot influence.
+     *
+     * @return int The drawn student, for the wheel to find the slice where it stops.
+     */
+    public function drawStudent(RecordAuditLog $recordAuditLog): int
     {
         $this->authorizeActiveClass();
 
@@ -137,17 +196,48 @@ class Tools extends Component
         }
 
         $this->drawnIds[] = $student->id;
+        $this->drawnId = $student->id;
         $this->drawnName = $student->name;
         $this->drawKey = (string) Str::uuid();
         $this->drawPostId = null;
+        $this->awardedPresets = [];
+        $this->awardOperationId = (string) Str::uuid();
         $recordAuditLog->handle($this->user(), 'lesson.drawn', $this->classroom, ['student' => $student->name]);
+
+        return $student->id;
     }
 
     public function resetDraw(): void
     {
         $this->authorizeActiveClass();
-        $this->reset('drawnIds', 'drawnName', 'drawKey', 'drawPostId');
+        $this->reset('drawnIds', 'drawnId', 'drawnName', 'drawKey', 'drawPostId', 'awardedPresets');
         $this->resetErrorBag('draw');
+    }
+
+    /**
+     * Grant one of the classroom's point presets to the student the wheel stopped on.
+     */
+    public function awardDrawn(int $preset, ManageRewards $rewards): void
+    {
+        $this->authorizeActiveClass();
+        abort_if($this->drawnId === null, 422);
+
+        $choice = $this->pointPresets()[$preset] ?? null;
+        abort_if($choice === null, 422);
+
+        if (in_array($preset, $this->awardedPresets, true)) {
+            return;
+        }
+
+        try {
+            $rewards->award($this->user(), $this->classroom, $this->drawnId, $choice['points'], $choice['label'], $this->awardOperationId);
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(['draw' => Arr::first(Arr::flatten($exception->errors()))]);
+        }
+
+        $this->awardedPresets[] = $preset;
+        $this->awardOperationId = (string) Str::uuid();
+        $this->dispatch('toast', message: '+'.$choice['points'].' pontos para '.ClassroomDisplayName::abbreviate((string) $this->drawnName).'.');
     }
 
     public function drawGroups(RecordAuditLog $recordAuditLog): void
@@ -212,13 +302,48 @@ class Tools extends Component
     {
         Gate::authorize('manage', $this->classroom);
 
+        $active = $this->classroom->isActive();
+        $wheelEntries = $active
+            ? $this->students()->whereNotIn('id', $this->drawnIds)->orderBy('name')->orderBy('id')->get(['id', 'name'])
+                ->map(fn (User $student) => ['id' => $student->id, 'label' => ClassroomDisplayName::abbreviate($student->name)])->all()
+            : [];
+
         return view('livewire.classrooms.tools', [
             'activeRoom' => $runner->activeRoom($this->classroom),
             'quizzes' => $this->classroom->quizzes()->has('questions')->latest('id')->get(['id', 'title']),
             'finishedRooms' => LiveQuiz::query()->where('classroom_id', $this->classroom->id)
                 ->where('phase', LiveQuiz::FINISHED)->latest('id')->limit(5)->get(['id', 'title', 'updated_at']),
-            'remainingStudents' => $this->students()->whereNotIn('id', $this->drawnIds)->count(),
+            'toolTiles' => self::TILES,
+            'wheelEntries' => $wheelEntries,
+            'drawnShortName' => $this->drawnName === null ? null : ClassroomDisplayName::abbreviate($this->drawnName),
+            'remainingStudents' => count($wheelEntries),
+            'pointPresets' => $active && $this->drawnId !== null ? $this->pointPresets() : [],
+            'pollTemplates' => self::POLL_TEMPLATES,
+            'reflectionTemplates' => self::REFLECTION_TEMPLATES,
         ]);
+    }
+
+    /**
+     * Presets the wheel can grant, keyed by their position in the classroom's list.
+     *
+     * A preset without a label or without points is left out instead of failing the award.
+     *
+     * @return array<int, array{label: string, points: int}>
+     */
+    private function pointPresets(): array
+    {
+        $presets = [];
+
+        foreach ($this->classroom->pointPresets() as $index => $preset) {
+            $label = trim((string) ($preset['label'] ?? ''));
+            $points = (int) ($preset['points'] ?? 0);
+
+            if ($label !== '' && $points >= 1) {
+                $presets[$index] = ['label' => $label, 'points' => $points];
+            }
+        }
+
+        return $presets;
     }
 
     /** @return Builder<User> */

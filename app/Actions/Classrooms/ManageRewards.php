@@ -3,6 +3,7 @@
 namespace App\Actions\Classrooms;
 
 use App\Actions\RecordAuditLog;
+use App\Enums\PointRule;
 use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
@@ -74,6 +75,96 @@ class ManageRewards
         });
     }
 
+    /**
+     * Open or close redemptions. Students always see the prizes and their balance, but only redeem while the shop is open.
+     */
+    public function setShopOpen(User $actor, Classroom $classroom, bool $open): void
+    {
+        Gate::forUser($actor)->authorize('manage', $classroom);
+
+        DB::transaction(function () use ($actor, $classroom, $open) {
+            $classroom = $this->lockClassroom($classroom);
+
+            if ($classroom->shop_open !== $open) {
+                $classroom->shop_open = $open;
+                $classroom->save();
+                $this->recordAuditLog->handle($actor, $open ? 'reward.shop_opened' : 'reward.shop_closed', $classroom);
+            }
+        });
+    }
+
+    /**
+     * Save how many points each automatic rule gives. Zero turns a rule off.
+     *
+     * @param  array<string, int|string|null>  $rules  Points keyed by PointRule value.
+     */
+    public function saveRules(User $actor, Classroom $classroom, array $rules): void
+    {
+        Gate::forUser($actor)->authorize('manage', $classroom);
+
+        DB::transaction(function () use ($actor, $classroom, $rules) {
+            $classroom = $this->lockClassroom($classroom);
+            $clean = [];
+
+            foreach (PointRule::cases() as $rule) {
+                $clean[$rule->value] = max(0, min(PointRule::MAX_POINTS, (int) ($rules[$rule->value] ?? $rule->defaultPoints())));
+            }
+
+            $classroom->point_rules = $clean;
+            $classroom->save();
+            $this->recordAuditLog->handle($actor, 'reward.rules_updated', $classroom, ['rules' => $clean]);
+        });
+    }
+
+    /**
+     * Save the one-click reasons the teacher uses to give points during the lesson.
+     *
+     * @param  list<array{label: string, points: int}>  $presets
+     */
+    public function savePresets(User $actor, Classroom $classroom, array $presets): void
+    {
+        Gate::forUser($actor)->authorize('manage', $classroom);
+
+        DB::transaction(function () use ($actor, $classroom, $presets) {
+            $classroom = $this->lockClassroom($classroom);
+            $classroom->point_presets = array_values($presets);
+            $classroom->save();
+            $this->recordAuditLog->handle($actor, 'reward.presets_updated', $classroom, ['presets' => $classroom->point_presets]);
+        });
+    }
+
+    /**
+     * Give the same points to several students at once. Either every student is valid or nobody receives.
+     *
+     * @param  list<int>  $studentIds
+     */
+    public function awardMany(User $actor, Classroom $classroom, array $studentIds, int $amount, string $reason, string $operationId): int
+    {
+        Gate::forUser($actor)->authorize('manage', $classroom);
+
+        return DB::transaction(function () use ($actor, $classroom, $studentIds, $amount, $reason, $operationId) {
+            $classroom = $this->lockClassroom($classroom);
+            $studentIds = array_values(array_unique($studentIds));
+            $students = array_map(fn (int $studentId) => $this->activeStudent($classroom, $studentId), $studentIds);
+
+            if (DB::table('classroom_point_entries')->where('operation_id', $operationId)->exists()) {
+                return 0;
+            }
+
+            foreach ($studentIds as $position => $studentId) {
+                $this->entry($classroom, $studentId, $actor, $amount, $reason, operationId: $position === 0 ? $operationId : null);
+            }
+
+            $this->recordAuditLog->handle($actor, 'reward.points_awarded', $classroom, [
+                'student' => count($students) === 1 ? $students[0]->name : count($students).' alunos',
+                'points' => $amount,
+                'reason' => $reason,
+            ]);
+
+            return count($students);
+        });
+    }
+
     public function redeem(User $student, Classroom $classroom, int $rewardId, string $operationId): void
     {
         Gate::forUser($student)->authorize('view', $classroom);
@@ -86,6 +177,10 @@ class ManageRewards
             $entries = $this->entries($classroom, $student->id);
             if ((clone $entries)->where('operation_id', $operationId)->exists()) {
                 return;
+            }
+
+            if (! $classroom->shop_open) {
+                throw ValidationException::withMessages(['shop' => 'A lojinha está fechada. Os resgates abrem quando o professor liberar.']);
             }
 
             $reward = $this->reward($classroom, $rewardId);

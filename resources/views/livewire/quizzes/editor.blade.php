@@ -22,17 +22,7 @@
             </div>
         </div>
 
-        <div class="card">
-            <h2 class="font-marca text-lg font-semibold text-azul">Gerar perguntas com IA</h2>
-            @if ($aiAvailable)
-                <div class="mt-2 flex flex-wrap items-start gap-3">
-                    <div class="min-w-48 flex-1"><x-ui.input name="aiTopic" label="Assunto" maxlength="200" /></div>
-                    <x-ui.button variant="secondary" class="sm:mt-6" wire:click="generateWithAi">Gerar</x-ui.button>
-                </div>
-            @else
-                <p class="mt-1 text-sm">A IA ainda não foi conectada. Quando for, as perguntas geradas chegam aqui para você revisar antes de publicar.</p>
-            @endif
-        </div>
+        @include('livewire.quizzes.ai-panel')
 
         @include('livewire.quizzes.question-fields')
 

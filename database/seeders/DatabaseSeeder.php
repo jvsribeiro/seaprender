@@ -4,6 +4,9 @@ namespace Database\Seeders;
 
 use App\Actions\Classrooms\GenerateEnrollmentCode;
 use App\Actions\Classrooms\ManageRewards;
+use App\Actions\Forms\PublishForm;
+use App\Actions\Forms\SaveForm;
+use App\Actions\Forms\SubmitFormResponse;
 use App\Actions\Posts\PublishPost;
 use App\Actions\Quizzes\PublishQuiz;
 use App\Actions\Quizzes\SaveQuiz;
@@ -150,11 +153,12 @@ class DatabaseSeeder extends Seeder
         $html = $classroom->subjects()->create(['name' => 'HTML']);
         $css = $classroom->subjects()->create(['name' => 'CSS']);
 
-        $publishPost->handle($teacher, $classroom, [
+        $welcome = $publishPost->handle($teacher, $classroom, [
             'type' => PostType::Announcement,
             'title' => 'Bem-vindos à turma!',
-            'body' => "Tudo da nossa aula vai aparecer neste mural.\nCurta para eu saber que você viu.",
+            'body' => "Tudo da nossa aula vai aparecer neste mural.\nReaja e comente para eu saber que você viu.",
         ]);
+        $this->startConversation($welcome, $teacher, $students);
 
         $publishPost->handle($teacher, $classroom, [
             'type' => PostType::Link,
@@ -203,6 +207,7 @@ class DatabaseSeeder extends Seeder
             'summary' => 'Aprendi a estruturar uma página com títulos, parágrafos, imagens e links.',
         ]);
 
+        $this->createForm($classroom, $teacher, $students);
         $this->markPostsAsViewed($classroom, $students->take(self::ACTIVE_STUDENTS));
         $this->stockShop($classroom, $teacher, $students, $manageRewards);
 
@@ -226,6 +231,62 @@ class DatabaseSeeder extends Seeder
                 'type' => PostType::Announcement,
                 'title' => 'Boas-vindas à turma de Redes',
                 'body' => 'Na primeira aula vamos montar uma rede local do zero.',
+            ]);
+        }
+    }
+
+    /**
+     * The welcome post stays pinned and shows reactions, a doubt and an answered comment.
+     *
+     * @param  Collection<int, User>  $students
+     */
+    private function startConversation(Post $post, User $teacher, Collection $students): void
+    {
+        $post->pinned_at = now();
+        $post->save();
+
+        $reactions = ['star', 'heart', 'clap', 'idea', 'star', 'doubt'];
+
+        DB::table('post_likes')->insert($students->take(count($reactions))->values()->map(fn (User $student, int $index) => [
+            'post_id' => $post->id,
+            'user_id' => $student->id,
+            'reaction' => $reactions[$index],
+            'created_at' => now(),
+        ])->all());
+
+        $post->comments()->create(['user_id' => $students[0]->id, 'body' => 'Professor, as atividades também vão aparecer aqui?']);
+        $post->comments()->create(['user_id' => $teacher->id, 'body' => 'Vão sim! Tudo fica no mural, e o que tem prazo aparece também na aba Progresso.']);
+        $post->comments()->create(['user_id' => $students[1]->id, 'body' => 'Já entrei pelo celular e funcionou.']);
+    }
+
+    /**
+     * A published form with typed answers. The last one carries a blocked paste, so the teacher sees the warning.
+     *
+     * @param  Collection<int, User>  $students
+     */
+    private function createForm(Classroom $classroom, User $teacher, Collection $students): void
+    {
+        $form = app(SaveForm::class)->handle($teacher, $classroom, null, [
+            'title' => 'Autoavaliação: minha primeira página',
+            'description' => 'Responda com as suas palavras. As respostas escritas são digitadas na hora.',
+        ], [
+            ['type' => 'choice', 'prompt' => 'Como foi montar a sua primeira página?', 'required' => true, 'options' => ['Fácil', 'Deu trabalho, mas consegui', 'Preciso de ajuda']],
+            ['type' => 'multiple', 'prompt' => 'Quais tags você já usou?', 'required' => false, 'options' => ['h1', 'p', 'img', 'a']],
+            ['type' => 'short', 'prompt' => 'Para que serve o atributo href?', 'required' => true],
+            ['type' => 'essay', 'prompt' => 'Descreva a página que você quer construir até o fim do curso.', 'required' => false],
+        ]);
+
+        app(PublishForm::class)->handle($teacher, $form);
+
+        $short = 'Ele indica o endereço para onde o link leva.';
+        $essay = 'Quero montar um portfólio com os meus projetos, fotos e contatos.';
+
+        foreach ($students->take(5)->values() as $index => $student) {
+            $pasted = $index === 4;
+
+            app(SubmitFormResponse::class)->handle($student, $form, [$index % 3, [0, 1, 2 + $index % 2], $short, $essay], [
+                2 => ['typed' => mb_strlen($short) + 6, 'blocked' => 0],
+                3 => ['typed' => mb_strlen($essay) + 9, 'blocked' => $pasted ? 1 : 0],
             ]);
         }
     }
@@ -301,6 +362,7 @@ class DatabaseSeeder extends Seeder
         }
 
         $musicId = DB::table('classroom_rewards')->where('classroom_id', $classroom->id)->where('cost', 30)->value('id');
+        $manageRewards->setShopOpen($teacher, $classroom, true);
         $manageRewards->redeem($students->first(), $classroom, $musicId, (string) Str::uuid());
     }
 }

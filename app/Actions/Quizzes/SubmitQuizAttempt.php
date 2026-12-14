@@ -2,7 +2,9 @@
 
 namespace App\Actions\Quizzes;
 
+use App\Actions\Classrooms\AwardAutomaticPoints;
 use App\Actions\RecordAuditLog;
+use App\Enums\PointRule;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
@@ -11,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class SubmitQuizAttempt
 {
-    public function __construct(private RecordAuditLog $recordAuditLog) {}
+    public function __construct(private RecordAuditLog $recordAuditLog, private AwardAutomaticPoints $awardAutomaticPoints) {}
 
     /**
      * Grade the answers on the server. Each student answers a quiz once.
@@ -45,6 +47,12 @@ class SubmitQuizAttempt
 
         if ($attempt->wasRecentlyCreated) {
             $this->recordAuditLog->handle($student, 'quiz.answered', $quiz, ['title' => $quiz->title, 'score' => $attempt->score, 'total' => $attempt->total]);
+        }
+
+        $this->awardAutomaticPoints->handle($quiz->classroom, $student->id, PointRule::QuizCompleted, "quiz:{$quiz->id}", $quiz->title);
+
+        if ($attempt->total > 0 && $attempt->score === $attempt->total) {
+            $this->awardAutomaticPoints->handle($quiz->classroom, $student->id, PointRule::QuizPerfect, "quiz:{$quiz->id}", $quiz->title);
         }
 
         return $attempt;

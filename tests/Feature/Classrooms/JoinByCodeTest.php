@@ -6,6 +6,7 @@ use App\Enums\EnrollmentStatus;
 use App\Livewire\Classrooms\Invite;
 use App\Livewire\Classrooms\JoinForm;
 use App\Models\Classroom;
+use App\Models\Enrollment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -15,9 +16,8 @@ class JoinByCodeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_lowercase_code_creates_one_pending_request_in_a_closed_catalog(): void
+    public function test_lowercase_code_enrolls_the_student_once_and_opens_the_classroom(): void
     {
-        config(['app.classroom_open_enrollment' => false]);
         $student = User::factory()->create();
         $classroom = Classroom::factory()->create(['enrollment_code' => 'ABCD2345']);
 
@@ -25,13 +25,27 @@ class JoinByCodeTest extends TestCase
             Livewire::actingAs($student)->test(JoinForm::class)
                 ->set('code', ' abcd2345 ')
                 ->call('join')
-                ->assertRedirect(route('classrooms.browse'));
+                ->assertRedirect(route('classrooms.show', $classroom));
         }
 
         $this->assertDatabaseCount('enrollments', 1);
-        $this->assertDatabaseHas('enrollments', ['classroom_id' => $classroom->id, 'user_id' => $student->id, 'status' => EnrollmentStatus::Pending->value]);
-        $this->get(route('classrooms.browse'))->assertSee($classroom->name)->assertSee('Aguardando aprovação');
-        $this->get(route('classrooms.show', $classroom))->assertNotFound();
+        $this->assertDatabaseHas('enrollments', ['classroom_id' => $classroom->id, 'user_id' => $student->id, 'status' => EnrollmentStatus::Active->value]);
+        $this->assertSame(1, $classroom->refresh()->enrollments()->count());
+        $this->assertDatabaseCount('audit_logs', 1);
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $student->id, 'action' => 'enrollment.joined', 'classroom_id' => $classroom->id]);
+        $this->get(route('classrooms.show', $classroom))->assertOk();
+    }
+
+    public function test_code_activates_an_old_pending_request(): void
+    {
+        $enrollment = Enrollment::factory()->pending()->create();
+
+        Livewire::actingAs($enrollment->user)->test(JoinForm::class)
+            ->set('code', $enrollment->classroom->enrollment_code)
+            ->call('join')
+            ->assertRedirect(route('classrooms.show', $enrollment->classroom));
+
+        $this->assertSame(EnrollmentStatus::Active, $enrollment->refresh()->status);
     }
 
     public function test_invalid_and_archived_codes_are_refused_the_same_way(): void
@@ -47,6 +61,23 @@ class JoinByCodeTest extends TestCase
         }
 
         $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_removed_and_rejected_students_cannot_come_back_with_the_code(): void
+    {
+        $removed = Enrollment::factory()->removed()->create();
+        $rejected = Enrollment::factory()->create(['status' => EnrollmentStatus::Rejected]);
+
+        Livewire::actingAs($removed->user)->test(JoinForm::class)
+            ->set('code', $removed->classroom->enrollment_code)->call('join')
+            ->assertHasErrors(['code'])->assertSee('Sua matrícula nesta turma foi encerrada. Fale com o professor.');
+
+        Livewire::actingAs($rejected->user)->test(JoinForm::class)
+            ->set('code', $rejected->classroom->enrollment_code)->call('join')
+            ->assertHasErrors(['code'])->assertSee('Sua solicitação foi recusada. Fale com o professor.');
+
+        $this->assertSame(EnrollmentStatus::Removed, $removed->refresh()->status);
+        $this->assertSame(EnrollmentStatus::Rejected, $rejected->refresh()->status);
     }
 
     public function test_teacher_cannot_join_their_own_classroom(): void
@@ -93,7 +124,27 @@ class JoinByCodeTest extends TestCase
         $this->assertDatabaseCount('enrollments', 0);
     }
 
-    public function test_invite_link_shows_the_classroom_and_requests_approval(): void
+    public function test_guessing_is_also_throttled_across_the_hour(): void
+    {
+        $student = User::factory()->create();
+        $classroom = Classroom::factory()->create();
+
+        foreach (range(1, 3) as $minute) {
+            $form = Livewire::actingAs($student)->test(JoinForm::class);
+            foreach (range(1, 10) as $attempt) {
+                $form->set('code', "ERRADO{$minute}{$attempt}")->call('join');
+            }
+            $this->travel(61)->seconds();
+        }
+
+        Livewire::actingAs($student)->test(JoinForm::class)
+            ->set('code', $classroom->enrollment_code)->call('join')
+            ->assertSee('Peça o código ao professor e tente de novo mais tarde.');
+
+        $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_invite_link_shows_the_classroom_and_enrolls_with_its_code(): void
     {
         $student = User::factory()->create();
         $classroom = Classroom::factory()->create(['name' => 'Turma convidada', 'enrollment_code' => 'ABCD2345']);
@@ -101,10 +152,29 @@ class JoinByCodeTest extends TestCase
         Livewire::actingAs($student)->test(Invite::class, ['code' => 'abcd2345'])
             ->assertSee('Turma convidada')
             ->call('join')
-            ->assertRedirect(route('classrooms.browse'));
+            ->assertRedirect(route('classrooms.show', $classroom));
 
-        $this->assertSame(EnrollmentStatus::Pending, $classroom->enrollments()->sole()->status);
-        $this->get(route('invite', 'ABCD2345'))->assertSee('Aguardando aprovação')->assertDontSee('Abrir turma');
+        $this->assertSame(EnrollmentStatus::Active, $classroom->enrollments()->sole()->status);
+        $this->get(route('invite', 'ABCD2345'))->assertSee('Abrir turma');
+    }
+
+    public function test_invite_links_cannot_be_used_to_guess_codes(): void
+    {
+        $student = User::factory()->create();
+        $classroom = Classroom::factory()->create(['name' => 'Turma secreta']);
+
+        foreach (range(1, 10) as $attempt) {
+            $this->actingAs($student)->get(route('invite', "ERRADO{$attempt}"))->assertSee('Convite inválido');
+        }
+
+        $this->actingAs($student)->get(route('invite', $classroom->enrollment_code))
+            ->assertSee('Convite inválido')
+            ->assertDontSee('Turma secreta');
+        Livewire::actingAs($student)->test(JoinForm::class)
+            ->set('code', $classroom->enrollment_code)->call('join')
+            ->assertSee('Muitas tentativas. Aguarde um minuto e tente de novo.');
+
+        $this->assertDatabaseCount('enrollments', 0);
     }
 
     public function test_invalid_invite_says_so(): void

@@ -9,12 +9,28 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['author_id', 'subject_id', 'quiz_id', 'live_quiz_id', 'tool_key', 'type', 'title', 'body', 'url', 'file_path', 'file_name', 'due_on', 'poll_options'])]
+#[Fillable(['author_id', 'subject_id', 'quiz_id', 'live_quiz_id', 'form_id', 'tool_key', 'type', 'title', 'body', 'url', 'file_path', 'file_name', 'due_on', 'poll_options'])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
     use HasFactory;
+
+    /**
+     * Reactions a classroom member can leave on a post. Each member keeps one reaction per post.
+     *
+     * @var array<string, array{label: string, emoji: string}>
+     */
+    public const REACTIONS = [
+        'star' => ['label' => 'Curti', 'emoji' => '⭐'],
+        'heart' => ['label' => 'Amei', 'emoji' => '❤️'],
+        'clap' => ['label' => 'Parabéns', 'emoji' => '👏'],
+        'idea' => ['label' => 'Entendi', 'emoji' => '💡'],
+        'doubt' => ['label' => 'Tenho dúvida', 'emoji' => '🤔'],
+    ];
+
+    public const MAX_PINNED = 3;
 
     /**
      * Get the attributes that should be cast.
@@ -26,6 +42,8 @@ class Post extends Model
         return [
             'due_on' => 'date',
             'closed_at' => 'datetime',
+            'pinned_at' => 'datetime',
+            'comments_locked' => 'boolean',
             'poll_options' => 'array',
             'type' => PostType::class,
         ];
@@ -70,11 +88,27 @@ class Post extends Model
     }
 
     /**
+     * @return BelongsTo<Form, $this>
+     */
+    public function form(): BelongsTo
+    {
+        return $this->belongsTo(Form::class);
+    }
+
+    /**
+     * @return HasMany<PostComment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(PostComment::class);
+    }
+
+    /**
      * @return BelongsToMany<User, $this>
      */
     public function likers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'post_likes');
+        return $this->belongsToMany(User::class, 'post_likes')->withPivot('reaction');
     }
 
     /**

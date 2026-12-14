@@ -3,6 +3,8 @@
 namespace App\Livewire\QuestionGames;
 
 use App\Actions\RecordAuditLog;
+use App\Contracts\LessonAssistant;
+use App\Livewire\Quizzes\DraftsQuestionsWithAi;
 use App\Livewire\Quizzes\EditsQuestions;
 use App\Models\Classroom;
 use App\Models\QuestionGame;
@@ -16,11 +18,12 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Title('Montar Se Pergunta')]
 class Editor extends Component
 {
-    use EditsQuestions;
+    use DraftsQuestionsWithAi, EditsQuestions, WithFileUploads;
 
     #[Locked]
     public Classroom $classroom;
@@ -145,15 +148,21 @@ class Editor extends Component
         $this->redirect(route('classrooms.show', ['classroom' => $this->classroom, 'aba' => 'se-pergunta']), navigate: true);
     }
 
-    public function render(): View
+    public function render(LessonAssistant $assistant): View
     {
         Gate::authorize('manage', $this->classroom);
 
         return view('livewire.question-games.editor', [
+            'aiAvailable' => $assistant->isAvailable(),
             'maxOptions' => self::MAX_OPTIONS,
             'palettes' => ClassroomTheme::PRESETS,
             'patterns' => ClassroomTheme::PATTERNS,
             'preview' => ClassroomTheme::resolve($this->palette, $this->pattern, $this->base, $this->accent),
         ]);
+    }
+
+    protected function assistantClassroom(): Classroom
+    {
+        return $this->classroom;
     }
 }

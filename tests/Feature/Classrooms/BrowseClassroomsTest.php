@@ -5,7 +5,6 @@ namespace Tests\Feature\Classrooms;
 use App\Enums\ClassroomStatus;
 use App\Enums\EnrollmentStatus;
 use App\Livewire\Classrooms\Browse;
-use App\Livewire\Classrooms\Show;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -17,24 +16,9 @@ class BrowseClassroomsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_closed_catalog_hides_unenrolled_classes_and_refuses_direct_enrollment(): void
+    public function test_new_student_finds_the_classroom_and_only_enters_with_its_code(): void
     {
-        config(['app.classroom_open_enrollment' => false]);
-        $student = User::factory()->create();
-        $private = Classroom::factory()->create(['name' => 'Turma reservada de matemática']);
-        $own = Classroom::factory()->create(['name' => 'Turma da aluna']);
-        Enrollment::factory()->for($own)->for($student)->create();
-
-        Livewire::actingAs($student)->test(Browse::class)
-            ->assertSee($own->name)->assertDontSee($private->name)
-            ->call('enroll', $private->id)->assertForbidden();
-
-        $this->assertDatabaseMissing('enrollments', ['classroom_id' => $private->id, 'user_id' => $student->id]);
-    }
-
-    public function test_new_student_only_enters_a_classroom_after_the_teacher_approves(): void
-    {
-        $classroom = Classroom::factory()->create(['name' => 'Programação Web T1']);
+        $classroom = Classroom::factory()->create(['name' => 'Programação Web T1', 'enrollment_code' => 'ABCD2345']);
 
         $this->post('/register', [
             'name' => 'Ana Souza',
@@ -45,25 +29,54 @@ class BrowseClassroomsTest extends TestCase
 
         $student = User::where('email', 'ana@example.test')->sole();
 
-        $this->get(route('classrooms.browse'))->assertOk()->assertSee('Programação Web T1');
-
-        Livewire::actingAs($student)->test(Browse::class)
-            ->call('enroll', $classroom->id)
-            ->assertRedirect(route('classrooms.browse'));
-
-        $enrollment = $classroom->pendingEnrollments()->sole();
-        $this->assertSame($student->id, $enrollment->user_id);
-        $this->assertDatabaseHas('audit_logs', ['actor_id' => $student->id, 'action' => 'enrollment.requested']);
-        $this->get(route('classrooms.browse'))->assertSee('Aguardando aprovação');
+        $this->get(route('classrooms.browse'))->assertOk()->assertSee('Programação Web T1')->assertSee('Entrar com código');
         $this->get(route('classrooms.show', $classroom))->assertNotFound();
 
-        Livewire::actingAs($classroom->teacher)->test(Show::class, ['classroom' => $classroom])
-            ->set('tab', 'alunos')->assertSee('Solicitações de inscrição')
-            ->call('reviewEnrollment', $enrollment->id, true)->assertHasNoErrors()->assertDontSee('Solicitações de inscrição');
+        Livewire::actingAs($student)->test(Browse::class)
+            ->call('chooseClassroom', $classroom->id)
+            ->call('join')->assertHasErrors(['code' => 'required'])
+            ->set('code', 'ERRADO12')->call('join')
+            ->assertHasErrors(['code'])->assertSee('Código inválido. Confira com o professor.');
 
-        $this->assertSame(EnrollmentStatus::Active, $enrollment->refresh()->status);
-        $this->assertDatabaseHas('audit_logs', ['actor_id' => $classroom->teacher_id, 'action' => 'enrollment.approved']);
+        $this->assertDatabaseCount('enrollments', 0);
+
+        Livewire::actingAs($student)->test(Browse::class)
+            ->call('chooseClassroom', $classroom->id)
+            ->set('code', 'abcd2345')->call('join')
+            ->assertRedirect(route('classrooms.show', $classroom));
+
+        $this->assertSame(EnrollmentStatus::Active, $classroom->enrollments()->sole()->status);
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $student->id, 'action' => 'enrollment.joined']);
         $this->actingAs($student)->get(route('classrooms.show', $classroom))->assertOk();
+    }
+
+    public function test_code_of_another_classroom_does_not_open_the_chosen_one(): void
+    {
+        $student = User::factory()->create();
+        $chosen = Classroom::factory()->create();
+        $other = Classroom::factory()->create();
+
+        Livewire::actingAs($student)->test(Browse::class)
+            ->call('chooseClassroom', $chosen->id)
+            ->set('code', $other->enrollment_code)->call('join')
+            ->assertHasErrors(['code'])->assertSee('Código inválido. Confira com o professor.');
+
+        $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_student_cannot_join_without_choosing_a_classroom_or_with_an_unknown_one(): void
+    {
+        $student = User::factory()->create();
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($student)->test(Browse::class)
+            ->set('code', $classroom->enrollment_code)->call('join')->assertNotFound();
+
+        Livewire::actingAs($student)->test(Browse::class)
+            ->call('chooseClassroom', 999999)
+            ->set('code', $classroom->enrollment_code)->call('join')->assertNotFound();
+
+        $this->assertDatabaseCount('enrollments', 0);
     }
 
     public function test_catalog_lists_open_classrooms_without_student_data(): void
@@ -100,22 +113,23 @@ class BrowseClassroomsTest extends TestCase
             ->assertSee('Nada encontrado');
     }
 
-    public function test_enrolled_student_sees_a_link_instead_of_the_enroll_button(): void
+    public function test_enrolled_student_sees_a_link_instead_of_the_code_button(): void
     {
         $enrollment = Enrollment::factory()->create();
 
         $this->actingAs($enrollment->user)
             ->get(route('classrooms.browse'))
             ->assertSee('Abrir turma')
-            ->assertDontSeeHtml('wire:click="enroll('.$enrollment->classroom_id.')"');
+            ->assertDontSeeHtml('wire:click="chooseClassroom('.$enrollment->classroom_id.')"');
     }
 
-    public function test_enrolling_twice_keeps_one_enrollment(): void
+    public function test_joining_twice_keeps_one_enrollment(): void
     {
         $enrollment = Enrollment::factory()->create();
 
         Livewire::actingAs($enrollment->user)->test(Browse::class)
-            ->call('enroll', $enrollment->classroom_id)
+            ->call('chooseClassroom', $enrollment->classroom_id)
+            ->set('code', $enrollment->classroom->enrollment_code)->call('join')
             ->assertHasNoErrors();
 
         $this->assertDatabaseCount('enrollments', 1);
@@ -127,23 +141,24 @@ class BrowseClassroomsTest extends TestCase
 
         Livewire::actingAs($enrollment->user)->test(Browse::class)
             ->assertDontSee($enrollment->classroom->name)
-            ->call('enroll', $enrollment->classroom_id)
+            ->call('chooseClassroom', $enrollment->classroom_id)
+            ->set('code', $enrollment->classroom->enrollment_code)->call('join')
             ->assertHasErrors(['code'])
             ->assertSee('Sua matrícula nesta turma foi encerrada. Fale com o professor.');
     }
 
-    public function test_classroom_archived_after_the_page_loaded_refuses_enrollment(): void
+    public function test_classroom_archived_after_the_page_loaded_refuses_the_code(): void
     {
         $student = User::factory()->create();
         $classroom = Classroom::factory()->create();
 
-        $page = Livewire::actingAs($student)->test(Browse::class);
+        $page = Livewire::actingAs($student)->test(Browse::class)->call('chooseClassroom', $classroom->id);
 
         $classroom->status = ClassroomStatus::Archived;
         $classroom->save();
 
-        $page->call('enroll', $classroom->id)
-            ->assertSee('Esta turma não está aceitando inscrições.');
+        $page->set('code', $classroom->enrollment_code)->call('join')
+            ->assertHasErrors(['code'])->assertSee('Código inválido. Confira com o professor.');
 
         $this->assertDatabaseCount('enrollments', 0);
     }

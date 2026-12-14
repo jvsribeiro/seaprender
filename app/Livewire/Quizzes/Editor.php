@@ -4,7 +4,7 @@ namespace App\Livewire\Quizzes;
 
 use App\Actions\Quizzes\PublishQuiz;
 use App\Actions\Quizzes\SaveQuiz;
-use App\Contracts\QuizQuestionGenerator;
+use App\Contracts\LessonAssistant;
 use App\Models\Classroom;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
@@ -16,11 +16,12 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 #[Title('Quiz')]
 class Editor extends Component
 {
-    use EditsQuestions;
+    use DraftsQuestionsWithAi, EditsQuestions, WithFileUploads;
 
     #[Locked]
     public int $classroomId;
@@ -33,8 +34,6 @@ class Editor extends Component
     public string $description = '';
 
     public string $subjectId = '';
-
-    public string $aiTopic = '';
 
     public function mount(?Classroom $classroom = null, ?Quiz $quiz = null): void
     {
@@ -62,24 +61,6 @@ class Editor extends Component
         ])->all();
     }
 
-    public function generateWithAi(QuizQuestionGenerator $generator): void
-    {
-        Gate::authorize('manage', $this->classroom());
-
-        abort_unless($generator->isAvailable(), 404);
-
-        $this->validate(['aiTopic' => ['required', 'string', 'max:200']], [], ['aiTopic' => 'assunto']);
-
-        $generated = $generator->generate($this->aiTopic, 5);
-
-        $this->questions = array_slice([
-            ...array_filter($this->questions, fn (array $question) => $question['prompt'] !== ''),
-            ...$generated,
-        ], 0, self::MAX_QUESTIONS);
-
-        $this->reset('aiTopic');
-    }
-
     public function saveDraft(SaveQuiz $saveQuiz): void
     {
         $this->persist($saveQuiz);
@@ -98,12 +79,12 @@ class Editor extends Component
         $this->returnToClassroom();
     }
 
-    public function render(QuizQuestionGenerator $generator): View
+    public function render(LessonAssistant $assistant): View
     {
         return view('livewire.quizzes.editor', [
             'classroom' => $this->classroom(),
             'subjects' => $this->classroom()->subjects()->orderBy('name')->get(),
-            'aiAvailable' => $generator->isAvailable(),
+            'aiAvailable' => $assistant->isAvailable(),
             'maxOptions' => self::MAX_OPTIONS,
         ]);
     }
@@ -146,6 +127,11 @@ class Editor extends Component
     private function returnToClassroom(): void
     {
         $this->redirect(route('classrooms.show', [$this->classroomId, 'aba' => 'quizzes']), navigate: true);
+    }
+
+    protected function assistantClassroom(): Classroom
+    {
+        return $this->classroom();
     }
 
     private function classroom(): Classroom

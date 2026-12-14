@@ -140,27 +140,17 @@ class FeedTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_like_toggles_once_per_student(): void
-    {
-        $post = Post::factory()->create();
-        $student = Enrollment::factory()->for($post->classroom)->create()->user;
-
-        $feed = Livewire::actingAs($student)->test(Feed::class, ['classroom' => $post->classroom]);
-
-        $feed->call('toggleLike', $post->id);
-        $this->assertSame(1, $post->likers()->count());
-
-        $feed->call('toggleLike', $post->id);
-        $this->assertSame(0, $post->likers()->count());
-    }
-
-    public function test_post_from_another_classroom_cannot_be_liked_or_removed(): void
+    public function test_post_from_another_classroom_cannot_be_touched(): void
     {
         $classroom = Classroom::factory()->create();
         $otherPost = Post::factory()->create();
 
         Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
-            ->call('toggleLike', $otherPost->id)
+            ->call('react', $otherPost->id, 'star')
+            ->assertNotFound();
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('togglePin', $otherPost->id)
             ->assertNotFound();
 
         Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
@@ -169,6 +159,7 @@ class FeedTest extends TestCase
 
         $this->assertModelExists($otherPost);
         $this->assertSame(0, $otherPost->likers()->count());
+        $this->assertNull($otherPost->refresh()->pinned_at);
     }
 
     public function test_teacher_sees_who_saw_and_who_did_not(): void

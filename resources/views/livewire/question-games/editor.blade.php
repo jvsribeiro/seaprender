@@ -66,6 +66,8 @@
             </x-classroom-theme>
         </x-ui.card>
 
+        @include('livewire.quizzes.ai-panel')
+
         @error('questions') <p class="alert" role="alert">{{ $message }}</p> @enderror
         @include('livewire.quizzes.question-fields')
 

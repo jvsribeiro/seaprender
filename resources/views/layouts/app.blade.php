@@ -9,6 +9,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="app-bg font-sans text-noite antialiased">
+    @php($pageTour = \App\Support\GuidedTours::forRoute(auth()->user(), request()->route()?->getName()))
     <a href="#conteudo" class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3 focus:font-semibold">Pular para o conteúdo</a>
 
     <div class="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]" x-data="{ menu: false }">
@@ -21,10 +22,10 @@
             <a href="{{ route('dashboard') }}" wire:navigate class="hidden border-b-4 border-noite bg-white px-5 py-4 lg:block" aria-label="Se Aprender, painel"><x-logo class="h-auto w-full" /></a>
 
             <nav class="grid gap-1 p-3" aria-label="Principal">
-                <x-ui.nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" sprite="home">Painel</x-ui.nav-link>
-                <x-ui.nav-link :href="route('classrooms.index')" :active="request()->routeIs('classrooms.*', 'quizzes.*', 'question-games.*') && ! request()->routeIs('classrooms.browse')" sprite="book">Turmas</x-ui.nav-link>
+                <x-ui.nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" sprite="home" data-tour="nav-dashboard">Painel</x-ui.nav-link>
+                <x-ui.nav-link :href="route('classrooms.index')" :active="request()->routeIs('classrooms.*', 'quizzes.*', 'question-games.*') && ! request()->routeIs('classrooms.browse')" sprite="book" data-tour="nav-classrooms">Turmas</x-ui.nav-link>
                 @if (auth()->user()->isStudent())
-                    <x-ui.nav-link :href="route('classrooms.browse')" :active="request()->routeIs('classrooms.browse')" sprite="lens">Procurar turmas</x-ui.nav-link>
+                    <x-ui.nav-link :href="route('classrooms.browse')" :active="request()->routeIs('classrooms.browse')" sprite="lens" data-tour="nav-browse">Procurar turmas</x-ui.nav-link>
                 @endif
                 @can('administer')
                     <p class="mt-4 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-pessego">Administração</p>
@@ -44,10 +45,13 @@
                                 <span>Progresso geral</span>
                                 <span>{{ $studentProgress['completed'] }} de {{ $studentProgress['total'] }}</span>
                             </p>
-                            <progress class="block h-2 w-full accent-pessego" value="{{ $studentProgress['completed'] }}" max="{{ max(1, $studentProgress['total']) }}" aria-label="Progresso geral de quizzes e reflexões" aria-valuetext="{{ $studentProgress['completed'] }} de {{ $studentProgress['total'] }} participações concluídas"></progress>
+                            <progress class="block h-2 w-full accent-pessego" value="{{ $studentProgress['completed'] }}" max="{{ max(1, $studentProgress['total']) }}" aria-label="Progresso geral nas atividades" aria-valuetext="{{ $studentProgress['completed'] }} de {{ $studentProgress['total'] }} atividades concluídas"></progress>
                         </div>
                     @endisset
-                    <div class="mt-1 flex items-center gap-3">
+                    <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        @if ($pageTour)
+                            <button type="button" class="btn-quiet text-sm" data-tour="tour-replay" x-on:click="menu = false; $dispatch('tour-start')">Ver o tour</button>
+                        @endif
                         <a class="btn-quiet text-sm" href="{{ route('password.change') }}" wire:navigate>Trocar senha</a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
@@ -64,5 +68,6 @@
     </div>
 
     <x-ui.toasts />
+    <livewire:tour :name="$pageTour" />
 </body>
 </html>

@@ -92,6 +92,13 @@
                     @endforeach
                 </ol>
 
+                @if ($roundResult)
+                    <p class="mt-4 border-2 border-azul bg-creme p-3 font-semibold" role="status">
+                        {{ ['correct' => 'Acertou!', 'wrong' => 'Não foi dessa vez.', 'timeout' => 'Tempo esgotado.'][$roundResult['outcome']] }}
+                        +{{ $roundResult['points'] }} pontos nesta pergunta · Total: {{ $standing['points'] }} pontos · Você está em {{ $standing['position'] }}º de {{ $standing['players'] }}
+                    </p>
+                @endif
+
                 @if ($phase === \App\Models\LiveQuiz::REVEAL && $question['explanation'])
                     <p class="mt-4 whitespace-pre-wrap wrap-anywhere border-l-4 border-azul bg-creme/70 p-3">{{ $question['explanation'] }}</p>
                 @endif
@@ -126,7 +133,11 @@
                     </ol>
                 @elseif ($isPlayer)
                     <p class="mt-3 font-marca text-3xl font-bold text-azul">{{ $ownScore }} pontos</p>
+                    <p class="mt-1 font-semibold">Você ficou em {{ $standing['position'] }}º de {{ $standing['players'] }}.</p>
                     <p class="mt-1 text-sm">Sua pontuação nesta partida. Cada acerto vale 100 pontos.</p>
+                    @if ($shopReward > 0)
+                        <p class="mt-1 text-sm font-semibold text-azul">+{{ $shopReward }} {{ $shopReward === 1 ? 'ponto' : 'pontos' }} na loja da turma.</p>
+                    @endif
                 @else
                     <p class="mt-2">Esta partida já terminou.</p>
                 @endif

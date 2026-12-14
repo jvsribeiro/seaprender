@@ -19,6 +19,7 @@ class Audit extends Component
         'enrollment' => ['Matrículas', 'users'],
         'post' => ['Mural', 'scroll'],
         'quiz' => ['Quizzes', 'star'],
+        'form' => ['Formulários', 'clipboard'],
         'live_quiz' => ['Ao vivo', 'trophy'],
         'lesson' => ['Ferramentas', 'lens'],
         'reward' => ['Lojinha', 'coin'],

@@ -1,0 +1,290 @@
+/* Lesson tools: wheel, timer, dice and scoreboard. */
+@layer components {
+    .lesson-tools [x-cloak] {
+        display: none !important;
+    }
+
+    /* Narrow screens stack the icon over the name, so two tiles fit side by side from 320px. */
+    .tool-tile {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        align-items: center;
+        width: 100%;
+        min-width: 0;
+        padding: 0.55rem 0.5rem;
+        color: var(--color-noite);
+        text-align: center;
+        cursor: pointer;
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 4px 4px 0 0 rgb(7 26 51 / 0.14);
+    }
+
+    .tool-tile:hover {
+        background: #fffaf3;
+        box-shadow: 4px 4px 0 0 var(--color-laranja);
+    }
+
+    .tool-tile[aria-pressed='true'] {
+        color: #fff;
+        background: var(--color-azul);
+        box-shadow: 4px 4px 0 0 var(--color-laranja);
+    }
+
+    .tool-tile-icon {
+        display: grid;
+        flex-shrink: 0;
+        width: 2.5rem;
+        height: 2.5rem;
+        place-items: center;
+        color: var(--color-azul);
+        background: #fff;
+        border: 2px solid var(--color-noite);
+    }
+
+    .tool-tile-name {
+        display: block;
+        font-family: var(--font-marca);
+        font-weight: 600;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+    }
+
+    .tool-tile-hint {
+        display: none;
+        margin-top: 0.1rem;
+        font-size: 0.8rem;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    @media (min-width: 40rem) {
+        .tool-tile {
+            flex-direction: row;
+            gap: 0.6rem;
+            padding: 0.55rem 0.65rem;
+            text-align: left;
+        }
+
+        .tool-tile-hint {
+            display: block;
+        }
+    }
+
+    /* A stage is what goes to the projector: on full screen it gets its own background and room to grow. */
+    .tool-stage:fullscreen {
+        display: grid;
+        align-content: center;
+        overflow: auto;
+        padding: clamp(1rem, 4vw, 3rem);
+        background-color: var(--color-creme);
+        border: 0;
+        box-shadow: none;
+    }
+
+    .tool-stage:fullscreen > * {
+        width: 100%;
+        max-width: 72rem;
+        margin-inline: auto;
+    }
+
+    .tool-stage:fullscreen .tool-wheel {
+        width: min(100%, 78vh);
+    }
+
+    .tool-stage:fullscreen .tool-digits {
+        font-size: clamp(5rem, 28vw, 18rem);
+    }
+
+    .tool-stage:fullscreen .tool-die {
+        width: min(60vw, 50vh);
+        font-size: clamp(5rem, 22vh, 14rem);
+    }
+
+    .tool-stage:fullscreen .tool-team-score {
+        font-size: clamp(3rem, 9vw, 7rem);
+    }
+
+    .tool-wheel {
+        position: relative;
+        width: min(100%, 24rem);
+        margin-inline: auto;
+        padding-top: 1rem;
+    }
+
+    .tool-wheel-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+    }
+
+    /* The pointer the wheel stops under. */
+    .tool-wheel-pointer {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        z-index: 1;
+        width: 0;
+        height: 0;
+        border-top: 1.6rem solid var(--color-noite);
+        border-right: 0.8rem solid transparent;
+        border-left: 0.8rem solid transparent;
+        transform: translateX(-50%);
+    }
+
+    .tool-wheel-pointer::after {
+        position: absolute;
+        top: -1.5rem;
+        left: -0.45rem;
+        content: '';
+        border-top: 0.95rem solid var(--color-laranja);
+        border-right: 0.45rem solid transparent;
+        border-left: 0.45rem solid transparent;
+    }
+
+    .tool-result {
+        animation: tool-pop 350ms ease-out both;
+    }
+
+    .tool-digits {
+        font-family: var(--font-pixel);
+        font-size: clamp(3.5rem, 19vw, 9rem);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--color-azul);
+        text-align: center;
+    }
+
+    .tool-digits-alert {
+        color: var(--color-erro);
+    }
+
+    .tool-digits-pulse {
+        animation: tool-pulse 1s ease-in-out infinite;
+    }
+
+    .tool-die {
+        display: grid;
+        width: min(100%, 11rem);
+        margin-inline: auto;
+        aspect-ratio: 1 / 1;
+        place-items: center;
+        font-family: var(--font-pixel);
+        font-size: 4.5rem;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--color-azul);
+        background: #fff;
+        box-shadow:
+            0 -4px 0 0 var(--color-noite),
+            0 4px 0 0 var(--color-noite),
+            -4px 0 0 0 var(--color-noite),
+            4px 0 0 0 var(--color-noite),
+            10px 10px 0 0 rgb(7 26 51 / 0.2);
+    }
+
+    .tool-die-rolling {
+        animation: tool-shake 160ms linear infinite;
+    }
+
+    .tool-pips {
+        display: grid;
+        grid-template-rows: repeat(3, 1fr);
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12%;
+        width: 70%;
+        aspect-ratio: 1 / 1;
+    }
+
+    .tool-pip-on {
+        background: var(--color-azul);
+    }
+
+    .tool-team {
+        display: grid;
+        gap: 0.5rem;
+        min-width: 0;
+        padding: 0.75rem;
+        text-align: center;
+        background: color-mix(in srgb, var(--color-creme) 50%, #fff);
+        border: 3px solid rgb(7 26 51 / 0.15);
+    }
+
+    .tool-team-leading {
+        background: #fff;
+        border-color: var(--color-laranja);
+        box-shadow: 4px 4px 0 0 var(--color-laranja);
+    }
+
+    .tool-team-score {
+        font-family: var(--font-pixel);
+        font-size: clamp(2.5rem, 12vw, 4rem);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--color-azul);
+    }
+
+    .tool-step {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        padding: 0 0.5rem;
+        font-family: var(--font-marca);
+        font-size: 1.05rem;
+        font-weight: 600;
+        color: var(--color-azul);
+        cursor: pointer;
+        background: #fff;
+        border: 2px solid var(--color-azul);
+    }
+
+    .tool-step:hover {
+        background: var(--color-creme);
+    }
+
+    .tool-step-up {
+        color: var(--color-noite);
+        background: var(--color-laranja);
+        border-color: var(--color-noite);
+    }
+
+    .tool-step-up:hover {
+        background: #ffa93f;
+    }
+
+    .lesson-tools .chip[disabled],
+    .lesson-tools .chip[aria-disabled='true'] {
+        color: var(--color-noite);
+        cursor: default;
+        background: #e3e7ee;
+        border-color: rgb(7 26 51 / 0.35);
+    }
+}
+
+@keyframes tool-pop {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes tool-pulse {
+    50% { transform: scale(1.06); }
+}
+
+@keyframes tool-shake {
+    0%, 100% { transform: rotate(-7deg); }
+    50% { transform: rotate(7deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tool-result,
+    .tool-digits-pulse,
+    .tool-die-rolling {
+        animation: none;
+    }
+}

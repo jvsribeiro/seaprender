@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\ClassroomStatus;
 use App\Enums\EnrollmentStatus;
+use App\Enums\PointRule;
 use App\Support\ClassroomTheme;
 use Database\Factories\ClassroomFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -30,6 +31,20 @@ class Classroom extends Model
     ];
 
     /**
+     * Reasons the teacher grants with one click in the shop, until the classroom saves its own list.
+     *
+     * @var list<array{label: string, points: int}>
+     */
+    public const DEFAULT_POINT_PRESETS = [
+        ['label' => 'Participou da aula', 'points' => 5],
+        ['label' => 'Ajudou um colega', 'points' => 5],
+        ['label' => 'Entregou a atividade', 'points' => 10],
+        ['label' => 'Fez a tarefa de casa', 'points' => 10],
+        ['label' => 'Apresentou para a turma', 'points' => 10],
+        ['label' => 'Destaque da aula', 'points' => 15],
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -40,6 +55,9 @@ class Classroom extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
             'status' => ClassroomStatus::class,
+            'point_rules' => 'array',
+            'point_presets' => 'array',
+            'shop_open' => 'boolean',
         ];
     }
 
@@ -100,6 +118,43 @@ class Classroom extends Model
     public function isActive(): bool
     {
         return $this->status === ClassroomStatus::Active;
+    }
+
+    /**
+     * @return HasMany<Form, $this>
+     */
+    public function forms(): HasMany
+    {
+        return $this->hasMany(Form::class);
+    }
+
+    /**
+     * Points of every automatic rule. A rule the teacher never changed keeps its default.
+     *
+     * @return array<string, int>
+     */
+    public function pointRules(): array
+    {
+        $rules = [];
+
+        foreach (PointRule::cases() as $rule) {
+            $rules[$rule->value] = (int) ($this->point_rules[$rule->value] ?? $rule->defaultPoints());
+        }
+
+        return $rules;
+    }
+
+    public function pointsFor(PointRule $rule): int
+    {
+        return $this->pointRules()[$rule->value];
+    }
+
+    /**
+     * @return list<array{label: string, points: int}>
+     */
+    public function pointPresets(): array
+    {
+        return $this->point_presets ?? self::DEFAULT_POINT_PRESETS;
     }
 
     /** @return array{palette: string, label: string, base: string, accent: string, pattern: string, sprite: string} */

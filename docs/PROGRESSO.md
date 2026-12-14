@@ -1,6 +1,6 @@
 # Progresso
 
-Atualizado em 10/11/2026. Ao retomar, continuar pelo primeiro item aberto.
+Atualizado em 13/12/2026. Ao retomar, continuar pelo primeiro item aberto.
 
 ## Fase 0 — Base
 
@@ -60,7 +60,7 @@ Adiantado das fases 2, 3 e 9 a pedido do professor.
 - [x] Arquivos privados da turma, com download autorizado
 - [x] Matérias da turma, com filtro no mural
 - [x] Quiz: rascunho, publicação, resposta única, correção e resultados
-- [x] Espaço para IA no editor de quiz, ainda sem provedor conectado
+- [x] IA da OpenAI (`gpt-6-luna`) para gerar perguntas de quiz e Se Pergunta e melhorar textos do mural
 - [x] Relatório de acessos da turma
 - [x] Auditoria com login, tentativa errada, turma aberta, download e filtros
 - [x] Ficha do usuário, senha temporária com troca obrigatória e exclusão
@@ -77,9 +77,8 @@ Adiantado das fases 2, 3 e 9 a pedido do professor.
 ### Pendências
 
 - [ ] Entrega de atividade pelo aluno
-- [ ] Comentários no mural
+- [x] Comentários, reações e publicações fixadas no mural
 - [ ] Atualização ao vivo do mural com Reverb
-- [ ] Provedor real de IA
 - [ ] Verificação de vírus nos arquivos enviados
 - [ ] Limite por IP em "Esqueci a senha"
 - [ ] Content-Security-Policy
@@ -121,3 +120,34 @@ Feita em 10/11/2026, antes da produção.
 | `php artisan test` em MySQL 8.4 e PostgreSQL 17 | 156 testes, todos passando |
 | `docker compose up -d mysql`, migrations e seed | Bancos criados e seed sem duplicar |
 | Navegador, 320 a 1920px | Professor, aluna, administração, telas ao vivo e páginas públicas sem estouro horizontal |
+
+## Aula interativa e IA
+
+Feita em 13/12/2026, no branch `feat/aula-interativa-ia`.
+
+- [x] Tour guiado na primeira visita de cada tela, para professor e aluno
+- [x] Entrada na turma só com o código do professor, também pelo link de convite, com limite de tentativas
+- [x] Mural com comentários, reações e publicação fixada, com limite de comentários por aluno
+- [x] Formulários com escolha única, várias escolhas, resposta curta e dissertativa, só digitados, sem colar
+- [x] Se Pergunta no estilo Kahoot: contagem, música e efeitos, cenas animadas, placar, pódio e pontos na lojinha
+- [x] Lojinha com regras de pontos prontas, pontos rápidos, brindes e resgate só com a loja aberta pelo professor
+- [x] Ferramentas: roleta de alunos, roleta livre, cronômetro, dado, placar de equipes, grupos, votação, reflexão e quiz ao vivo
+- [x] Acompanhamento por aluno: atividades feitas ou não, acessos e o que fez na turma
+- [x] IA (`gpt-6-luna`) para gerar perguntas de quiz e Se Pergunta a partir de um tema ou do arquivo da aula
+- [x] Números e títulos dos jogos na fonte arredondada, para não confundir 5 com S nem 2 com 8
+
+### Evidências
+
+| Verificação | Resultado |
+| --- | --- |
+| `php artisan test` em SQLite | 269 testes, todos passando |
+| `php artisan test` em MySQL 8.4 | 269 testes, todos passando |
+| `npm run build` e `pint` | Concluídos |
+| Navegador, 1280×800 | Professor: tour, IA no mural, formulário, lojinha, roleta e Se Pergunta até o pódio |
+| Navegador, 375px | Aluna: tour, código errado e certo, formulário sem colar e Se Pergunta com som |
+| Revisão de segurança | Sem falhas altas ou médias. Corrigidos: código adivinhado pelo convite, excesso de comentários e arquivo compactado grande |
+
+### Pendências
+
+- [ ] `php artisan test` em PostgreSQL 17 com as tabelas desta fase
+- [ ] IA no editor de formulários

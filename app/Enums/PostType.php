@@ -15,6 +15,7 @@ enum PostType: string
     case Draw = 'draw';
     case Groups = 'groups';
     case LiveInvitation = 'live_invitation';
+    case Form = 'form';
 
     public function label(): string
     {
@@ -30,6 +31,7 @@ enum PostType: string
             self::Draw => 'Sorteio',
             self::Groups => 'Grupos',
             self::LiveInvitation => 'Partida ao vivo',
+            self::Form => 'Formulário',
         };
     }
 
@@ -41,6 +43,22 @@ enum PostType: string
             self::Groups => 'users',
             self::Exercise, self::Link, self::Poll => 'coin',
             self::Slide, self::Reflection => 'chest',
+            self::Form => 'clipboard',
+        };
+    }
+
+    /**
+     * One-line explanation shown to the teacher in the mural composer.
+     */
+    public function hint(): string
+    {
+        return match ($this) {
+            self::Announcement => 'Um recado rápido para a turma.',
+            self::Activity => 'Uma tarefa com data de entrega.',
+            self::Exercise => 'Prática para fixar o conteúdo.',
+            self::Slide => 'O arquivo ou o link da apresentação da aula.',
+            self::Link => 'Um site, vídeo ou material externo.',
+            default => '',
         };
     }
 

@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
-use App\Contracts\QuizQuestionGenerator;
+use App\Contracts\LessonAssistant;
 use App\Models\User;
+use App\Support\Ai\OpenAiLessonAssistant;
 use App\Support\ClassroomProgress;
-use App\Support\DisabledQuizQuestionGenerator;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -18,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(QuizQuestionGenerator::class, DisabledQuizQuestionGenerator::class);
+        $this->app->bind(LessonAssistant::class, OpenAiLessonAssistant::class);
 
         ServeCommand::$passthroughVariables = [...ServeCommand::$passthroughVariables, 'TEMP', 'TMP'];
     }

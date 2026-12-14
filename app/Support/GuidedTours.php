@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\User;
+
+/**
+ * First-visit walkthroughs. Each tour belongs to one page and one audience, and is shown once per user.
+ */
+final class GuidedTours
+{
+    /**
+     * @var array<string, array{route: string, student: bool, steps: list<array{target: string|null, title: string, text: string}>}>
+     */
+    private const TOURS = [
+        'student-welcome' => [
+            'route' => 'dashboard',
+            'student' => true,
+            'steps' => [
+                ['target' => null, 'title' => 'Boas-vindas ao Se Aprender!', 'text' => 'Aqui você acompanha suas turmas, responde atividades, joga o Se Pergunta e junta pontos. Em menos de um minuto eu mostro o caminho.'],
+                ['target' => '[data-tour="nav-browse"]', 'title' => 'Entre na sua turma', 'text' => 'Abra "Procurar turmas", encontre a turma pelo nome ou pelo professor e digite o código que o professor passou. Sem o código não dá para entrar.'],
+                ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Suas turmas', 'text' => 'Depois de entrar, a turma fica guardada aqui. É por este caminho que você volta ao mural, aos quizzes e à lojinha.'],
+                ['target' => '[data-tour="nav-dashboard"]', 'title' => 'Seu painel', 'text' => 'O painel mostra o seu progresso em cada turma e o que ainda está pendente.'],
+                ['target' => '[data-tour="tour-replay"]', 'title' => 'Tudo pronto!', 'text' => 'Quer rever este passeio? Use "Ver o tour" no menu sempre que precisar.'],
+            ],
+        ],
+        'student-browse' => [
+            'route' => 'classrooms.browse',
+            'student' => true,
+            'steps' => [
+                ['target' => '[data-tour="browse-search"]', 'title' => '1. Procure a turma', 'text' => 'Digite o nome da turma, do curso ou do professor.'],
+                ['target' => null, 'title' => '2. Entre com o código', 'text' => 'No cartão da turma, clique em "Entrar com código" e digite o código que o professor mostrou na aula. Você entra na hora.'],
+            ],
+        ],
+        'student-classroom' => [
+            'route' => 'classrooms.show',
+            'student' => true,
+            'steps' => [
+                ['target' => null, 'title' => 'Esta é a sua turma', 'text' => 'Cada aba guarda um tipo de atividade. Veja o que dá para fazer em cada uma.'],
+                ['target' => '[data-tour="tab-mural"]', 'title' => 'Mural', 'text' => 'Os avisos e as atividades do professor aparecem aqui. Você pode reagir, comentar e avisar quando tiver dúvida.'],
+                ['target' => '[data-tour="tab-quizzes"]', 'title' => 'Quizzes', 'text' => 'Perguntas de múltipla escolha. Você responde uma vez e já vê o resultado.'],
+                ['target' => '[data-tour="tab-formularios"]', 'title' => 'Formulários', 'text' => 'Atividades com perguntas para marcar e para escrever. O texto é digitado na hora: copiar e colar ficam desligados.'],
+                ['target' => '[data-tour="tab-se-pergunta"]', 'title' => 'Se Pergunta', 'text' => 'O jogo ao vivo da turma. Quanto mais rápido você acerta, mais pontos faz.'],
+                ['target' => '[data-tour="tab-loja"]', 'title' => 'Lojinha', 'text' => 'Participar rende pontos. Quando o professor liberar a lojinha, você troca os pontos por brindes.'],
+                ['target' => '[data-tour="tab-progresso"]', 'title' => 'Progresso', 'text' => 'Confira o que você já fez e o que ainda falta fazer.'],
+            ],
+        ],
+        'teacher-welcome' => [
+            'route' => 'dashboard',
+            'student' => false,
+            'steps' => [
+                ['target' => null, 'title' => 'Boas-vindas ao Se Aprender!', 'text' => 'Mural, quizzes, formulários, jogo ao vivo, ferramentas de aula e lojinha de pontos em um só lugar. Veja por onde começar.'],
+                ['target' => '[data-tour="nav-classrooms"]', 'title' => 'Crie a sua turma', 'text' => 'Em "Turmas" você cria a turma. Ela ganha um código, e é com ele que os alunos entram.'],
+                ['target' => '[data-tour="tour-replay"]', 'title' => 'Passeio em cada tela', 'text' => 'Ao abrir uma turma, outro passeio rápido apresenta cada ferramenta. Para rever, use "Ver o tour".'],
+            ],
+        ],
+        'teacher-classroom' => [
+            'route' => 'classrooms.show',
+            'student' => false,
+            'steps' => [
+                ['target' => '[data-tour="classroom-code"]', 'title' => 'Código da turma', 'text' => 'Mostre este código na aula. O aluno procura a turma e digita o código para entrar. Só entra quem tem o código.'],
+                ['target' => '[data-tour="tab-mural"]', 'title' => 'Mural', 'text' => 'Publique avisos, atividades, slides e links. A IA melhora o seu texto com um clique, e a turma reage e comenta.'],
+                ['target' => '[data-tour="tab-quizzes"]', 'title' => 'Quizzes', 'text' => 'Crie quizzes de múltipla escolha. A IA gera as perguntas a partir de um assunto ou do arquivo da sua aula.'],
+                ['target' => '[data-tour="tab-formularios"]', 'title' => 'Formulários', 'text' => 'Envie perguntas para marcar e para escrever. As respostas escritas são digitadas: copiar e colar ficam bloqueados.'],
+                ['target' => '[data-tour="tab-se-pergunta"]', 'title' => 'Se Pergunta', 'text' => 'O jogo ao vivo no estilo quiz de auditório, com música, ranking e pódio.'],
+                ['target' => '[data-tour="tab-loja"]', 'title' => 'Lojinha', 'text' => 'Os pontos entram sozinhos quando o aluno participa. Cadastre brindes e libere os resgates quando quiser.'],
+                ['target' => '[data-tour="tab-ferramentas"]', 'title' => 'Ferramentas da aula', 'text' => 'Roleta de alunos, sorteio de grupos, cronômetro, placar e mais, prontos para projetar.'],
+                ['target' => '[data-tour="tab-alunos"]', 'title' => 'Alunos e acessos', 'text' => 'Acompanhe quem entrou, quem fez as atividades e quem precisa de ajuda.'],
+            ],
+        ],
+    ];
+
+    /**
+     * Name of the tour of the page the user is on, when there is one for their role.
+     */
+    public static function forRoute(User $user, ?string $routeName): ?string
+    {
+        foreach (self::TOURS as $name => $tour) {
+            if ($tour['route'] === $routeName && $tour['student'] === $user->isStudent()) {
+                return $name;
+            }
+        }
+
+        return null;
+    }
+
+    public static function exists(string $tour): bool
+    {
+        return isset(self::TOURS[$tour]);
+    }
+
+    /**
+     * @return list<array{target: string|null, title: string, text: string}>
+     */
+    public static function steps(string $tour): array
+    {
+        return self::TOURS[$tour]['steps'] ?? [];
+    }
+}

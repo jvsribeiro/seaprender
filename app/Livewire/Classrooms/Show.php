@@ -162,6 +162,7 @@ class Show extends Component
             'mural' => 'Mural',
             'progresso' => 'Progresso',
             'quizzes' => 'Quizzes',
+            'formularios' => 'Formulários',
             'se-pergunta' => 'Se Pergunta',
             'loja' => 'Lojinha',
             ...($canManage ? ['ferramentas' => 'Ferramentas', 'alunos' => 'Alunos', 'acessos' => 'Acessos', 'auditoria' => 'Auditoria'] : []),

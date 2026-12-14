@@ -29,12 +29,12 @@
     <livewire:classrooms.live-notice :classroom="$classroom" :key="'live-notice-'.$classroom->id" />
 
     @php
-        $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'quizzes' => 'check', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'clipboard'];
+        $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'quizzes' => 'check', 'formularios' => 'clipboard', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'scroll'];
         $showSidebar = in_array($activeTab, ['mural', 'quizzes', 'alunos'], true);
     @endphp
     <nav class="tabs mt-6 lg:flex-wrap" aria-label="Seções da turma" x-data x-init="let tab = $el.querySelector('[aria-current]'); if (tab) $el.scrollLeft += tab.getBoundingClientRect().left - $el.getBoundingClientRect().left - 16">
         @foreach ($tabs as $key => $label)
-            <button type="button" class="tab inline-flex items-center gap-2 px-3" wire:click="$set('tab', '{{ $key }}')" wire:key="tab-{{ $key }}" @if ($activeTab === $key) aria-current="page" @endif>
+            <button type="button" class="tab inline-flex items-center gap-2 px-3" wire:click="$set('tab', '{{ $key }}')" wire:key="tab-{{ $key }}" data-tour="tab-{{ $key }}" @if ($activeTab === $key) aria-current="page" @endif>
                 <x-pixel :name="$tabIcons[$key]" :palette="['w' => 'currentColor']" class="size-5 shrink-0" />
                 {{ $label }}
                 @if ($key === 'alunos' && $pendingCount > 0)
@@ -62,6 +62,8 @@
                 <livewire:classrooms.feed :classroom="$classroom" :key="'feed-'.$classroom->id" />
             @elseif ($activeTab === 'quizzes')
                 <livewire:quizzes.index :classroom="$classroom" :key="'quizzes-'.$classroom->id" />
+            @elseif ($activeTab === 'formularios')
+                <livewire:forms.index :classroom="$classroom" :key="'forms-'.$classroom->id" />
             @elseif ($activeTab === 'se-pergunta')
                 <livewire:question-games.library :classroom="$classroom" :key="'question-games-'.$classroom->id" />
             @elseif ($activeTab === 'progresso')
@@ -77,7 +79,7 @@
             @else
                 @if ($requests->isNotEmpty())
                     <x-ui.card title="Solicitações de inscrição">
-                        <p class="mt-1 text-sm">O aluno recebe acesso ao mural e às atividades depois da aprovação.</p>
+                        <p class="mt-1 text-sm">Pedidos feitos antes da entrada por código. Aprove para liberar o mural e as atividades, ou passe o código da turma ao aluno.</p>
                         @unless ($classroom->isActive())
                             <p class="mt-2 text-sm">Reative a turma para analisar os pedidos.</p>
                         @endunless
@@ -100,26 +102,32 @@
                         {{ $requests->links('components.ui.pagination') }}
                     </x-ui.card>
                 @endif
-                <x-ui.card title="Alunos">
+                <x-ui.card>
+                    <div class="flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 class="font-marca text-xl font-semibold text-azul">Alunos matriculados</h2>
+                        @if ($enrollments->total() > 0)
+                            <p class="font-semibold">{{ $enrollments->total() }} {{ $enrollments->total() === 1 ? 'aluno' : 'alunos' }}</p>
+                        @endif
+                    </div>
                     @if ($enrollments->isEmpty())
                         <x-ui.empty title="Ninguém matriculado ainda" sprite="coin">
-                            Compartilhe o código da turma ou adicione os alunos abaixo.
+                            Mostre o código da turma na aula ou adicione os alunos abaixo.
                         </x-ui.empty>
                     @else
-                        <ul class="mt-3 divide-y-2 divide-noite/10">
+                        <p class="mt-1 text-sm">A barra mostra quantas atividades cada aluno já concluiu. Para ver o detalhe de cada um, abra a aba Progresso.</p>
+                        <ul class="roster mt-3">
                             @foreach ($enrollments as $enrollment)
-                                <li class="flex flex-wrap items-center justify-between gap-3 py-2.5" wire:key="enrollment-{{ $enrollment->id }}">
-                                    <div class="flex min-w-0 flex-1 basis-48 items-center gap-3">
-                                        <x-ui.avatar :name="$enrollment->user->name" />
-                                        <div class="min-w-0 flex-1">
-                                            <p class="truncate font-semibold">{{ $enrollment->user->name }}</p>
-                                            <x-classroom-progress-meter :student="$enrollment->user" :totals="$progressTotals" />
-                                            <p class="truncate text-sm text-noite/75">{{ $enrollment->user->email }}</p>
-                                        </div>
+                                <li class="roster-row" wire:key="enrollment-{{ $enrollment->id }}">
+                                    <x-ui.avatar :name="$enrollment->user->name" />
+                                    <div class="min-w-0">
+                                        <p class="roster-name">{{ $enrollment->user->name }}</p>
+                                        <p class="roster-email">{{ $enrollment->user->email }}</p>
                                     </div>
-                                    <div class="flex shrink-0 items-center gap-4">
+                                    <x-classroom-progress-meter class="roster-meter" :student="$enrollment->user" :totals="$progressTotals" />
+                                    <div class="roster-actions">
+                                        <a class="btn-quiet text-sm font-semibold" href="{{ route('classrooms.show', [$classroom, 'aba' => 'progresso', 'aluno' => $enrollment->user->id]) }}" wire:navigate>Ver atividades<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
                                         @if ($enrollment->user->studies_with_other_teachers && ! auth()->user()->isAdmin())
-                                            <span class="text-sm text-noite/70">Senha pela administração<span class="sr-only">: {{ $enrollment->user->name }} também estuda com outros professores</span></span>
+                                            <span class="text-sm text-noite/75">Senha pela administração<span class="sr-only">: {{ $enrollment->user->name }} também estuda com outros professores</span></span>
                                         @else
                                             <x-ui.confirm title="Gerar senha temporária?" label="Gerar senha" action="resetStudentPassword({{ $enrollment->id }})">
                                                 <x-slot:trigger>
@@ -132,7 +140,7 @@
                                             <x-slot:trigger>
                                                 <button type="button" class="btn-quiet text-sm text-erro">Remover<span class="sr-only"> {{ $enrollment->user->name }}</span></button>
                                             </x-slot:trigger>
-                                            {{ $enrollment->user->name }} perde o acesso a esta turma.
+                                            {{ $enrollment->user->name }} perde o acesso a esta turma e não consegue voltar com o código.
                                         </x-ui.confirm>
                                     </div>
                                 </li>
@@ -144,6 +152,7 @@
 
                 @if ($classroom->isActive())
                     <x-ui.card title="Adicionar aluno">
+                        <p class="mt-1 text-sm">Matricule direto pelo e-mail, sem precisar do código. Quem ainda não tem conta define a senha em "Esqueci a senha".</p>
                         <form wire:submit="addStudent" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
                             <x-ui.input name="studentName" label="Nome" autocomplete="off" />
                             <x-ui.input name="studentEmail" label="E-mail" type="email" autocomplete="off" />
@@ -187,6 +196,7 @@
                 @if ($canManage && $classroom->isActive())
                     <x-ui.card
                         title="Código da turma"
+                        data-tour="classroom-code"
                         x-data="{
                             copied: false,
                             async copy() {
@@ -201,8 +211,18 @@
                             },
                         }"
                     >
+                        <p class="mt-1 text-sm">O aluno procura a turma em "Procurar turmas" e digita este código para entrar.</p>
                         <p class="ticket mt-3">{{ $classroom->enrollment_code }}</p>
-                        <label for="link-convite" class="mt-3 block text-sm font-semibold">Link de convite</label>
+                        <div class="mt-3" x-data>
+                            <x-ui.button variant="secondary" x-on:click="$refs.projetar.showModal()">Mostrar em tela grande</x-ui.button>
+                            <dialog x-ref="projetar" class="modal code-screen" aria-label="Código da turma em tela grande">
+                                <p class="font-marca text-xl font-semibold text-azul">{{ $classroom->name }}</p>
+                                <p class="mt-1">Em "Procurar turmas", clique em "Entrar com código" e digite:</p>
+                                <p class="code-screen-code">{{ $classroom->enrollment_code }}</p>
+                                <form method="dialog" class="mt-4"><button class="btn-px btn-sm btn-secondary">Fechar</button></form>
+                            </dialog>
+                        </div>
+                        <label for="link-convite" class="mt-4 block text-sm font-semibold">Link de convite (já leva o código)</label>
                         <input id="link-convite" x-ref="link" type="text" readonly class="field-input" value="{{ route('invite', $classroom->enrollment_code) }}">
                         <div class="mt-3 flex flex-wrap items-center gap-3">
                             <x-ui.button x-on:click="copy" x-text="copied ? 'Copiado!' : 'Copiar link'">Copiar link</x-ui.button>

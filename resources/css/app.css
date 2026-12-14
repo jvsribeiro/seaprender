@@ -2,6 +2,10 @@
 @import '@fontsource-variable/figtree';
 @import '@fontsource-variable/fredoka';
 @import '@fontsource/pixelify-sans/700.css';
+@import './classroom.css';
+@import './forms.css';
+@import './tools.css';
+@import './tour.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -632,13 +636,45 @@
         border: 2px solid #131729;
     }
 
+    /* Each place waits for its turn (--game-delay): third, second and only then the winner. */
     .game-podium {
+        display: grid;
+        align-content: center;
+        gap: 0.15rem;
         background: color-mix(in srgb, var(--classroom-accent) 26%, #fff);
-        animation: game-arrive 450ms ease-out both;
+        box-shadow: 4px 4px 0 rgb(7 26 51 / 0.2);
+        animation: game-podium-rise 700ms steps(7) var(--game-delay, 0ms) both;
     }
 
-    .game-podium:nth-child(2) { animation-delay: 100ms; }
-    .game-podium:nth-child(3) { animation-delay: 200ms; }
+    .game-podium[data-place='1'] {
+        background: color-mix(in srgb, var(--classroom-accent) 55%, #fff);
+    }
+
+    .game-podium-stage {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: 42rem;
+    }
+
+    @media (min-width: 40rem) {
+        .game-podium-stage {
+            flex-direction: row;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .game-podium {
+            flex: 1 1 0;
+            max-width: 14rem;
+            min-height: 7rem;
+        }
+
+        .game-podium[data-place='1'] { order: 2; min-height: 11.5rem; }
+        .game-podium[data-place='2'] { order: 1; min-height: 9rem; }
+        .game-podium[data-place='3'] { order: 3; }
+    }
 
     .game-enter {
         animation: game-arrive 300ms ease-out both;
@@ -727,6 +763,329 @@
         font-size: 1.05rem;
         text-align: center;
     }
+
+    .game-option-button:disabled {
+        cursor: default;
+    }
+
+    /* After the reveal the wrong alternatives lose colour, never contrast: the text stays white on a dark fill. */
+    .game-option-dim {
+        filter: saturate(0.3) brightness(0.8);
+    }
+
+    .game-option-own {
+        box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.9);
+    }
+
+    .game-bar {
+        height: 0.6rem;
+        border: 1px solid rgb(255 255 255 / 0.75);
+        background: rgb(7 16 43 / 0.55);
+    }
+
+    .game-bar-fill {
+        display: block;
+        width: var(--game-share, 0%);
+        height: 100%;
+        background: #fff;
+        transform-origin: left center;
+        animation: game-grow 700ms steps(10) both;
+    }
+
+    .game-kicker-dark {
+        color: var(--color-noite);
+    }
+
+    .game-card {
+        border: 2px solid #131729;
+        background: color-mix(in srgb, var(--classroom-accent) 14%, #fff);
+    }
+
+    .game-steps {
+        display: grid;
+        gap: 0.8rem;
+        font-size: clamp(1rem, 1.5vw, 1.3rem);
+        font-weight: 600;
+    }
+
+    .game-steps li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+
+    .game-step-number {
+        display: grid;
+        flex: 0 0 auto;
+        width: 2.25rem;
+        aspect-ratio: 1;
+        place-items: center;
+        color: #fff;
+        background: #131729;
+        box-shadow: 3px 3px 0 var(--classroom-accent);
+        font-family: var(--font-marca);
+        font-size: 1.3rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .game-players {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .game-chip {
+        max-width: 100%;
+        padding: 0.3rem 0.65rem;
+        border: 2px solid #131729;
+        background: #fff;
+        box-shadow: 2px 2px 0 var(--classroom-accent);
+        font-weight: 700;
+        animation: game-pop 420ms steps(6) both;
+    }
+
+    /*
+     * Looping pixel-art scenes, built from the SVG sprites of the platform instead of GIF files.
+     * steps() keeps the movement in frames, like a sprite sheet.
+     */
+    .game-scene {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: clamp(0.5rem, 3vw, 1.5rem);
+        overflow: hidden;
+        padding: 1rem 0 0.5rem;
+        background: repeating-linear-gradient(90deg, #131729 0 12px, var(--classroom-accent) 12px 24px) bottom / 100% 4px no-repeat;
+    }
+
+    .game-scene > *,
+    .game-feedback-art > * {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    @media (max-width: 29.99rem) {
+        .game-scene > :first-child,
+        .game-scene > :last-child {
+            display: none;
+        }
+    }
+
+    .game-sprite-hop,
+    .game-sprite-jump {
+        animation: game-hop 900ms steps(4) infinite;
+    }
+
+    .game-sprite-jump {
+        animation-duration: 700ms;
+    }
+
+    .game-sprite-spin {
+        animation: game-coin-spin 1s steps(4) infinite;
+    }
+
+    .game-sprite-twinkle {
+        animation: game-twinkle 1.2s steps(3) infinite;
+    }
+
+    .game-sprite-drift {
+        animation: game-drift 4s steps(8) infinite alternate;
+    }
+
+    .game-sprite:nth-child(even) { animation-delay: -350ms; }
+    .game-sprite:nth-child(3n) { animation-delay: -600ms; }
+
+    .game-wait {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 0.3rem;
+        height: 1.25rem;
+    }
+
+    .game-wait i {
+        width: 0.5rem;
+        height: 0.5rem;
+        background: currentColor;
+        animation: game-hop 800ms steps(4) infinite;
+    }
+
+    .game-wait i:nth-child(2) { animation-delay: 150ms; }
+    .game-wait i:nth-child(3) { animation-delay: 300ms; }
+
+    .game-countdown-ring {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: clamp(0.5rem, 4vw, 2rem);
+    }
+
+    .game-feedback {
+        color: #fff;
+        background: #2b3152;
+        border: 3px solid #131729;
+        box-shadow: 0 0 0 3px rgb(255 255 255 / 0.85);
+        animation: game-pop 420ms steps(6) both;
+    }
+
+    .game-feedback[data-outcome='correct'] { background: #0d6442; }
+
+    .game-feedback[data-outcome='wrong'] {
+        background: #9e1639;
+        animation: game-shake 480ms steps(6) both;
+    }
+
+    .game-feedback-art {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 0.6rem;
+        min-height: 3.75rem;
+        padding-top: 0.9rem;
+    }
+
+    .game-cloud {
+        position: relative;
+        display: inline-grid;
+        justify-items: center;
+        padding-bottom: 1.1rem;
+    }
+
+    .game-rain {
+        position: absolute;
+        inset: auto 0 0;
+        display: flex;
+        justify-content: space-around;
+        height: 1.1rem;
+        padding-inline: 0.7rem;
+    }
+
+    .game-rain i {
+        width: 0.25rem;
+        height: 0.5rem;
+        background: #a9d6ff;
+        animation: game-rain 600ms steps(3) infinite;
+    }
+
+    .game-rain i:nth-child(2) { animation-delay: 200ms; }
+    .game-rain i:nth-child(3) { animation-delay: 400ms; }
+
+    .game-zzz {
+        position: absolute;
+        right: -0.6rem;
+        bottom: 55%;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.1rem;
+        line-height: 1;
+    }
+
+    .game-zzz i {
+        opacity: 0;
+        font-style: normal;
+        font-weight: 700;
+        animation: game-zzz 1.8s steps(6) infinite;
+    }
+
+    .game-zzz i:nth-child(2) { font-size: 1.15rem; animation-delay: 300ms; }
+    .game-zzz i:nth-child(3) { font-size: 1.4rem; animation-delay: 600ms; }
+
+    .game-points {
+        font-variant-numeric: tabular-nums;
+        animation: game-pop 520ms steps(6) 120ms both;
+    }
+
+    .game-streak {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+
+    .game-streak-stars {
+        display: inline-flex;
+        gap: 0.15rem;
+    }
+
+    .game-board-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: 0;
+        padding: 0.55rem 0.8rem;
+        border: 2px solid #131729;
+        background: color-mix(in srgb, var(--classroom-accent) 16%, #fff);
+        animation: game-arrive 360ms steps(5) var(--game-delay, 0ms) both;
+    }
+
+    .game-board-rank {
+        display: grid;
+        flex: 0 0 auto;
+        min-width: 2.75rem;
+        padding: 0.2rem 0.35rem;
+        place-items: center;
+        color: #fff;
+        background: #131729;
+        font-family: var(--font-marca);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.25rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+
+    /* The confetti falls behind the text and the podium blocks, over the white of the panel. */
+    .game-results {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+    }
+
+    .game-confetti {
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        opacity: 0;
+        animation: game-show 1ms linear var(--game-delay, 0ms) forwards;
+    }
+
+    .game-confetti i {
+        position: absolute;
+        top: -5%;
+        left: var(--game-left, 50%);
+        width: 0.55rem;
+        height: 0.55rem;
+        background: var(--game-color, var(--color-laranja));
+        animation: game-confetti-fall var(--game-speed, 3s) steps(18) var(--game-wait, 0ms) infinite;
+    }
+
+    .game-confetti i:nth-child(1) { --game-left: 4%; --game-color: #a81c3d; --game-speed: 3.4s; --game-rest: 5%; }
+    .game-confetti i:nth-child(2) { --game-left: 11%; --game-color: #184da0; --game-speed: 2.6s; --game-wait: 500ms; --game-rest: 13%; }
+    .game-confetti i:nth-child(3) { --game-left: 18%; --game-speed: 3.9s; --game-wait: 1100ms; --game-rest: 3%; }
+    .game-confetti i:nth-child(4) { --game-left: 26%; --game-color: #116246; --game-speed: 3s; --game-wait: 200ms; --game-rest: 9%; }
+    .game-confetti i:nth-child(5) { --game-left: 33%; --game-color: #713a95; --game-speed: 3.6s; --game-wait: 1500ms; --game-rest: 16%; }
+    .game-confetti i:nth-child(6) { --game-left: 41%; --game-color: #a81c3d; --game-speed: 2.8s; --game-wait: 800ms; --game-rest: 6%; }
+    .game-confetti i:nth-child(7) { --game-left: 48%; --game-speed: 3.3s; --game-wait: 1900ms; --game-rest: 11%; }
+    .game-confetti i:nth-child(8) { --game-left: 55%; --game-color: #184da0; --game-speed: 4s; --game-wait: 300ms; --game-rest: 4%; }
+    .game-confetti i:nth-child(9) { --game-left: 62%; --game-color: #116246; --game-speed: 2.7s; --game-wait: 1300ms; --game-rest: 14%; }
+    .game-confetti i:nth-child(10) { --game-left: 70%; --game-color: #713a95; --game-speed: 3.5s; --game-wait: 600ms; --game-rest: 7%; }
+    .game-confetti i:nth-child(11) { --game-left: 77%; --game-speed: 3.1s; --game-wait: 1700ms; --game-rest: 12%; }
+    .game-confetti i:nth-child(12) { --game-left: 84%; --game-color: #a81c3d; --game-speed: 3.8s; --game-wait: 100ms; --game-rest: 3%; }
+    .game-confetti i:nth-child(13) { --game-left: 90%; --game-color: #184da0; --game-speed: 2.9s; --game-wait: 1000ms; --game-rest: 15%; }
+    .game-confetti i:nth-child(14) { --game-left: 96%; --game-color: #116246; --game-speed: 3.7s; --game-wait: 1400ms; --game-rest: 8%; }
+
+    /* On the projector the alternatives and the names have to be read from the back of the room. */
+    .se-pergunta-stage:fullscreen .game-option {
+        min-height: 5.5rem;
+        font-size: clamp(1.05rem, 1.6vw, 1.6rem);
+    }
+
+    .se-pergunta-stage:fullscreen .game-chip,
+    .se-pergunta-stage:fullscreen .game-board-row {
+        font-size: clamp(1rem, 1.5vw, 1.5rem);
+    }
 }
 
 @keyframes game-arrive {
@@ -739,8 +1098,93 @@
     25% { transform: scale(1.07); }
 }
 
+@keyframes game-pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    60% { opacity: 1; transform: scale(1.12); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes game-shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-0.4rem); }
+    75% { transform: translateX(0.4rem); }
+}
+
+@keyframes game-hop {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-0.7rem); }
+}
+
+@keyframes game-coin-spin {
+    0%, 100% { transform: scaleX(1); }
+    50% { transform: scaleX(0.15); }
+}
+
+@keyframes game-twinkle {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.6); }
+}
+
+@keyframes game-drift {
+    from { transform: translateX(-0.6rem); }
+    to { transform: translateX(0.6rem); }
+}
+
+@keyframes game-rain {
+    from { opacity: 1; transform: translateY(-0.3rem); }
+    to { opacity: 0; transform: translateY(0.6rem); }
+}
+
+@keyframes game-zzz {
+    0% { opacity: 0; transform: translateY(0.4rem); }
+    30%, 70% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-0.6rem); }
+}
+
+@keyframes game-grow {
+    from { transform: scaleX(0); }
+}
+
+@keyframes game-podium-rise {
+    from { opacity: 0; transform: translateY(2.5rem); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes game-show {
+    to { opacity: 1; }
+}
+
+@keyframes game-confetti-fall {
+    from { top: -5%; transform: rotate(0); }
+    to { top: 105%; transform: rotate(540deg); }
+}
+
+/* Without motion every scene stays as a still picture: sprites in place, bars full, podium and confetti on screen. */
 @media (prefers-reduced-motion: reduce) {
-    .game-enter, .game-trophy, .game-countdown-number, .game-option-correct, .game-podium {
+    .game-enter, .game-trophy, .game-countdown-number, .game-option-correct, .game-podium,
+    .game-chip, .game-sprite, .game-wait i, .game-rain i, .game-zzz i, .game-feedback, .game-points,
+    .game-bar-fill, .game-board-row, .game-confetti, .game-confetti i {
         animation: none;
     }
+
+    .game-confetti,
+    .game-zzz i {
+        opacity: 1;
+    }
+
+    .game-confetti i {
+        top: var(--game-rest, 6%);
+    }
+}
+
+/*
+ * Focus inside the game: white ring on the dark stage, platform blue on its white panels.
+ * Kept out of the layer because the global :focus-visible rule is unlayered and would win.
+ */
+.se-pergunta-stage :focus-visible {
+    outline-color: #fff;
+}
+
+.se-pergunta-stage :is(.game-panel, .game-card, .game-podium) :focus-visible {
+    outline-color: var(--color-azul);
 }

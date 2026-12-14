@@ -1,0 +1,112 @@
+/* Guided tour shown on the first visit. */
+@layer components {
+    .tour-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+    }
+
+    /* Keeps clicks away from the page while the tour explains it. */
+    .tour-blocker {
+        position: absolute;
+        inset: 0;
+    }
+
+    .tour-blocker-dim {
+        background: rgb(7 26 51 / 0.72);
+    }
+
+    .tour-spot {
+        position: absolute;
+        pointer-events: none;
+        border: 3px solid var(--color-laranja);
+        box-shadow:
+            0 0 0 9999px rgb(7 26 51 / 0.72),
+            0 0 0 6px rgb(247 148 29 / 0.35);
+        transition: top 220ms ease, left 220ms ease, width 220ms ease, height 220ms ease;
+    }
+
+    .tour-card {
+        position: absolute;
+        width: min(22rem, calc(100vw - 1.5rem));
+        padding: 1rem 1.1rem;
+        color: var(--color-noite);
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 6px 6px 0 0 var(--color-laranja);
+    }
+
+    .tour-card-center {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+
+    @media (max-width: 39.99rem) {
+        .tour-card {
+            width: auto;
+        }
+
+        .tour-card-center {
+            right: 0.75rem;
+            left: 0.75rem;
+            transform: translateY(-50%);
+        }
+    }
+
+    .tour-count {
+        font-family: var(--font-marca);
+        font-weight: 700;
+        font-size: 0.8rem;
+        color: var(--color-azul);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+
+    .tour-title {
+        margin-top: 0.15rem;
+        font-family: var(--font-marca);
+        font-size: 1.3rem;
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--color-azul);
+    }
+
+    .tour-text {
+        margin-top: 0.4rem;
+        font-size: 1rem;
+        line-height: 1.5;
+    }
+
+    .tour-dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.8rem;
+    }
+
+    .tour-dot {
+        width: 0.6rem;
+        height: 0.6rem;
+        background: #d5dbe5;
+    }
+
+    .tour-dot-on {
+        background: var(--color-laranja);
+        box-shadow: 0 0 0 2px var(--color-noite);
+    }
+
+    .tour-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+        margin-top: 0.9rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tour-spot {
+            transition: none;
+        }
+    }
+}

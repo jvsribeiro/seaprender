@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Classrooms;
 
+use App\Actions\Classrooms\AwardAutomaticPoints;
 use App\Actions\RecordAuditLog;
+use App\Enums\PointRule;
 use App\Enums\PostType;
 use App\Models\Post;
 use App\Models\User;
@@ -47,7 +49,7 @@ class Participation extends Component
         }
     }
 
-    public function saveReflection(RecordAuditLog $recordAuditLog): void
+    public function saveReflection(RecordAuditLog $recordAuditLog, AwardAutomaticPoints $awardAutomaticPoints): void
     {
         $this->authorizeStudent(PostType::Reflection);
 
@@ -57,7 +59,7 @@ class Participation extends Component
             'summary' => ['required', 'string', 'max:1500'],
         ], [], ['liked' => 'o que você gostou', 'improve' => 'o que pode melhorar', 'summary' => 'resumo']);
 
-        DB::transaction(function () use ($content, $recordAuditLog) {
+        DB::transaction(function () use ($content, $recordAuditLog, $awardAutomaticPoints) {
             $post = $this->lockOpenPost();
             $user = $this->user();
             $alreadyResponded = $this->responses()->where('user_id', $user->id)->exists();
@@ -73,27 +75,35 @@ class Participation extends Component
             if (! $alreadyResponded) {
                 $recordAuditLog->handle($user, 'post.reflection_submitted', $post, ['title' => $post->title]);
             }
+
+            $awardAutomaticPoints->handle($post->classroom, $user->id, PointRule::ReflectionSubmitted, "post:{$post->id}", $post->title);
         });
 
         $this->dispatch('toast', message: 'Reflexão salva.');
     }
 
-    public function vote(int $choice): void
+    public function vote(int $choice, AwardAutomaticPoints $awardAutomaticPoints, RecordAuditLog $recordAuditLog): void
     {
         $this->authorizeStudent(PostType::Poll);
 
-        DB::transaction(function () use ($choice) {
+        DB::transaction(function () use ($choice, $awardAutomaticPoints, $recordAuditLog) {
             $post = $this->lockOpenPost();
 
             abort_unless(array_key_exists($choice, $post->poll_options ?? []), 422);
 
-            $this->responses()->insertOrIgnore([
+            $voted = $this->responses()->insertOrIgnore([
                 'post_id' => $post->id,
                 'user_id' => $this->user()->id,
                 'choice' => $choice,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+
+            if ($voted > 0) {
+                $recordAuditLog->handle($this->user(), 'post.poll_voted', $post, ['title' => $post->title]);
+            }
+
+            $awardAutomaticPoints->handle($post->classroom, $this->user()->id, PointRule::PollVoted, "post:{$post->id}", $post->title);
         });
     }
 

@@ -78,8 +78,8 @@ class DashboardTest extends TestCase
         Quiz::factory()->for($second)->create();
 
         $this->actingAs($student)->get(route('dashboard'))
-            ->assertOk()->assertSeeHtml('value="1" max="2" aria-label="Progresso geral de quizzes e reflexões"');
-        $this->actingAs($first->teacher)->get(route('dashboard'))->assertDontSee('Progresso geral de quizzes e reflexões');
+            ->assertOk()->assertSeeHtml('value="1" max="2" aria-label="Progresso geral nas atividades"');
+        $this->actingAs($first->teacher)->get(route('dashboard'))->assertDontSee('Progresso geral nas atividades');
     }
 
     public function test_admin_sees_the_administration_menu(): void

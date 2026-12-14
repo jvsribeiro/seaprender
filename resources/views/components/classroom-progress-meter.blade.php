@@ -1,15 +1,17 @@
-@props(['student', 'totals'])
+@props(['student' => null, 'totals' => [], 'name' => null, 'completed' => null, 'total' => null])
 
 @php
-    $total = $totals['quiz'] + $totals['reflection'];
-    $completed = min($total, $student->quiz_count + $student->reflection_count);
+    $name ??= $student->name;
+    $total ??= array_sum($totals);
+    $completed ??= collect($totals)->keys()->sum(fn (string $kind) => (int) ($student->{$kind.'_count'} ?? 0));
+    $completed = min($total, $completed);
 @endphp
 
-<div {{ $attributes->class('mt-1 grid max-w-52 gap-0.5') }}>
+<div {{ $attributes->class('mt-1 grid max-w-64 gap-1') }}>
     @if ($total > 0)
-        <progress class="h-2 w-full accent-azul" value="{{ $completed }}" max="{{ $total }}" aria-label="Progresso de {{ $student->name }}"></progress>
-        <span class="text-xs font-medium text-noite/75">{{ $completed }} de {{ $total }} participações concluídas</span>
+        <progress class="h-2.5 w-full accent-azul" value="{{ $completed }}" max="{{ $total }}" aria-label="Progresso de {{ $name }}"></progress>
+        <span class="text-sm font-medium text-noite/80">{{ $completed }} de {{ $total }} participações concluídas</span>
     @else
-        <span class="text-xs font-medium text-noite/75">Sem participações disponíveis</span>
+        <span class="text-sm font-medium text-noite/80">Sem participações disponíveis</span>
     @endif
 </div>

@@ -15,6 +15,11 @@ class EnrollInClassroom
     public function __construct(private RecordAuditLog $recordAuditLog) {}
 
     /**
+     * Enroll a student who presented the classroom code.
+     *
+     * The code is the teacher's authorization, so the enrollment is active right away.
+     * Callers must have checked the code: this action never runs for a classroom picked from a list alone.
+     *
      * @throws ValidationException
      */
     public function handle(User $user, Classroom $classroom): Enrollment
@@ -35,7 +40,7 @@ class EnrollInClassroom
 
             $enrollment = $classroom->enrollments()->firstOrCreate(
                 ['user_id' => $user->id],
-                ['status' => EnrollmentStatus::Pending],
+                ['status' => EnrollmentStatus::Active],
             );
 
             if ($enrollment->status === EnrollmentStatus::Removed) {
@@ -46,8 +51,16 @@ class EnrollInClassroom
                 $this->fail('Sua solicitação foi recusada. Fale com o professor.');
             }
 
-            if ($enrollment->wasRecentlyCreated) {
-                $this->recordAuditLog->handle($user, 'enrollment.requested', $enrollment);
+            $joined = $enrollment->wasRecentlyCreated;
+
+            if ($enrollment->status === EnrollmentStatus::Pending) {
+                $enrollment->status = EnrollmentStatus::Active;
+                $enrollment->save();
+                $joined = true;
+            }
+
+            if ($joined) {
+                $this->recordAuditLog->handle($user, 'enrollment.joined', $enrollment);
             }
 
             return $enrollment;
