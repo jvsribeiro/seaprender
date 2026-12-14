@@ -1,4 +1,4 @@
-# Roadmap — SenaGo
+# Roadmap — ZeraFase
 
 Cada fase termina com algo utilizável, testado e registrado em [PROGRESSO.md](PROGRESSO.md). Tamanho relativo: P, M, G.
 

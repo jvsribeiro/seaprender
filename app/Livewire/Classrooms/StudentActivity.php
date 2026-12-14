@@ -27,7 +27,7 @@ class StudentActivity extends Component
 
     public function mount(Classroom $classroom, int $studentId): void
     {
-        Gate::authorize('manage', $classroom);
+        Gate::authorize('oversee', $classroom);
 
         $this->classroom = $classroom;
         $this->studentId = $studentId;
@@ -37,7 +37,7 @@ class StudentActivity extends Component
 
     public function render(): View
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('oversee', $this->classroom);
 
         $student = $this->student();
 

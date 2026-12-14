@@ -1,4 +1,4 @@
-# SenaGo
+# ZeraFase
 
 Plataforma de ensino gamificada para turmas de tecnologia, com o SenaCoin como moeda da turma. Laravel 13, Livewire 4, Tailwind 4, MySQL e Vite.
 
@@ -32,7 +32,7 @@ composer run setup
 php artisan db:seed
 ```
 
-Cria administração, dois professores, duas turmas e 15 alunos fictícios. Cinco alunos também estudam na segunda turma, que tem uma solicitação pendente. O mural de exemplo traz um aviso fixado com reações e comentários, quiz já respondido, votação, reflexão, um formulário com respostas (uma delas marcada por tentativa de colar), um jogo do Se Pergunta e a lojinha liberada, com pontos, brindes e um resgate pendente. Pode rodar de novo sem duplicar nada, e não roda em produção.
+Cria administração, dois professores (João, de Informática, e Renata, de Redes), duas turmas e 15 alunos fictícios. Cinco alunos também estudam na segunda turma, que tem uma solicitação pendente. O mural de exemplo traz um aviso fixado com reações e comentários, quiz já respondido, votação, reflexão, um formulário com respostas (uma delas marcada por tentativa de colar), um jogo do Se Pergunta e a lojinha liberada, com pontos, brindes e um resgate pendente. Pode rodar de novo sem duplicar nada, e não roda em produção.
 
 Para testar a sala ao vivo, `php artisan db:seed --class=LiveQuizSeeder` abre o Quiz de HTML ao vivo na turma do João. Esse seeder só roda em ambiente local.
 
@@ -49,10 +49,10 @@ A senha das três é a de `DEMO_PASSWORD` no `.env`.
 Abra uma turma para acessar as ferramentas abaixo.
 
 - **Mural** reúne avisos, materiais, quizzes, formulários, votações e reflexões de fim de aula. A turma reage (curti, amei, parabéns, entendi, tenho dúvida) e comenta. O professor fixa até 3 publicações no topo, fecha os comentários de uma publicação, vê quem marcou dúvida e pode usar **Melhorar texto com IA** no rascunho.
-- **Formulários** têm perguntas de assinalar uma, assinalar várias, resposta curta e texto. Nos campos de texto o navegador bloqueia colar, copiar e arrastar. Nenhuma página consegue impedir isso por completo, então a resposta com tentativa de colar ou digitação suspeita chega ao professor com o aviso **Possível colagem**.
+- **Formulários** têm perguntas de assinalar uma, assinalar várias, resposta curta e texto. Nos campos de texto o navegador bloqueia colar, copiar e arrastar. Nenhuma página consegue impedir isso por completo, então a resposta com tentativa de colar ou digitação suspeita chega ao professor com o aviso **Possível colagem**. Para liberar, o professor marca **Permitir copiar e colar nas respostas de texto** na configuração do formulário: o aluno é avisado antes de começar, e as respostas enviadas com a opção ligada não recebem o aviso.
 - **Progresso** mostra, aluno por aluno, o que já foi feito, o que está pendente e o que fechou sem resposta, com a linha do tempo do que cada um fez na turma.
 - **Ferramentas** abre em um painel por vez: roleta de alunos (com SenaCoins para quem foi sorteado), roleta livre, cronômetro, dado, placar de equipes, grupos, votação, reflexão e quiz ao vivo. **Tela cheia** prepara para o projetor. A roleta, o dado, o cronômetro e o placar tocam sons 8-bit.
-- **Se Pergunta** guarda jogos separados dos quizzes. Monte perguntas à mão ou com IA, escolha o tema e o tempo da rodada. Use **Publicar e abrir** para colocar o convite no mural. A partida tem sala de espera, contagem de 3 segundos, pontuação por velocidade (de 1000 a 500 pontos por acerto) com bônus de sequência, placar entre as perguntas, pódio com confete e efeitos sonoros. No fim, os jogadores ganham SenaCoins pela participação e pelo pódio, na hora ou quando o professor liberar.
+- **Se Pergunta** guarda jogos separados dos quizzes. Monte perguntas à mão ou com IA, escolha o tema e o tempo da rodada. Cada jogo tem **Publicar e abrir** (abre a sala e coloca o convite no mural), **Abrir sala** (só a sala) e **Editar jogo**. Com uma partida aberta, o topo da aba mostra **Voltar à partida** e **Finalizar partida**. As três partidas finalizadas mais recentes de cada jogo ficam no cartão, com a data, quantos jogaram e **Ver respostas**. A partida tem sala de espera, contagem de 3 segundos, pontuação por velocidade (de 1000 a 500 pontos por acerto) com bônus de sequência, placar entre as perguntas, pódio com confete e efeitos sonoros. No fim, os jogadores ganham SenaCoins pela participação e pelo pódio, na hora ou quando o professor liberar.
 - **Quizzes** permite criar e publicar perguntas de múltipla escolha, à mão ou com IA. O professor define quantos SenaCoins o quiz vale, e o aluno ganha a parte que acertou, na hora ou quando o professor liberar. Formulários seguem a mesma escolha. Um quiz com perguntas também pode servir de base para uma partida ao vivo.
 - **Lojinha** funciona com SenaCoins. A turma ganha SenaCoins sozinha ao responder quiz, enviar formulário, votar, enviar reflexão, curtir e comentar uma publicação que vale SenaCoins, jogar e ficar no pódio, com valores padrão que o professor ajusta ou desliga. O botão **Dar SenaCoins**, no topo da turma, dá SenaCoins a vários alunos com um clique, por um motivo pronto ou outro valor. O professor cadastra brindes e controla estoque. Os alunos veem os brindes e juntam SenaCoins, mas só resgatam quando o professor clica em **Liberar lojinha**. Ao cancelar um pedido pendente, o professor devolve o brinde ao estoque e os SenaCoins ao aluno.
 - **Alunos** e **Acessos** cobrem matrículas, senhas temporárias e o relatório de uso: quem está on-line, quem entrou na turma, quando e o que fez. O professor gera senha temporária só para quem estuda apenas com ele. Se o aluno também está na turma de outro professor, a senha nova sai pela administração. Contas de professor ou da administração não entram como alunos.
@@ -62,15 +62,17 @@ O aluno vê o saldo de SenaCoins no canto da tela e o histórico em **Meus SenaC
 
 O **Dev Ranking**, no menu, mostra quem mais ganhou SenaCoins em cada turma. Ele começa desligado, e o professor liga ou desliga por turma, porque ranking nem sempre ajuda. O aluno vê até o 10º lugar, com os colegas pelo primeiro nome e a inicial, e sempre a própria posição. Gastar na lojinha não tira ninguém do lugar.
 
-**Encerrar turma** deixa a turma só para leitura: o aluno continua vendo o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata, e o código de entrada para de funcionar. As turmas encerradas ficam numa seção própria da lista. O professor pode reabrir ou **Excluir de vez**, digitando o nome da turma para confirmar.
+**Encerrar turma** deixa a turma só para leitura: o aluno continua vendo o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata, e o código de entrada para de funcionar. As turmas encerradas ficam numa seção própria da lista. O professor ou a administração pode reabrir ou **Excluir de vez**, digitando o nome da turma para confirmar.
 
-Em **Nova turma** ou **Editar**, a seção **Tema da turma** combina paleta e padrão de fundo. **Montar meu tema** libera as duas cores com prévia do cabeçalho. O tema aparece na turma, nos cartões e nas telas de quiz.
+Em **Nova turma** ou **Editar**, a seção **Tema da turma** combina paleta e padrão de fundo. São 13 temas prontos, com opções para várias matérias: Computador dev, Redes, Biblioteca, Laboratório, Exatas, Gestão e negócios, Elétrica e Artes e design, além dos cinco temas originais. **Montar meu tema** libera as duas cores com prévia do cabeçalho. O tema aparece na turma, nos cartões e nas telas de quiz.
 
 Para entrar numa turma, o aluno procura a turma em **Procurar turmas** e digita o código que o professor mostrou (o botão **Mostrar em tela grande** ajuda no projetor). Com o código certo, ele entra na hora. Sem o código não há como entrar. O link de convite já leva o código. Código errado conta como tentativa: depois de 10 erros em um minuto ou 30 em uma hora, inclusive pelo link de convite, a entrada fica bloqueada por um tempo. Quem foi removido ou recusado não volta pelo código. Matrículas feitas pelo professor ou importadas por CSV já entram ativas, e pedidos antigos ainda pendentes continuam em **Turma → Alunos**.
 
 No primeiro acesso, o aluno e o professor recebem um tour guiado de cada tela. O botão **Ver o tour**, no menu, repete o tour da página.
 
-A administração tem a ficha de cada pessoa em `/admin/usuarios`, com histórico, senha temporária e exclusão, e o registro completo em `/admin/auditoria`.
+A administração tem a ficha de cada pessoa em `/admin/usuarios`, com histórico, senha temporária e exclusão, o relatório de participação em `/admin/participacao` e o registro completo em `/admin/auditoria`.
+
+**Participação** mostra quem participa mais e quem participa menos nas turmas em andamento. A participação é a parte das atividades publicadas (quizzes, formulários, reflexões e votações) que o aluno já fez, como na aba Progresso. A página traz os alunos que mais e que menos participam, quantos estão sem acessar há 7 dias ou mais, quantos não fizeram nenhuma atividade e um resumo por turma com o professor e a área dele. Dá para filtrar por turma e pela área do professor.
 
 ## Envio de arquivos
 
@@ -96,13 +98,18 @@ Se a IA responder que o servidor não conseguiu abrir uma conexão segura (erro 
 
 ## Perfis
 
-Toda conta nova é de aluno. Para tornar uma conta professor ou administrador:
+Toda conta nova é de aluno. O sistema tem uma só conta de administração. Para criar a primeira, ou para tornar uma conta professor já com a área em que dá aula:
 
 ```bash
-php artisan app:set-user-role email@exemplo.com teacher
+php artisan app:set-user-role email@exemplo.com admin
+php artisan app:set-user-role email@exemplo.com teacher --area="Informática"
 ```
 
-Depois disso, a administração também troca perfis em `/admin/usuarios`.
+Depois disso, a administração troca perfis em `/admin/usuarios`. Ao tornar alguém professor, ela informa a área, que pode trocar depois em **Trocar área**. Enquanto existir uma administração, ninguém mais vira administrador.
+
+- **Administração** acompanha todas as turmas, mas não cria turma nem conteúdo. Em cada turma ela vê **Progresso**, **Alunos**, **Acessos** e **Auditoria**, e pode encerrar, reabrir e excluir a turma.
+- **Professor** cria as próprias turmas e vê só as turmas que criou.
+- **Aluno** entra nas turmas com o código do professor.
 
 ## Testes
 

@@ -121,6 +121,36 @@ class RespondTest extends TestCase
         $this->assertTrue(FormResponse::sole()->flagged);
     }
 
+    public function test_form_that_allows_pasting_keeps_no_typing_counters_and_flags_nothing(): void
+    {
+        $form = Form::factory()->published()->allowingPaste()->create();
+
+        $this->answer($this->studentOf($form), $form, [0, [], 'Linguagem de marcação de hipertexto', ''], typedInShortText: 0, blockedInShortText: 3)
+            ->assertHasNoErrors();
+
+        $response = FormResponse::sole();
+
+        $this->assertFalse($response->flagged);
+        $this->assertNull($response->typing);
+        $this->assertNull($response->pasteSignalFor(2));
+    }
+
+    public function test_text_field_blocks_pasting_unless_the_form_allows_it(): void
+    {
+        $blocked = Form::factory()->published()->create();
+        $allowed = Form::factory()->published()->allowingPaste()->create();
+
+        Livewire::actingAs($this->studentOf($blocked))->test(Respond::class, ['form' => $blocked])
+            ->assertSeeHtml('x-data="typedOnly(2)"')
+            ->assertSee('Só texto digitado: colar, copiar e arrastar ficam bloqueados.');
+
+        Livewire::actingAs($this->studentOf($allowed))->test(Respond::class, ['form' => $allowed])
+            ->assertSeeHtml('x-data="freeText"')
+            ->assertDontSeeHtml('typedOnly')
+            ->assertSee('Neste formulário o professor liberou copiar e colar nos campos de texto.')
+            ->assertSee('Você pode digitar ou colar o texto.');
+    }
+
     public function test_archived_classroom_blocks_answers(): void
     {
         $form = Form::factory()->published()->for(Classroom::factory()->archived())->create();

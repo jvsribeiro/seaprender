@@ -1,4 +1,4 @@
-@props(['title' => 'SenaGo'])
+@props(['title' => 'ZeraFase'])
 
 <!DOCTYPE html>
 <html lang="pt-BR">

@@ -5,6 +5,7 @@ namespace App\Livewire\Classrooms;
 use App\Actions\Quizzes\RunLiveQuiz;
 use App\Models\Classroom;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -23,8 +24,11 @@ class LiveNotice extends Component
     {
         Gate::authorize('view', $this->classroom);
 
+        // The administrator follows the class from its reports and never joins a match.
+        $member = ! Auth::user()?->isAdmin();
+
         return view('livewire.classrooms.live-notice', [
-            'room' => $this->classroom->isActive() ? $liveQuiz->activeRoom($this->classroom) : null,
+            'room' => $member && $this->classroom->isActive() ? $liveQuiz->activeRoom($this->classroom) : null,
             'canManage' => Gate::allows('manage', $this->classroom),
         ]);
     }

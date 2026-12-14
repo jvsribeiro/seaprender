@@ -114,8 +114,8 @@ class AdminToolsTest extends TestCase
 
         $this->assertFalse($enrollment->user->refresh()->must_change_password);
 
-        Livewire::actingAs(User::factory()->admin()->create())->test(Show::class, ['classroom' => $classroom])
-            ->call('resetStudentPassword', $enrollment->id)
+        Livewire::actingAs(User::factory()->admin()->create())->test(UserShow::class, ['user' => $enrollment->user])
+            ->call('issueTemporaryPassword')
             ->assertHasNoErrors();
 
         $this->assertTrue($enrollment->user->refresh()->must_change_password);

@@ -6,6 +6,7 @@ use App\Http\Middleware\TrackLastSeen;
 use App\Livewire\Account\ChangePassword;
 use App\Livewire\Account\Points as AccountPoints;
 use App\Livewire\Admin\AuditLogs;
+use App\Livewire\Admin\Participation;
 use App\Livewire\Admin\Users;
 use App\Livewire\Admin\UserShow;
 use App\Livewire\Classrooms\Browse;
@@ -58,6 +59,7 @@ Route::middleware(['auth', TrackLastSeen::class, RequirePasswordChange::class])-
     Route::middleware('can:administer')->prefix('admin')->name('admin.')->group(function () {
         Route::livewire('/usuarios', Users::class)->name('users');
         Route::livewire('/usuarios/{user}', UserShow::class)->whereNumber('user')->name('users.show');
+        Route::livewire('/participacao', Participation::class)->name('participation');
         Route::livewire('/auditoria', AuditLogs::class)->name('audit');
     });
 });

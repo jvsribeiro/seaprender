@@ -25,6 +25,20 @@
             later-hint="Você lê as respostas e dá os SenaCoins para um aluno ou para todos."
         />
 
+        <x-ui.card title="Copiar e colar">
+            <label class="timing-option mt-3">
+                <input type="checkbox" wire:model.live="allowPaste">
+                <span>
+                    <span class="block font-semibold">Permitir copiar e colar nas respostas de texto</span>
+                    @if ($allowPaste)
+                        <span class="block text-sm">Os alunos podem colar texto nas respostas, e elas não recebem o aviso <span class="font-semibold">Possível colagem</span>.</span>
+                    @else
+                        <span class="block text-sm">Desmarcado, o navegador do aluno bloqueia colar, copiar e arrastar texto. Nenhuma página consegue impedir isso por completo, então a resposta suspeita chega para você com o aviso <span class="font-semibold">Possível colagem</span>.</span>
+                    @endif
+                </span>
+            </label>
+        </x-ui.card>
+
         @error('questions')
             <p class="alert" role="alert">{{ $message }}</p>
         @enderror
@@ -64,7 +78,6 @@
                         </div>
                     @endforeach
                 </dl>
-                <p class="mt-3 border-t-2 border-noite/10 pt-3 text-sm">Nas perguntas de texto, o navegador do aluno bloqueia colar, copiar e arrastar texto. Nenhuma página consegue impedir isso por completo, então a resposta suspeita chega para você com o aviso <span class="font-semibold">Possível colagem</span>.</p>
             </x-ui.card>
 
             @foreach ($questions as $index => $question)
@@ -126,7 +139,7 @@
                             @endif
                         </div>
                     @else
-                        <p class="bg-creme p-3 text-sm">O aluno digita até {{ $type->maxLength() }} caracteres. Copiar, colar e arrastar texto ficam bloqueados neste campo.</p>
+                        <p class="bg-creme p-3 text-sm">O aluno escreve até {{ $type->maxLength() }} caracteres. {{ $allowPaste ? 'Copiar e colar estão liberados neste formulário.' : 'Copiar, colar e arrastar texto ficam bloqueados neste campo.' }}</p>
                     @endif
 
                     <label class="flex items-center gap-2 text-sm font-medium">

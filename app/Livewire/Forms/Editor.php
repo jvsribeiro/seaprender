@@ -35,6 +35,9 @@ class Editor extends Component
 
     public string $pointsTiming = 'instant';
 
+    /** Lets the students paste text in the text answers. Off by default: only typed text counts. */
+    public bool $allowPaste = false;
+
     /** @var list<array{type: string, prompt: string, required: bool, options: list<string>}> */
     public array $questions = [];
 
@@ -58,6 +61,7 @@ class Editor extends Component
         $this->description = (string) $form->description;
         $this->points = (string) $form->pointValue();
         $this->pointsTiming = $form->points_timing->value;
+        $this->allowPaste = $form->allow_paste;
         $this->questions = $form->questions ? SaveForm::normalize($form->questions) : [];
 
         if ($this->questions === []) {
@@ -193,6 +197,7 @@ class Editor extends Component
             'description' => ['nullable', 'string', 'max:2000'],
             'points' => ['required', 'integer', 'between:0,'.PointRule::MAX_POINTS],
             'pointsTiming' => ['required', Rule::enum(PointTiming::class)],
+            'allowPaste' => ['boolean'],
             ...($frozen ? [] : $this->questionRules()),
         ], [
             'questions.*.options.*.distinct' => 'As alternativas de uma pergunta precisam ser diferentes.',
@@ -204,6 +209,7 @@ class Editor extends Component
             'description' => 'descrição',
             'points' => 'SenaCoins',
             'pointsTiming' => 'quando dar os SenaCoins',
+            'allowPaste' => 'copiar e colar',
             'questions' => 'perguntas',
             'questions.*.type' => 'tipo',
             'questions.*.prompt' => 'pergunta',
@@ -218,6 +224,7 @@ class Editor extends Component
             [
                 'title' => $this->title,
                 'description' => $this->description ?: null,
+                'allow_paste' => $this->allowPaste,
                 'points' => (int) $this->points,
                 'points_timing' => PointTiming::from($this->pointsTiming),
             ],

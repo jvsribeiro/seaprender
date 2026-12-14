@@ -3,7 +3,7 @@
     <x-pixel name="cloud" class="cloud absolute left-[38%] top-10 hidden w-20 opacity-60 lg:block" />
 
     <header class="relative z-10 w-full px-4 py-5 sm:px-6 lg:px-12">
-        <a href="{{ route('home') }}" class="plaque" aria-label="SenaGo, início"><x-logo class="h-10 w-auto sm:h-12" /></a>
+        <a href="{{ route('home') }}" class="plaque" aria-label="ZeraFase, início"><x-logo class="h-10 w-auto sm:h-12" /></a>
     </header>
 
     <main class="relative z-10 grid grid-cols-1 w-full flex-1 items-center gap-7 px-4 pb-32 pt-2 sm:px-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:pb-28">

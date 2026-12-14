@@ -45,6 +45,7 @@ class AuditLog extends Model
         'form.removed' => 'Excluiu um formulário',
         'form.answered' => 'Respondeu um formulário',
         'user.role_changed' => 'Perfil alterado',
+        'user.teaching_area_changed' => 'Área do professor alterada',
         'user.password_reset' => 'Senha temporária gerada',
         'user.password_changed' => 'Trocou a senha',
         'user.deleted' => 'Conta excluída',

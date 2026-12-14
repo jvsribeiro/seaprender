@@ -1,4 +1,4 @@
-<x-layout title="Nova senha | SenaGo">
+<x-layout title="Nova senha | ZeraFase">
     <x-auth-scene>
         <h2 id="titulo-acesso" class="font-marca text-2xl font-semibold text-azul">Nova senha</h2>
 

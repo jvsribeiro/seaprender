@@ -106,7 +106,7 @@
                             <div class="game-card min-w-0 p-4">
                                 <h3 class="game-kicker game-kicker-dark">Como entrar</h3>
                                 <ol class="game-steps mt-3">
-                                    <li><span class="game-step-number" aria-hidden="true">1</span><span class="min-w-0 wrap-anywhere">Abra o SenaGo e entre na turma <strong>{{ $classroom->name }}</strong>.</span></li>
+                                    <li><span class="game-step-number" aria-hidden="true">1</span><span class="min-w-0 wrap-anywhere">Abra o ZeraFase e entre na turma <strong>{{ $classroom->name }}</strong>.</span></li>
                                     <li><span class="game-step-number" aria-hidden="true">2</span><span class="min-w-0">Toque no aviso <strong>Se Pergunta</strong> no topo da turma ou na publicação do mural.</span></li>
                                     <li><span class="game-step-number" aria-hidden="true">3</span><span class="min-w-0">Toque em <strong>Entrar no jogo</strong> e olhe para o telão.</span></li>
                                 </ol>

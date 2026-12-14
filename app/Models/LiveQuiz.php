@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 #[Fillable(['classroom_id', 'question_game_id', 'game_settings', 'title', 'questions', 'seconds_per_question', 'phase', 'question_index', 'question_ends_at', 'point_settings', 'points_granted_at', 'answers_published_at'])]
 #[Hidden(['questions'])]
@@ -61,6 +62,16 @@ class LiveQuiz extends Model
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class);
+    }
+
+    /**
+     * Students who entered the room.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function players(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'live_quiz_players');
     }
 
     public function questionOpensAt(): ?CarbonInterface

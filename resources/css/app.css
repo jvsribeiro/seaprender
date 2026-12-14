@@ -121,6 +121,13 @@
         box-shadow: 5px 5px 0 0 rgb(7 26 51 / 0.14);
     }
 
+    /* Every themed element starts clean, so it does not inherit the texture of a themed ancestor. */
+    [data-classroom-pattern] {
+        --classroom-texture: none;
+        --classroom-tile: auto;
+        --classroom-offset: 0 0;
+    }
+
     [data-classroom-pattern='grid'] {
         --classroom-texture: linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px);
         --classroom-tile: 24px 24px;
@@ -143,6 +150,86 @@
     [data-classroom-pattern='waves'] {
         --classroom-texture: radial-gradient(ellipse at 50% -24%, transparent 61%, currentColor 63% 68%, transparent 70%), radial-gradient(ellipse at 50% 125%, transparent 61%, currentColor 63% 68%, transparent 70%);
         --classroom-tile: 39px 20px;
+    }
+
+    /* The textures below draw rectangles with conic-gradient(at W H, ...): the quadrant left of W and above or below H, moved into place by --classroom-offset. */
+    [data-classroom-pattern='code'] {
+        --classroom-texture:
+            conic-gradient(at 22px 3px, transparent 75%, currentColor 0),
+            conic-gradient(at 30px 3px, transparent 75%, currentColor 0),
+            conic-gradient(at 14px 3px, transparent 75%, currentColor 0),
+            conic-gradient(at 26px 3px, transparent 75%, currentColor 0);
+        --classroom-tile: 78px 44px;
+        --classroom-offset: 6px 6px, 16px 16px, 16px 26px, 6px 36px;
+    }
+
+    [data-classroom-pattern='network'] {
+        --classroom-texture:
+            radial-gradient(circle at 8px 8px, currentColor 3.5px, transparent 4px),
+            linear-gradient(transparent 7px, currentColor 7px 9px, transparent 9px),
+            linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+        --classroom-tile: 44px 44px;
+        --classroom-offset: 0 0, 0 0, 8px 8px;
+    }
+
+    [data-classroom-pattern='shelf'] {
+        --classroom-texture:
+            linear-gradient(transparent 31px, currentColor 31px),
+            conic-gradient(at 6px 10px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 5px 6px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 7px 12px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 4px 4px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 6px 9px, transparent 50%, currentColor 0 75%, transparent 0);
+        --classroom-tile: 52px 34px;
+        --classroom-offset: 0 0, 4px 0, 12px 0, 19px 0, 29px 0, 35px 0;
+    }
+
+    [data-classroom-pattern='bubbles'] {
+        --classroom-texture:
+            radial-gradient(circle at 12px 12px, transparent 6px, currentColor 6.5px 8px, transparent 8.5px),
+            radial-gradient(circle at 34px 30px, transparent 3px, currentColor 3.5px 5px, transparent 5.5px),
+            radial-gradient(circle at 28px 8px, currentColor 2px, transparent 2.5px);
+        --classroom-tile: 44px 40px;
+    }
+
+    [data-classroom-pattern='math'] {
+        --classroom-texture:
+            conic-gradient(at 10px 2px, transparent 75%, currentColor 0),
+            conic-gradient(at 2px 10px, transparent 75%, currentColor 0),
+            conic-gradient(at 8px 2px, transparent 75%, currentColor 0);
+        --classroom-tile: 36px 36px;
+        --classroom-offset: 5px 9px, 9px 5px, 22px 26px;
+    }
+
+    [data-classroom-pattern='chart'] {
+        --classroom-texture:
+            linear-gradient(transparent 33px, currentColor 33px),
+            conic-gradient(at 5px 26px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 5px 20px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 5px 14px, transparent 50%, currentColor 0 75%, transparent 0),
+            conic-gradient(at 5px 8px, transparent 50%, currentColor 0 75%, transparent 0);
+        --classroom-tile: 48px 36px;
+        --classroom-offset: 0 0, 6px 0, 14px 0, 22px 0, 30px 0;
+    }
+
+    [data-classroom-pattern='zigzag'] {
+        --classroom-texture:
+            linear-gradient(135deg, currentColor 25%, transparent 25%),
+            linear-gradient(225deg, currentColor 25%, transparent 25%),
+            linear-gradient(315deg, currentColor 25%, transparent 25%),
+            linear-gradient(45deg, currentColor 25%, transparent 25%);
+        --classroom-tile: 28px 28px;
+        --classroom-offset: -14px 0, -14px 0, 0 0, 0 0;
+    }
+
+    [data-classroom-pattern='splash'] {
+        --classroom-texture:
+            radial-gradient(circle at 10px 12px, currentColor 5px, transparent 5.5px),
+            radial-gradient(circle at 20px 5px, currentColor 2px, transparent 2.5px),
+            radial-gradient(circle at 34px 30px, currentColor 7px, transparent 7.5px),
+            radial-gradient(circle at 47px 14px, currentColor 3px, transparent 3.5px),
+            radial-gradient(circle at 22px 41px, currentColor 2.5px, transparent 3px);
+        --classroom-tile: 56px 48px;
     }
 
     .classroom-surface,
@@ -179,6 +266,7 @@
         content: '';
         background-image: var(--classroom-texture, none);
         background-size: var(--classroom-tile, auto);
+        background-position: var(--classroom-offset, 0 0);
     }
 
     .classroom-surface::before {
@@ -600,6 +688,7 @@
         color: color-mix(in srgb, var(--classroom-accent) 18%, transparent);
         background-image: var(--classroom-texture, none);
         background-size: var(--classroom-tile, auto);
+        background-position: var(--classroom-offset, 0 0);
     }
 
     .se-pergunta-stage:fullscreen {

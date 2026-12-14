@@ -342,6 +342,79 @@ class QuestionGameTest extends TestCase
         Notification::assertSentTo($student, ClassroomNotice::class, fn (ClassroomNotice $notice): bool => $notice->title === 'Gabarito liberado');
     }
 
+    public function test_teacher_finishes_the_open_match_from_the_library_and_reads_its_answers_there(): void
+    {
+        $classroom = Classroom::factory()->create();
+        $game = $this->savedGame($classroom);
+
+        Livewire::actingAs($classroom->teacher)->test(Library::class, ['classroom' => $classroom])
+            ->assertSee('Nenhuma ainda.')
+            ->call('play', $game->id, false);
+        $room = LiveQuiz::query()->sole();
+        $this->joinedStudent($room, 'Ana Lima');
+
+        Livewire::actingAs($classroom->teacher)->test(Library::class, ['classroom' => $classroom])
+            ->assertSee('Partida aberta agora')
+            ->assertSee('Finalizar partida')
+            ->assertDontSee('Publicar e abrir')
+            ->call('finish', $room->id)
+            ->assertDispatched('toast', message: 'Partida finalizada. O pódio e as respostas ficam em Ver respostas.')
+            ->assertDontSee('Partida aberta agora')
+            ->assertSee('Publicar e abrir')
+            ->assertSeeInOrder(['Partidas finalizadas', '1 jogador', 'Ver respostas'])
+            ->assertSeeHtml('href="'.route('quizzes.live', $room).'"');
+
+        $this->assertSame(LiveQuiz::FINISHED, $room->refresh()->phase);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'live_quiz.finished', 'classroom_id' => $classroom->id]);
+        $this->actingAs($classroom->teacher)->get(route('quizzes.live', $room))->assertOk()->assertSee('Pódio da partida');
+    }
+
+    public function test_library_lists_the_three_latest_finished_matches_of_each_game(): void
+    {
+        $classroom = Classroom::factory()->create();
+        $game = $this->savedGame($classroom);
+        $rooms = LiveQuiz::factory()->count(4)->for($classroom)
+            ->create(['question_game_id' => $game->id, 'phase' => LiveQuiz::FINISHED]);
+        LiveQuiz::factory()->for($classroom)->create(['question_game_id' => $game->id]);
+
+        Livewire::actingAs($classroom->teacher)->test(Library::class, ['classroom' => $classroom])
+            ->assertSeeHtml('href="'.route('quizzes.live', $rooms[3]).'"')
+            ->assertSeeHtml('href="'.route('quizzes.live', $rooms[1]).'"')
+            ->assertDontSeeHtml('href="'.route('quizzes.live', $rooms[0]).'"')
+            ->assertSee('Mostrando as 3 mais recentes de 4.');
+    }
+
+    public function test_only_the_teacher_of_the_classroom_finishes_its_match(): void
+    {
+        $room = $this->gameRoom([0]);
+        $student = $this->joinedStudent($room);
+        $otherClassroom = Classroom::factory()->create();
+
+        Livewire::actingAs($student)->test(Library::class, ['classroom' => $room->classroom])
+            ->call('finish', $room->id)->assertForbidden();
+        Livewire::actingAs($otherClassroom->teacher)->test(Library::class, ['classroom' => $otherClassroom])
+            ->call('finish', $room->id)->assertNotFound();
+
+        $this->assertSame(LiveQuiz::LOBBY, $room->refresh()->phase);
+    }
+
+    /** A game saved in the classroom library, with one question. */
+    private function savedGame(Classroom $classroom): QuestionGame
+    {
+        return QuestionGame::query()->create([
+            'classroom_id' => $classroom->id,
+            'title' => 'Revisão relâmpago',
+            'seconds_per_question' => 20,
+            'theme' => ClassroomTheme::resolve('orbit'),
+            'questions' => [[
+                'prompt' => 'Qual é a alternativa certa?',
+                'options' => ['Primeira', 'Segunda'],
+                'correct' => 0,
+                'explanation' => 'Gabarito comentado.',
+            ]],
+        ]);
+    }
+
     /**
      * A Se Pergunta room in the lobby, with two alternatives per question.     *
      *

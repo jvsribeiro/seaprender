@@ -42,7 +42,7 @@ class Audit extends Component
 
     public function render(): View
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('oversee', $this->classroom);
 
         return view('livewire.classrooms.audit', [
             'categories' => self::CATEGORIES,

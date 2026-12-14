@@ -28,6 +28,7 @@ class SubmitFormResponse
      *
      * The answers are checked against the questions stored on the form. The typing counters come
      * from the browser and are never trusted: they only decide whether the answer gets flagged.
+     * On a form that allows pasting they mean nothing, so they are not kept and nothing is flagged.
      *
      * @param  array<int|string, mixed>  $answers  Answer of each question, keyed by question position.
      * @param  array<int|string, mixed>  $typing  Characters typed and paste attempts blocked, keyed by question position.
@@ -58,11 +59,11 @@ class SubmitFormResponse
             }
 
             $answers = $this->validated($form, $answers);
-            $typing = $this->counters($form, $typing);
+            $typing = $form->allow_paste ? null : $this->counters($form, $typing);
 
             $flagged = false;
             foreach ($answers as $index => $answer) {
-                $flagged = $flagged || FormResponse::pasteSignal($answer, $typing[$index]) !== null;
+                $flagged = $flagged || FormResponse::pasteSignal($answer, $typing[$index] ?? null) !== null;
             }
 
             $response = $form->responses()->create([

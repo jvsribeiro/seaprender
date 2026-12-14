@@ -2,6 +2,7 @@
 
 @php
     $hasText = $questions->contains(fn (array $question) => $question['type']->isText());
+    $allowPaste = $form->allow_paste;
 @endphp
 
 <x-classroom-theme :theme="$classroom->theme()" class="classroom-surface form-surface grid min-w-0 grid-cols-1 gap-5">
@@ -40,7 +41,9 @@
             <ul class="mt-1 list-inside list-disc">
                 <li>As perguntas marcadas como obrigatórias precisam de resposta.</li>
                 <li>Você envia uma vez só. Revise tudo antes de enviar.</li>
-                @if ($hasText)
+                @if ($hasText && $allowPaste)
+                    <li>Neste formulário o professor liberou copiar e colar nos campos de texto.</li>
+                @elseif ($hasText)
                     <li>Nos campos de texto só vale o que for digitado: colar e arrastar texto ficam bloqueados, e as tentativas aparecem para o professor.</li>
                 @endif
             </ul>
@@ -98,7 +101,7 @@
                         <p class="mt-2 text-sm text-noite/75">Você deixou esta pergunta sem resposta.</p>
                     @endif
                 @elseif ($canAnswer)
-                    <div class="mt-3" x-data="typedOnly({{ $index }})">
+                    <div class="mt-3" x-data="{{ $allowPaste ? 'freeText' : 'typedOnly('.$index.')' }}">
                         <label for="form-answer-{{ $index }}" class="sr-only">Sua resposta para a pergunta {{ $loop->iteration }}</label>
                         <textarea
                             id="form-answer-{{ $index }}"
@@ -113,10 +116,12 @@
                             @error("answers.{$index}") aria-invalid="true" @enderror
                         ></textarea>
                         <div class="mt-1 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm text-noite/75">
-                            <p id="form-help-{{ $index }}">Só texto digitado: colar, copiar e arrastar ficam bloqueados.</p>
+                            <p id="form-help-{{ $index }}">{{ $allowPaste ? 'Você pode digitar ou colar o texto.' : 'Só texto digitado: colar, copiar e arrastar ficam bloqueados.' }}</p>
                             <p><span x-text="length">0</span> de {{ $type->maxLength() }} caracteres</p>
                         </div>
-                        <p role="status"><span class="form-typed-notice" x-show="notice" x-cloak>Aqui só vale texto digitado.</span></p>
+                        @unless ($allowPaste)
+                            <p role="status"><span class="form-typed-notice" x-show="notice" x-cloak>Aqui só vale texto digitado.</span></p>
+                        @endunless
                     </div>
                 @elseif ($response)
                     @if (is_string($answer) && $answer !== '')
@@ -125,7 +130,7 @@
                         <p class="mt-2 text-sm text-noite/75">Você deixou esta pergunta sem resposta.</p>
                     @endif
                 @else
-                    <p class="mt-3 bg-creme p-3 text-sm">Campo de texto com até {{ $type->maxLength() }} caracteres, só digitado.</p>
+                    <p class="mt-3 bg-creme p-3 text-sm">Campo de texto com até {{ $type->maxLength() }} caracteres, {{ $allowPaste ? 'com copiar e colar liberados' : 'só digitado' }}.</p>
                 @endif
 
                 @error("answers.{$index}")

@@ -42,14 +42,17 @@ class Ranking extends Component
         $classrooms = $this->classrooms();
         $classroom = $this->selected($classrooms);
         $canManage = $classroom !== null && $user->can('manage', $classroom);
+        // The teacher and the administrator see everyone by name; the students see the top of the list.
+        $canSeeEveryone = $classroom !== null && $user->can('oversee', $classroom);
         $ranking = $classroom !== null ? ClassroomRanking::for($classroom) : collect();
-        $rows = $canManage ? $ranking : $ranking->take(ClassroomRanking::TOP);
+        $rows = $canSeeEveryone ? $ranking : $ranking->take(ClassroomRanking::TOP);
         $own = $ranking->first(fn (array $row): bool => $row['user']->is($user));
 
         return view('livewire.ranking', [
             'classrooms' => $classrooms,
             'classroom' => $classroom,
             'canManage' => $canManage,
+            'canSeeEveryone' => $canSeeEveryone,
             'rows' => $rows,
             'ownOutside' => $own !== null && ! $rows->contains(fn (array $row): bool => $row['user']->is($user)) ? $own : null,
         ]);

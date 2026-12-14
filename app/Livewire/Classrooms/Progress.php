@@ -58,7 +58,7 @@ class Progress extends Component
 
     public function showStudent(int $studentId): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('oversee', $this->classroom);
 
         abort_unless(ClassroomProgress::students($this->classroom)->whereKey($studentId)->exists(), 404);
 
@@ -74,7 +74,7 @@ class Progress extends Component
     {
         Gate::authorize('view', $this->classroom);
 
-        return Gate::allows('manage', $this->classroom) ? $this->classOverview() : $this->ownProgress();
+        return Gate::allows('oversee', $this->classroom) ? $this->classOverview() : $this->ownProgress();
     }
 
     private function classOverview(): View

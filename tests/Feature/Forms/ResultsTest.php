@@ -73,6 +73,20 @@ class ResultsTest extends TestCase
             ->assertSee('O navegador bloqueou 2 tentativas de colar texto.');
     }
 
+    public function test_results_say_when_pasting_was_allowed(): void
+    {
+        $form = Form::factory()->published()->allowingPaste()->create();
+        $student = $this->enroll($form, 'Ana Lima');
+        FormResponse::factory()->for($form)->for($student)->create(['typing' => null]);
+
+        Livewire::actingAs($form->classroom->teacher)->test(Results::class, ['form' => $form])
+            ->assertSee('Copiar e colar liberados')
+            ->assertDontSee('Sobre o aviso')
+            ->call('openStudent', $student->id)
+            ->assertSee('enviada com copiar e colar liberados')
+            ->assertDontSee('digitados no campo');
+    }
+
     public function test_text_answers_of_a_question_come_with_the_student_name(): void
     {
         $form = Form::factory()->published()->create();

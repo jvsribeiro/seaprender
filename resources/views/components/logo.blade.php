@@ -1,1 +1,1 @@
-<img src="{{ asset('images/logo.png') }}" alt="SenaGo" width="960" height="220" {{ $attributes }}>
+<img src="{{ asset('images/logo.png') }}" alt="ZeraFase" width="1044" height="265" {{ $attributes }}>

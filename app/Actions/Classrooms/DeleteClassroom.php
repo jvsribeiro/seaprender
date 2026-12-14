@@ -23,7 +23,7 @@ class DeleteClassroom
      */
     public function handle(User $actor, Classroom $classroom): void
     {
-        Gate::forUser($actor)->authorize('manage', $classroom);
+        Gate::forUser($actor)->authorize('oversee', $classroom);
 
         $files = DB::transaction(function () use ($actor, $classroom): array {
             $classroom = Classroom::query()->lockForUpdate()->findOrFail($classroom->id);

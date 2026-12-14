@@ -8,7 +8,8 @@
 | Fredoka | Milena Brandão, Hafontia | SIL OFL 1.1 | `@fontsource-variable/fredoka` |
 | Pixelify Sans | Stefie Justprince | SIL OFL 1.1 | `@fontsource/pixelify-sans` |
 | Ícones pixel da interface | Originais do projeto | Próprios | `app/Support/PixelArt.php` |
-| Logo SenaGo e ícone do livro | Enviados pelo dono do projeto | Própria | `public/images/logo.png`, `public/images/logo-icon.png` e `public/favicon.ico` |
+| Logo ZeraFase | Enviado pelo dono do projeto em 14/12/2026, recortado e reduzido para a web | Própria | `public/images/logo.png` |
+| Ícone e favicon (o Z com a bandeira) | Recortados do logo ZeraFase | Própria | `public/images/logo-icon.png` e `public/favicon.ico` |
 | SenaCoin (sprite pixel) | Redesenho da moeda enviada pelo dono do projeto | Própria | `app/Support/PixelArt.php`, sprite `coin` |
 
 ## Avaliados para a Fase 6

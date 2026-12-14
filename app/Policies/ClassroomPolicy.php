@@ -6,19 +6,15 @@ use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Auth\Access\Response;
 
+/**
+ * The teacher runs the class and the students take part in it. The administrator creates nothing:
+ * they see every class, read its reports and decide when it closes, reopens or is deleted.
+ */
 class ClassroomPolicy
 {
-    /**
-     * Administrators may perform every classroom action.
-     */
-    public function before(User $user): ?bool
-    {
-        return $user->isAdmin() ? true : null;
-    }
-
     public function view(User $user, Classroom $classroom): Response
     {
-        return $this->teaches($user, $classroom) || $this->attends($user, $classroom)
+        return $user->isAdmin() || $this->teaches($user, $classroom) || $this->attends($user, $classroom)
             ? Response::allow()
             : Response::denyAsNotFound();
     }
@@ -33,9 +29,24 @@ class ClassroomPolicy
         return $user->isStudent();
     }
 
+    /**
+     * Run the class: publish, create activities, give points and change the roster. Only its teacher does it.
+     */
     public function manage(User $user, Classroom $classroom): Response
     {
         if ($this->teaches($user, $classroom)) {
+            return Response::allow();
+        }
+
+        return $user->isAdmin() || $this->attends($user, $classroom) ? Response::deny() : Response::denyAsNotFound();
+    }
+
+    /**
+     * Look after the class: read its reports, close it, reopen it and delete it. The teacher and the administrator do it.
+     */
+    public function oversee(User $user, Classroom $classroom): Response
+    {
+        if ($user->isAdmin() || $this->teaches($user, $classroom)) {
             return Response::allow();
         }
 

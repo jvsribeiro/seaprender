@@ -161,10 +161,8 @@ class Classroom extends Model
     /** @return array{palette: string, label: string, base: string, accent: string, pattern: string, sprite: string} */
     public function theme(): array
     {
-        $presets = array_keys(ClassroomTheme::PRESETS);
-
         return ClassroomTheme::resolve(
-            $this->theme_palette ?? $presets[($this->id ?? 0) % count($presets)],
+            $this->theme_palette ?? ClassroomTheme::ROTATION[($this->id ?? 0) % count(ClassroomTheme::ROTATION)],
             $this->theme_pattern,
             $this->theme_base,
             $this->theme_accent,

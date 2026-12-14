@@ -1,4 +1,4 @@
-# Arquitetura — SenaGo
+# Arquitetura — ZeraFase
 
 ## Visão geral
 

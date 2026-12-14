@@ -21,7 +21,7 @@ class SaveForm
      * Create or update a form. Once a student has answered, the questions are frozen:
      * answers are stored by question position and must keep pointing to the same question.
      *
-     * @param  array{title: string, description: ?string, points?: int, points_timing?: PointTiming}  $attributes
+     * @param  array{title: string, description: ?string, allow_paste?: bool, points?: int, points_timing?: PointTiming}  $attributes
      * @param  array<int, array{type: string, prompt: string, required?: bool, options?: list<string>}>  $questions
      *
      * @throws ValidationException
@@ -54,7 +54,7 @@ class SaveForm
                 'title' => $attributes['title'],
                 'description' => $attributes['description'] ?: null,
                 'questions' => $questions,
-                ...array_intersect_key($attributes, array_flip(['points', 'points_timing'])),
+                ...array_intersect_key($attributes, array_flip(['allow_paste', 'points', 'points_timing'])),
             ])->save();
 
             // The post on the feed repeats the title and the description, so it follows later edits.

@@ -33,7 +33,7 @@ class AccessReport extends Component
 
     public function mount(Classroom $classroom): void
     {
-        Gate::authorize('manage', $classroom);
+        Gate::authorize('oversee', $classroom);
 
         $this->classroom = $classroom;
     }
@@ -55,7 +55,7 @@ class AccessReport extends Component
 
     public function render(): View
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('oversee', $this->classroom);
 
         $classroomId = $this->classroom->id;
         $roster = ClassroomProgress::students($this->classroom)->orderBy('name')->orderBy('id')->get(['id', 'name', 'last_seen_at']);

@@ -41,4 +41,9 @@ class FormFactory extends Factory
     {
         return $this->state(['status' => FormStatus::Closed, 'published_at' => now(), 'closed_at' => now()]);
     }
+
+    public function allowingPaste(): static
+    {
+        return $this->state(['allow_paste' => true]);
+    }
 }

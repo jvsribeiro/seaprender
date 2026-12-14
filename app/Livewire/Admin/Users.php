@@ -4,8 +4,10 @@ namespace App\Livewire\Admin;
 
 use App\Actions\Users\ChangeUserRole;
 use App\Enums\UserRole;
+use App\Models\Classroom;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -26,9 +28,16 @@ class Users extends Component
     #[Url(as: 'sem-acesso', except: false)]
     public bool $neverAccessed = false;
 
-    public function updated(): void
+    /** Account whose teaching area is being filled in: someone becoming a teacher, or a teacher. */
+    public ?int $areaUserId = null;
+
+    public string $area = '';
+
+    public function updated(string $property): void
     {
-        $this->resetPage();
+        if (in_array($property, ['search', 'neverAccessed'], true)) {
+            $this->resetPage();
+        }
     }
 
     public function changeRole(int $userId, string $role, ChangeUserRole $changeUserRole): void
@@ -37,12 +46,56 @@ class Users extends Component
 
         Validator::make(['role' => $role], ['role' => ['required', new Enum(UserRole::class)]])->validate();
 
-        /** @var User $actor */
-        $actor = Auth::user();
+        $user = User::findOrFail($userId);
+        $role = UserRole::from($role);
 
-        $changeUserRole->handle($actor, User::findOrFail($userId), UserRole::from($role));
+        // A new teacher needs the area they teach in, so the role only changes once the admin fills it in.
+        if ($role === UserRole::Teacher && ! $user->isTeacher() && ! $user->is($this->actor())) {
+            $this->editArea($user->id);
+
+            return;
+        }
+
+        $changeUserRole->handle($this->actor(), $user, $role);
+        $this->closeArea();
 
         $this->dispatch('toast', message: 'Perfil alterado.');
+    }
+
+    public function editArea(int $userId): void
+    {
+        Gate::authorize('administer');
+
+        $user = User::findOrFail($userId);
+
+        $this->areaUserId = $user->id;
+        $this->area = (string) $user->teaching_area;
+        $this->resetValidation();
+    }
+
+    public function saveArea(ChangeUserRole $changeUserRole): void
+    {
+        Gate::authorize('administer');
+
+        $this->validate(
+            ['area' => ['required', 'string', 'max:100']],
+            ['area.required' => 'Informe a área em que a pessoa dá aula.'],
+            ['area' => 'área'],
+        );
+
+        $user = User::findOrFail($this->areaUserId);
+        $wasTeacher = $user->isTeacher();
+
+        $changeUserRole->handle($this->actor(), $user, UserRole::Teacher, $this->area);
+        $this->closeArea();
+
+        $this->dispatch('toast', message: $wasTeacher ? 'Área atualizada.' : 'Perfil alterado para professor.');
+    }
+
+    public function closeArea(): void
+    {
+        $this->reset('areaUserId', 'area');
+        $this->resetValidation('area');
     }
 
     public function render(): View
@@ -51,14 +104,34 @@ class Users extends Component
 
         return view('livewire.admin.users', [
             'roles' => UserRole::cases(),
+            'areaSuggestions' => $this->areaUserId === null ? collect() : $this->areaSuggestions(),
             'users' => User::query()
                 ->when($this->neverAccessed, fn ($query) => $query->whereNull('last_seen_at'))
                 ->when($this->search !== '', fn ($query) => $query->where(fn ($query) => $query
                     ->whereLike('name', "%{$this->search}%")
-                    ->orWhereLike('email', "%{$this->search}%")))
+                    ->orWhereLike('email', "%{$this->search}%")
+                    ->orWhereLike('teaching_area', "%{$this->search}%")))
                 ->orderBy('name')
                 ->orderBy('id')
                 ->paginate(25),
         ]);
+    }
+
+    /**
+     * Areas already given to teachers and the courses of the classrooms, so the same area keeps the same name.
+     *
+     * @return Collection<int, string>
+     */
+    private function areaSuggestions(): Collection
+    {
+        return User::query()->whereNotNull('teaching_area')->distinct()->pluck('teaching_area')
+            ->merge(Classroom::query()->distinct()->pluck('course'))
+            ->filter()->unique()->sort()->values();
+    }
+
+    private function actor(): User
+    {
+        /** @var User */
+        return Auth::user();
     }
 }

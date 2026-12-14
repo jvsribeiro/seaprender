@@ -41,4 +41,15 @@ class LandingPageTest extends TestCase
             ->assertHeader('Referrer-Policy', 'same-origin')
             ->assertSee('images/logo.png');
     }
+
+    public function test_pages_carry_the_zerafase_name_and_logo(): void
+    {
+        $this->get('/')
+            ->assertSee('<title>ZeraFase | Toda aula é uma fase nova</title>', false)
+            ->assertSee('alt="ZeraFase" width="1044" height="265"', false)
+            ->assertSee('images/logo-icon.png')
+            ->assertDontSee('SenaGo');
+
+        $this->get('/login')->assertSee('<title>Entrar | ZeraFase</title>', false);
+    }
 }

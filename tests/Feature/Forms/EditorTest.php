@@ -189,6 +189,34 @@ class EditorTest extends TestCase
         $this->assertSame(PointTiming::Later, $form->points_timing);
     }
 
+    public function test_teacher_allows_pasting_in_the_text_answers(): void
+    {
+        $classroom = Classroom::factory()->create();
+
+        $this->fillEditor($classroom)
+            ->assertSet('allowPaste', false)
+            ->assertSee('Copiar, colar e arrastar texto ficam bloqueados neste campo.')
+            ->set('allowPaste', true)
+            ->assertSee('Copiar e colar estão liberados neste formulário.')
+            ->call('saveAndPublish')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(Form::sole()->allow_paste);
+    }
+
+    public function test_teacher_blocks_pasting_again_on_a_form_that_already_has_answers(): void
+    {
+        $form = FormResponse::factory()->for(Form::factory()->published()->allowingPaste())->create()->form;
+
+        Livewire::actingAs($form->classroom->teacher)->test(Editor::class, ['form' => $form])
+            ->assertSet('allowPaste', true)
+            ->set('allowPaste', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertFalse($form->refresh()->allow_paste);
+    }
+
     public function test_student_cannot_open_the_editor(): void
     {
         $form = Form::factory()->published()->create();

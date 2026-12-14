@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ isset($title) ? "{$title} | SenaGo" : 'SenaGo' }}</title>
+    <title>{{ isset($title) ? "{$title} | ZeraFase" : 'ZeraFase' }}</title>
     <meta name="theme-color" content="#004C94">
     <link rel="icon" href="{{ asset('images/logo-icon.png') }}" type="image/png">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -14,12 +14,12 @@
 
     <div class="min-h-dvh lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)]" x-data="{ menu: false }">
         <header class="app-topbar lg:col-start-2 lg:row-start-1">
-            <a href="{{ route('dashboard') }}" wire:navigate class="lg:hidden" aria-label="SenaGo, painel"><x-logo class="h-9 w-auto" /></a>
+            <a href="{{ route('dashboard') }}" wire:navigate class="lg:hidden" aria-label="ZeraFase, painel"><x-logo class="h-9 w-auto" /></a>
             <div class="app-topbar-actions">
                 <button type="button" class="hud-bell hud-sound" x-data x-on:click="$store.sfx.toggle()" x-bind:aria-pressed="$store.sfx.on ? 'true' : 'false'" aria-pressed="true">
                     <span x-show="$store.sfx.on"><x-pixel name="speaker" class="w-5" on-light /></span>
                     <span x-show="! $store.sfx.on" x-cloak><x-pixel name="speaker-off" class="w-5" on-light /></span>
-                    <span class="sr-only">Sons do SenaGo</span>
+                    <span class="sr-only">Sons do ZeraFase</span>
                 </button>
                 <livewire:hud />
                 <button type="button" class="btn-quiet text-azul lg:hidden" x-on:click="menu = !menu" x-bind:aria-expanded="menu" aria-controls="menu-principal">Menu</button>
@@ -27,7 +27,7 @@
         </header>
 
         <aside id="menu-principal" class="hidden flex-col bg-azul text-white lg:sticky lg:top-0 lg:overflow-y-auto lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:h-dvh" x-bind:class="menu && 'flex!'">
-            <a href="{{ route('dashboard') }}" wire:navigate class="hidden border-b-4 border-noite bg-white px-5 py-4 lg:block" aria-label="SenaGo, painel"><x-logo class="h-auto w-full" /></a>
+            <a href="{{ route('dashboard') }}" wire:navigate class="hidden border-b-4 border-noite bg-white px-5 py-4 lg:block" aria-label="ZeraFase, painel"><x-logo class="h-auto w-full" /></a>
 
             <nav class="grid gap-1 p-3" aria-label="Principal">
                 <x-ui.nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" sprite="home" data-tour="nav-dashboard">Painel</x-ui.nav-link>
@@ -44,6 +44,7 @@
                 @can('administer')
                     <p class="mt-4 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-pessego">Administração</p>
                     <x-ui.nav-link :href="route('admin.users')" :active="request()->routeIs('admin.users')" sprite="users">Usuários</x-ui.nav-link>
+                    <x-ui.nav-link :href="route('admin.participation')" :active="request()->routeIs('admin.participation')" sprite="chart">Participação</x-ui.nav-link>
                     <x-ui.nav-link :href="route('admin.audit')" :active="request()->routeIs('admin.audit')" sprite="scroll">Auditoria</x-ui.nav-link>
                 @endcan
             </nav>

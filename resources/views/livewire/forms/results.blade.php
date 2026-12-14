@@ -14,7 +14,12 @@
         <x-ui.stat label="Com possível colagem" :value="$flaggedCount" sprite="eye" />
     </div>
 
-    @if ($hasText)
+    @if ($hasText && $form->allow_paste)
+        <div class="card mb-6 py-3 text-sm">
+            <p class="font-semibold text-azul">Copiar e colar liberados</p>
+            <p class="mt-1">Neste formulário os alunos podem colar texto nas respostas, então quem envia não recebe o aviso “Possível colagem”. Se você bloquear de novo no editor, o aviso volta a valer para as próximas respostas.</p>
+        </div>
+    @elseif ($hasText)
         <div class="card mb-6 py-3 text-sm">
             <p class="font-semibold text-azul">Sobre o aviso “Possível colagem”</p>
             <p class="mt-1">Nos campos de texto, o navegador do aluno bloqueia colar, copiar e arrastar texto. Nenhuma página consegue impedir a colagem por completo. Por isso o aviso aparece quando o navegador registrou uma tentativa de colar ou quando o texto é maior do que o que foi digitado no campo. É um sinal para conversar com o aluno, não uma prova.</p>
@@ -120,7 +125,11 @@
                             </div>
                         @else
                             <p class="form-answer-text mt-3">{{ $answer }}</p>
-                            <p class="mt-2 text-sm text-noite/75">{{ mb_strlen($answer) }} caracteres no texto · {{ $response->typing[$index]['typed'] ?? 0 }} digitados no campo, segundo o navegador</p>
+                            @php($counter = $response->typing[$index] ?? null)
+                            <p class="mt-2 text-sm text-noite/75">
+                                {{ mb_strlen($answer) }} caracteres no texto ·
+                                {{ $counter ? ($counter['typed'] ?? 0).' digitados no campo, segundo o navegador' : 'enviada com copiar e colar liberados' }}
+                            </p>
                             @if ($signal)
                                 <p class="mt-2 flex flex-wrap items-center gap-2 text-sm font-semibold">
                                     <span class="badge form-flag">Possível colagem</span>

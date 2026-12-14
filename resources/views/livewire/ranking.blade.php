@@ -57,7 +57,7 @@
                         >
                             <span class="ranking-position">{{ $row['position'] }}º</span>
                             <span class="min-w-0 flex-1 wrap-anywhere font-semibold">
-                                @if ($canManage)
+                                @if ($canSeeEveryone)
                                     {{ $row['user']->name }}
                                 @elseif ($isMe)
                                     Você

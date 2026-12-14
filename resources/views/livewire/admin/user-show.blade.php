@@ -1,5 +1,9 @@
 <div>
-    <x-ui.page-header :title="$user->name" :subtitle="$user->email.' · '.$user->role->label()" :breadcrumbs="['Usuários' => route('admin.users')]" />
+    <x-ui.page-header
+        :title="$user->name"
+        :subtitle="collect([$user->email, $user->role->label(), $user->isTeacher() ? ($user->teaching_area ?? 'área não informada') : null])->filter()->implode(' · ')"
+        :breadcrumbs="['Usuários' => route('admin.users')]"
+    />
 
     @error('user')
         <p class="alert mb-5" role="alert">{{ $message }}</p>

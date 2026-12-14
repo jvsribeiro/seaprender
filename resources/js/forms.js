@@ -10,7 +10,7 @@ document.addEventListener('alpine:init', () => {
      * Pasting, dropping, copying, cutting and the context menu are blocked in the field. The number of
      * characters typed and of paste attempts blocked goes to the server with the answer, so the teacher
      * gets a "possible paste" hint. No web page can make pasting impossible: the server treats these
-     * counters as a hint and never as proof.
+     * counters as a hint and never as proof. Forms where the teacher allowed pasting use freeText instead.
      */
     window.Alpine.data('typedOnly', (index) => ({
         typed: 0,
@@ -88,6 +88,24 @@ document.addEventListener('alpine:init', () => {
             this.noticeTimer = setTimeout(() => {
                 this.notice = false;
             }, 4000);
+        },
+    }));
+
+    /**
+     * Text answer of a form where the teacher allowed pasting: nothing is blocked or counted,
+     * the field only shows how many characters it holds.
+     */
+    window.Alpine.data('freeText', () => ({
+        length: 0,
+
+        init() {
+            this.length = this.$root.querySelector('textarea')?.value.length ?? 0;
+        },
+
+        field: {
+            ['@input'](event) {
+                this.length = event.target.value.length;
+            },
         },
     }));
 });

@@ -123,7 +123,7 @@ class Show extends Component
 
         abort_unless($student->isStudent(), 403);
 
-        if (! $this->user()->isAdmin() && $student->enrollments()->activeWithOtherTeachers($this->classroom->teacher_id)->exists()) {
+        if ($student->enrollments()->activeWithOtherTeachers($this->classroom->teacher_id)->exists()) {
             throw ValidationException::withMessages(['classroom' => "{$student->name} também estuda com outros professores. Peça à administração para gerar a nova senha."]);
         }
 
@@ -147,7 +147,7 @@ class Show extends Component
 
     public function toggleArchived(ChangeClassroomStatus $changeClassroomStatus): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('oversee', $this->classroom);
 
         $status = $this->classroom->isActive() ? ClassroomStatus::Archived : ClassroomStatus::Active;
 
@@ -157,11 +157,11 @@ class Show extends Component
     }
 
     /**
-     * Delete a closed class for good. The teacher types its name to confirm.
+     * Delete a closed class for good. The teacher or the administrator types its name to confirm.
      */
     public function deleteClassroom(DeleteClassroom $deleteClassroom): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('oversee', $this->classroom);
 
         if (trim($this->deleteConfirmation) !== $this->classroom->name) {
             $this->addError('deleteConfirmation', 'Digite o nome da turma exatamente como aparece acima.');
@@ -180,25 +180,29 @@ class Show extends Component
         Gate::authorize('view', $this->classroom);
 
         $canManage = Gate::allows('manage', $this->classroom);
+        $canOversee = Gate::allows('oversee', $this->classroom);
+        $reports = ['alunos' => 'Alunos', 'acessos' => 'Acessos', 'auditoria' => 'Auditoria'];
 
-        $tabs = [
+        // The administrator only looks after the class, so they get the reports and none of the activities.
+        $tabs = $canOversee && ! $canManage ? ['progresso' => 'Progresso', ...$reports] : [
             'mural' => 'Mural',
             'progresso' => 'Progresso',
             'quizzes' => 'Quizzes',
             'formularios' => 'Formulários',
             'se-pergunta' => 'Se Pergunta',
             'loja' => 'Lojinha',
-            ...($canManage ? ['ferramentas' => 'Ferramentas', 'alunos' => 'Alunos', 'acessos' => 'Acessos', 'auditoria' => 'Auditoria'] : []),
+            ...($canManage ? ['ferramentas' => 'Ferramentas', ...$reports] : []),
         ];
-        $activeTab = array_key_exists($this->tab, $tabs) ? $this->tab : 'mural';
+        $activeTab = array_key_exists($this->tab, $tabs) ? $this->tab : array_key_first($tabs);
 
         return view('livewire.classrooms.show', [
             'canManage' => $canManage,
+            'canOversee' => $canOversee,
             'theme' => $this->classroom->theme(),
             'tabs' => $tabs,
             'activeTab' => $activeTab,
             'pendingCount' => $canManage ? $this->classroom->pendingEnrollments()->count() : 0,
-            'requests' => $activeTab === 'alunos'
+            'requests' => $activeTab === 'alunos' && $canManage
                 ? $this->classroom->pendingEnrollments()->with('user:id,name,email')->oldest('id')->paginate(10, pageName: 'solicitacoes')
                 : null,
             'progressTotals' => $activeTab === 'alunos' ? ClassroomProgress::totals($this->classroom) : null,

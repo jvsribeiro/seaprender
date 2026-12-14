@@ -101,6 +101,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'João Ribeiro',
             'email' => self::TEACHER_EMAIL,
             'password' => $password,
+            'teaching_area' => 'Informática',
             'last_seen_at' => now(),
         ]);
 
@@ -115,6 +116,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Renata Costa',
             'email' => 'renata.costa@example.test',
             'password' => $password,
+            'teaching_area' => 'Redes',
             'last_seen_at' => now()->subDay(),
         ]);
 
@@ -349,7 +351,7 @@ class DatabaseSeeder extends Seeder
     {
         $rewards = [
             ['title' => 'Escolher a música da aula', 'description' => 'A trilha da próxima aula prática fica por sua conta.', 'cost' => 30, 'stock' => 5],
-            ['title' => 'Adesivo pixel do SenaGo', 'description' => 'Entregue na aula seguinte ao resgate.', 'cost' => 60, 'stock' => 10],
+            ['title' => 'Adesivo pixel do ZeraFase', 'description' => 'Entregue na aula seguinte ao resgate.', 'cost' => 60, 'stock' => 10],
             ['title' => 'Sentar com quem quiser na prática', 'description' => null, 'cost' => 120, 'stock' => 3],
         ];
 

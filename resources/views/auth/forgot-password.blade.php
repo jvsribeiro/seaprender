@@ -1,4 +1,4 @@
-<x-layout title="Recuperar senha | SenaGo">
+<x-layout title="Recuperar senha | ZeraFase">
     <x-auth-scene>
         <h2 id="titulo-acesso" class="font-marca text-2xl font-semibold text-azul">Recuperar senha</h2>
         <p class="mt-1 text-sm">Enviamos um link para o seu e-mail.</p>

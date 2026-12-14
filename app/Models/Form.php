@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property list<array{type: string, prompt: string, required: bool, options: list<string>}> $questions
  */
-#[Fillable(['author_id', 'title', 'description', 'questions', 'points', 'points_timing'])]
+#[Fillable(['author_id', 'title', 'description', 'questions', 'allow_paste', 'points', 'points_timing'])]
 class Form extends Model
 {
     /** @use HasFactory<FormFactory> */
@@ -30,6 +30,7 @@ class Form extends Model
      */
     protected $attributes = [
         'status' => 'draft',
+        'allow_paste' => false,
         'points_timing' => 'instant',
     ];
 
@@ -42,6 +43,7 @@ class Form extends Model
     {
         return [
             'questions' => 'array',
+            'allow_paste' => 'boolean',
             'published_at' => 'datetime',
             'closed_at' => 'datetime',
             'status' => FormStatus::class,

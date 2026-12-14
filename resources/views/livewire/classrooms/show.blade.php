@@ -11,6 +11,8 @@
             @endif
             @if ($canManage)
                 <x-ui.button variant="secondary" :href="route('classrooms.edit', $classroom)">Editar</x-ui.button>
+            @endif
+            @if ($canOversee)
                 <x-ui.confirm
                     :title="$classroom->isActive() ? 'Encerrar esta turma?' : 'Reabrir esta turma?'"
                     :label="$classroom->isActive() ? 'Encerrar turma' : 'Reabrir turma'"
@@ -54,7 +56,7 @@
             <x-pixel name="scroll" class="w-8 shrink-0" on-light />
             <p>
                 <strong>Turma encerrada.</strong>
-                @if ($canManage)
+                @if ($canOversee)
                     Os alunos ainda veem o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata. Reabra para voltar a usar ou exclua de vez.
                 @else
                     Você ainda pode ver o mural, as suas atividades e os seus SenaCoins, mas não dá mais para responder, comentar nem resgatar.
@@ -118,7 +120,7 @@
             @elseif ($activeTab === 'auditoria')
                 <livewire:classrooms.audit :classroom="$classroom" :key="'audit-'.$classroom->id" />
             @else
-                @if ($requests->isNotEmpty())
+                @if ($requests?->isNotEmpty())
                     <x-ui.card title="Solicitações de inscrição">
                         <p class="mt-1 text-sm">Pedidos feitos antes da entrada por código. Aprove para liberar o mural e as atividades, ou passe o código da turma ao aluno.</p>
                         @unless ($classroom->isActive())
@@ -152,7 +154,9 @@
                     </div>
                     @if ($enrollments->isEmpty())
                         <x-ui.empty title="Ninguém matriculado ainda" sprite="coin">
-                            Mostre o código da turma na aula ou adicione os alunos abaixo.
+                            @if ($canManage)
+                                Mostre o código da turma na aula ou adicione os alunos abaixo.
+                            @endif
                         </x-ui.empty>
                     @else
                         <p class="mt-1 text-sm">A barra mostra quantas atividades cada aluno já concluiu. Para ver o detalhe de cada um, abra a aba Progresso.</p>
@@ -166,11 +170,13 @@
                                     </div>
                                     <x-classroom-progress-meter class="roster-meter" :student="$enrollment->user" :totals="$progressTotals" />
                                     <div class="roster-actions">
-                                        @if ($classroom->isActive())
+                                        @if ($canManage && $classroom->isActive())
                                             <button type="button" class="btn-quiet text-sm font-semibold" x-data x-on:click="$dispatch('open-give-points'); $wire.dispatch('give-points-to', { studentId: {{ $enrollment->user->id }} })">Dar SenaCoins<span class="sr-only"> para {{ $enrollment->user->name }}</span></button>
                                         @endif
                                         <a class="btn-quiet text-sm font-semibold" href="{{ route('classrooms.show', [$classroom, 'aba' => 'progresso', 'aluno' => $enrollment->user->id]) }}" wire:navigate>Ver atividades<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
-                                        @if ($enrollment->user->studies_with_other_teachers && ! auth()->user()->isAdmin())
+                                        @if (! $canManage)
+                                            <a class="btn-quiet text-sm" href="{{ route('admin.users.show', $enrollment->user) }}" wire:navigate>Conta<span class="sr-only"> de {{ $enrollment->user->name }}</span></a>
+                                        @elseif ($enrollment->user->studies_with_other_teachers)
                                             <span class="text-sm text-noite/75">Senha pela administração<span class="sr-only">: {{ $enrollment->user->name }} também estuda com outros professores</span></span>
                                         @else
                                             <x-ui.confirm title="Gerar senha temporária?" label="Gerar senha" action="resetStudentPassword({{ $enrollment->id }})">
@@ -180,12 +186,14 @@
                                                 A senha atual de {{ $enrollment->user->name }} para de funcionar.
                                             </x-ui.confirm>
                                         @endif
-                                        <x-ui.confirm title="Remover da turma?" label="Remover" action="removeStudent({{ $enrollment->id }})">
-                                            <x-slot:trigger>
-                                                <button type="button" class="btn-quiet text-sm text-erro">Remover<span class="sr-only"> {{ $enrollment->user->name }}</span></button>
-                                            </x-slot:trigger>
-                                            {{ $enrollment->user->name }} perde o acesso a esta turma e não consegue voltar com o código.
-                                        </x-ui.confirm>
+                                        @if ($canManage)
+                                            <x-ui.confirm title="Remover da turma?" label="Remover" action="removeStudent({{ $enrollment->id }})">
+                                                <x-slot:trigger>
+                                                    <button type="button" class="btn-quiet text-sm text-erro">Remover<span class="sr-only"> {{ $enrollment->user->name }}</span></button>
+                                                </x-slot:trigger>
+                                                {{ $enrollment->user->name }} perde o acesso a esta turma e não consegue voltar com o código.
+                                            </x-ui.confirm>
+                                        @endif
                                     </div>
                                 </li>
                             @endforeach
@@ -194,7 +202,7 @@
                     @endif
                 </x-ui.card>
 
-                @if ($classroom->isActive())
+                @if ($canManage && $classroom->isActive())
                     <x-ui.card title="Adicionar aluno">
                         <p class="mt-1 text-sm">Matricule direto pelo e-mail, sem precisar do código. Quem ainda não tem conta define a senha em "Esqueci a senha".</p>
                         <form wire:submit="addStudent" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-start">

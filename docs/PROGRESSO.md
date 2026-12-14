@@ -178,3 +178,32 @@ Feita em 14/12/2026, no branch `feat/aula-interativa-ia`.
 | Navegador, professor | Roleta (14 notas), dado e cronômetro (tique nos últimos segundos e alarme) tocando, botão de som silenciando tudo, Dev Ranking com a turma toda |
 | Navegador, aluna | Saldo no canto, Dev Ranking só com a turma ligada, colegas abreviados e a própria posição |
 | Navegador, IA | **Melhorar texto com IA** devolveu o rascunho revisado, depois de apontar `curl.cainfo` e `openssl.cafile` no `php.ini` local |
+
+## Pedidos do áudio de 14/12/2026 e novo nome ZeraFase
+
+Feita em 14/12/2026, no branch `feat/admin-relatorios-temas`.
+
+- [x] Uma só conta de administração. Enquanto ela existir, ninguém mais vira administrador, nem pela tela nem pelo comando
+- [x] A administração não cria turma nem conteúdo. Em cada turma ela vê Progresso, Alunos, Acessos e Auditoria, e pode encerrar, reabrir e excluir
+- [x] Ao tornar alguém professor, a administração informa a área em que ele dá aula, e pode trocar depois
+- [x] Relatório **Participação** em `/admin/participacao`: quem participa mais e quem participa menos, quem está sem acessar, quem não fez nenhuma atividade e um resumo por turma com o professor e a área, com filtros por turma e por área
+- [x] Cada professor vê só as turmas que criou (já era assim)
+- [x] Opção **Permitir copiar e colar nas respostas de texto** na configuração do formulário
+- [x] Se Pergunta com Publicar e abrir, Abrir sala, Editar jogo, Voltar à partida, Finalizar partida e Ver respostas das partidas finalizadas
+- [x] Mais 8 temas de turma: Computador dev, Redes, Biblioteca, Laboratório, Exatas, Gestão e negócios, Elétrica e Artes e design
+- [x] Nome **ZeraFase** em todas as telas, com o logo em pixel art enviado pelo dono do projeto, o ícone do Z com a bandeira e o favicon. A chave do botão de som no navegador continua `senago:som`, para ninguém perder a escolha
+
+### Evidências
+
+| Verificação | Resultado |
+| --- | --- |
+| `php artisan test` em SQLite | 328 testes, todos passando |
+| `npm run build` e `pint` | Concluídos |
+| Navegador, administração | Logo novo no login e no menu, área informada para João e Renata, Participação filtrando por área, turma só com Progresso, Alunos, Acessos e Auditoria, sem Editar |
+| Navegador, professor | Abrir sala, Finalizar partida na aba Se Pergunta e Ver respostas da partida finalizada. Copiar e colar ligado e salvo no formulário |
+| Navegador, aluna | Aviso de copiar e colar liberado antes de começar e campos de texto sem bloqueio |
+
+### Pendências
+
+- [ ] `php artisan test` em MySQL 8.4 com as colunas novas (`forms.allow_paste` e `users.teaching_area`)
+- [ ] Ao publicar, o cookie de sessão muda de nome junto com o app (`zerafase-session`). Quem estiver conectado entra de novo uma vez, a não ser que tenha marcado **Manter conectado** ou que o `.env` do servidor fixe `SESSION_COOKIE`

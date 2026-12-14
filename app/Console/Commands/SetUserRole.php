@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class SetUserRole extends Command
 {
@@ -15,7 +16,7 @@ class SetUserRole extends Command
      *
      * @var string
      */
-    protected $signature = 'app:set-user-role {email} {role : admin, teacher ou student}';
+    protected $signature = 'app:set-user-role {email} {role : admin, teacher ou student} {--area= : Área em que o professor dá aula}';
 
     /**
      * The console command description.
@@ -38,7 +39,14 @@ class SetUserRole extends Command
             return self::FAILURE;
         }
 
-        $changeUserRole->handle(null, $user, $role);
+        try {
+            $changeUserRole->handle(null, $user, $role, $this->option('area'));
+        } catch (ValidationException $exception) {
+            $this->error($exception->getMessage());
+
+            return self::FAILURE;
+        }
+
         $this->info("{$user->email} agora é {$role->label()}.");
 
         return self::SUCCESS;

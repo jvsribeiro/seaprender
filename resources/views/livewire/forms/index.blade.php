@@ -7,7 +7,7 @@
         <x-ui.card class="flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0 flex-1 basis-64">
                 <h2 class="font-marca text-xl font-semibold text-azul">Formulários da turma</h2>
-                <p class="mt-1 text-sm">Monte perguntas de assinalar e dissertativas, publique no mural e leia as respostas de cada aluno. Nos campos de texto o navegador bloqueia copiar e colar.</p>
+                <p class="mt-1 text-sm">Monte perguntas de assinalar e dissertativas, publique no mural e leia as respostas de cada aluno. Nos campos de texto o navegador bloqueia copiar e colar, a não ser que você libere no formulário.</p>
             </div>
             @if ($classroom->isActive())
                 <x-ui.button :href="route('forms.create', $classroom)">Criar formulário</x-ui.button>
