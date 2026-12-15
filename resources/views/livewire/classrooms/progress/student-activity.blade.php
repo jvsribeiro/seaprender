@@ -48,10 +48,10 @@
     </x-ui.card>
 
     <x-ui.card title="Atividades da turma">
-        <p class="mt-1 text-sm text-noite/80">Quizzes, reflexões e votações publicados na turma. As pendentes aparecem primeiro.</p>
+        <p class="mt-1 text-sm text-noite/80">Quizzes, formulários e posts do mural que contam como atividade. As pendentes aparecem primeiro.</p>
 
         @if ($checklist['total'] === 0)
-            <x-ui.empty title="Nenhuma atividade publicada">Publique um quiz, uma reflexão ou uma votação para acompanhar quem fez.</x-ui.empty>
+            <x-ui.empty title="Nenhuma atividade publicada">Publique um quiz, um formulário ou um post que conta como atividade para acompanhar quem fez.</x-ui.empty>
         @else
             <ul class="mt-3 divide-y-2 divide-noite/10">
                 @foreach ($waiting as $activity)
@@ -59,6 +59,9 @@
                         <div class="min-w-0 flex-1 basis-56">
                             <x-ui.badge tone="muted">{{ $activity['kindLabel'] }}</x-ui.badge>
                             <p class="mt-1 wrap-anywhere font-semibold">{{ $activity['title'] }}</p>
+                            @if ($activity['due_on'])
+                                <p class="text-sm">Entrega até {{ $activity['due_on']->format('d/m/Y') }}</p>
+                            @endif
                         </div>
                         @if ($activity['open'])
                             <span class="badge bg-pessego text-noite">Pendente</span>

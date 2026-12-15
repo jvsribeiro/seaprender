@@ -101,7 +101,7 @@
                 @foreach ($questions as $index => $item)
                     @php
                         $answer = $response->answers[$index] ?? null;
-                        $chosen = collect($answer)->map(fn (mixed $option): int => (int) $option)->all();
+                        $chosen = $item['type']->hasOptions() ? collect($answer)->map(fn (mixed $option): int => (int) $option)->all() : [];
                         $signal = $response->pasteSignalFor($index);
                     @endphp
                     <section class="card min-w-0" wire:key="student-answer-{{ $index }}">
@@ -123,6 +123,8 @@
                                     </p>
                                 @endforeach
                             </div>
+                        @elseif ($response->fileAt($index))
+                            <x-form-file class="mt-3" :response="$response" :index="$index" preview />
                         @else
                             <p class="form-answer-text mt-3">{{ $answer }}</p>
                             @php($counter = $response->typing[$index] ?? null)
@@ -178,7 +180,9 @@
                                 </div>
                                 <button type="button" class="btn-quiet text-sm text-azul" wire:click="openStudent({{ $entry->user_id }})">Ver tudo<span class="sr-only"> o que {{ $entry->user->name }} respondeu</span></button>
                             </div>
-                            @if (is_string($text) && $text !== '')
+                            @if ($entry->fileAt($question))
+                                <x-form-file class="mt-2" :response="$entry" :index="$question" preview />
+                            @elseif (is_string($text) && $text !== '')
                                 <p class="form-answer-text mt-2">{{ $text }}</p>
                             @else
                                 <p class="mt-1 text-sm text-noite/75">Sem resposta.</p>
@@ -268,12 +272,16 @@
                                             <span class="badge form-flag">Possível colagem</span>
                                         @endif
                                     </p>
-                                    <p class="form-answer-text mt-1">{{ $sample['text'] }}</p>
+                                    @if ($sample['file'])
+                                        <x-form-file class="mt-1" :response="$sample['file']" :index="$index" />
+                                    @else
+                                        <p class="form-answer-text mt-1">{{ $sample['text'] }}</p>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>
                         <div class="mt-3">
-                            <x-ui.button variant="secondary" wire:click="openQuestion({{ $index }})">Ler todas as respostas ({{ $tally['answered'] }})</x-ui.button>
+                            <x-ui.button variant="secondary" wire:click="openQuestion({{ $index }})">{{ $item['type']->isText() ? 'Ler todas as respostas' : 'Ver todos os arquivos' }} ({{ $tally['answered'] }})</x-ui.button>
                         </div>
                     @endif
                 </section>

@@ -92,6 +92,31 @@ document.addEventListener('alpine:init', () => {
     }));
 
     /**
+     * File answer. The size is checked before the upload starts, so nobody waits for a file the server would
+     * refuse. The server checks size and type again.
+     */
+    window.Alpine.data('fileAnswer', (maxKilobytes) => ({
+        tooBig: '',
+
+        guard: {
+            ['@change.capture'](event) {
+                const file = event.target.files?.[0];
+
+                this.tooBig = file && file.size > maxKilobytes * 1024 ? file.name : '';
+
+                if (this.tooBig) {
+                    event.stopPropagation();
+                    this.clear();
+                }
+            },
+        },
+
+        clear() {
+            this.$root.querySelector('input[type="file"]').value = '';
+        },
+    }));
+
+    /**
      * Text answer of a form where the teacher allowed pasting: nothing is blocked or counted,
      * the field only shows how many characters it holds.
      */

@@ -3,20 +3,11 @@
         <p class="alert" role="alert">{{ $message }}</p>
     @enderror
 
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <x-ui.badge :tone="$post->closed_at || ! $post->classroom->isActive() ? 'muted' : 'blue'">
-            {{ $post->closed_at ? 'Encerrada' : ($post->classroom->isActive() ? 'Aberta para a turma' : 'Pausada') }}
-        </x-ui.badge>
-
-        @if ($canManage && $post->closed_at === null && $post->classroom->isActive())
-            <x-ui.confirm title="Encerrar esta participação?" label="Encerrar" action="close">
-                <x-slot:trigger>
-                    <button type="button" class="btn-quiet text-sm">Encerrar {{ $isPoll ? 'votação' : 'reflexão' }}</button>
-                </x-slot:trigger>
-                As respostas recebidas ficam disponíveis para consulta.
-            </x-ui.confirm>
-        @endif
-    </div>
+    @include('livewire.classrooms.participation-head', [
+        'what' => $isPoll ? 'votação' : 'reflexão',
+        'question' => 'Encerrar esta participação?',
+        'consequence' => 'As respostas recebidas ficam disponíveis para consulta.',
+    ])
 
     @if ($isPoll)
         @php($totalVotes = $totals->sum())

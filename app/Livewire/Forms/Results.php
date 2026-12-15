@@ -40,7 +40,7 @@ class Results extends Component
 
     public string $filter = 'todos';
 
-    /** Position of the text question whose answers are being read, if any. */
+    /** Position of the text or file question whose answers are being read, if any. */
     public ?int $question = null;
 
     /** Student whose answers are being read, if any. */
@@ -84,7 +84,7 @@ class Results extends Component
     {
         Gate::authorize('manage', $this->form->classroom);
 
-        abort_unless($this->questionType($index)?->isText(), 404);
+        abort_unless($this->isReadOneByOne($index), 404);
 
         $this->tab = 'resumo';
         $this->question = $index;
@@ -191,7 +191,7 @@ class Results extends Component
     /**
      * Tally every question in one pass over the answers, without keeping the texts in memory.
      *
-     * @return list<array{answered: int, counts: list<int>, samples: list<array{name: string, text: string, flagged: bool}>}>
+     * @return list<array{answered: int, counts: list<int>, samples: list<array{name: string, text: string, flagged: bool, file: ?FormResponse}>}>
      */
     private function summary(): array
     {
@@ -211,12 +211,15 @@ class Results extends Component
 
                 $summary[$index]['answered']++;
 
-                if (is_string($answer)) {
+                $file = $response->fileAt($index);
+
+                if (is_string($answer) || $file !== null) {
                     if (count($tally['samples']) < self::SAMPLE_TEXTS) {
                         $summary[$index]['samples'][] = [
                             'name' => $response->user->name,
-                            'text' => Str::limit($answer, 280),
+                            'text' => $file === null ? Str::limit($answer, 280) : '',
                             'flagged' => $response->pasteSignalFor($index) !== null,
+                            'file' => $file === null ? null : $response,
                         ];
                     }
 
@@ -239,7 +242,7 @@ class Results extends Component
      */
     private function questionView(): array
     {
-        abort_unless($this->questionType($this->question)?->isText(), 404);
+        abort_unless($this->isReadOneByOne($this->question), 404);
 
         return [
             'texts' => $this->responses()->with('user:id,name')->oldest('id')->paginate(10, pageName: 'textos'),
@@ -289,9 +292,12 @@ class Results extends Component
         return Auth::user();
     }
 
-    private function questionType(?int $index): ?FormQuestionType
+    /**
+     * Texts and files are read answer by answer. Marked options are only counted.
+     */
+    private function isReadOneByOne(?int $index): bool
     {
-        return FormQuestionType::tryFrom((string) ($this->form->questions[$index]['type'] ?? ''));
+        return FormQuestionType::tryFrom((string) ($this->form->questions[$index]['type'] ?? ''))?->hasOptions() === false;
     }
 
     /**

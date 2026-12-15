@@ -31,7 +31,7 @@
         <x-ui.stat label="Não fizeram nenhuma atividade" :value="$idleCount" sprite="clipboard" />
     </div>
 
-    <p class="card mb-6 py-3 text-sm">A participação é a parte das atividades publicadas na turma (quizzes, formulários, reflexões e votações) que o aluno já fez, igual à aba Progresso da turma. No empate, fica na frente quem fez mais atividades e depois quem ganhou mais SenaCoins. Quem nunca entrou também conta como sem acessar.</p>
+    <p class="card mb-6 py-3 text-sm">A participação é a parte das atividades publicadas na turma (quizzes, formulários e posts do mural que contam como atividade) que o aluno já fez, igual à aba Progresso da turma. No empate, fica na frente quem fez mais atividades e depois quem ganhou mais SenaCoins. Quem nunca entrou também conta como sem acessar.</p>
 
     @if ($most->isEmpty())
         <div class="card mb-6">

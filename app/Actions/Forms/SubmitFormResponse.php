@@ -8,11 +8,15 @@ use App\Enums\FormQuestionType;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\User;
+use App\Support\FormFile;
+use Closure;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SubmitFormResponse
 {
@@ -32,15 +36,38 @@ class SubmitFormResponse
      *
      * @param  array<int|string, mixed>  $answers  Answer of each question, keyed by question position.
      * @param  array<int|string, mixed>  $typing  Characters typed and paste attempts blocked, keyed by question position.
+     * @param  array<int|string, mixed>  $files  File of each question that asks for one, keyed by question position.
      *
      * @throws ValidationException
      */
-    public function handle(User $student, Form $form, array $answers, array $typing = []): FormResponse
+    public function handle(User $student, Form $form, array $answers, array $typing = [], array $files = []): FormResponse
     {
         Gate::forUser($student)->authorize('view', $form->classroom);
         abort_unless($student->isStudent(), 403);
 
-        return DB::transaction(function () use ($student, $form, $answers, $typing) {
+        $stored = [];
+
+        try {
+            return $this->store($student, $form, $answers, $typing, $files, $stored);
+        } catch (Throwable $exception) {
+            // Without the answer nothing points to the files, so they cannot stay behind.
+            FormFile::delete($stored);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<int|string, mixed>  $answers
+     * @param  array<int|string, mixed>  $typing
+     * @param  array<int|string, mixed>  $files
+     * @param  list<string>  $stored  Paths of the files kept so far.
+     *
+     * @throws ValidationException
+     */
+    private function store(User $student, Form $form, array $answers, array $typing, array $files, array &$stored): FormResponse
+    {
+        return DB::transaction(function () use ($student, $form, $answers, $typing, $files, &$stored) {
             $form = Form::query()->lockForUpdate()->findOrFail($form->id);
 
             $existing = $form->responses()->where('user_id', $student->id)->first();
@@ -58,7 +85,14 @@ class SubmitFormResponse
                     : 'Este formulário ainda não foi publicado.']);
             }
 
-            $answers = $this->validated($form, $answers);
+            $answers = array_map(function (mixed $answer) use ($form, &$stored): mixed {
+                if ($answer instanceof UploadedFile) {
+                    $answer = FormFile::store($answer, $form);
+                    $stored[] = $answer['path'];
+                }
+
+                return $answer;
+            }, $this->validated($form, $answers, $files));
             $typing = $form->allow_paste ? null : $this->counters($form, $typing);
 
             $flagged = false;
@@ -82,11 +116,12 @@ class SubmitFormResponse
 
     /**
      * @param  array<int|string, mixed>  $answers
-     * @return list<int|list<int>|string|null>
+     * @param  array<int|string, mixed>  $files
+     * @return list<int|list<int>|string|UploadedFile|null>
      *
      * @throws ValidationException
      */
-    private function validated(Form $form, array $answers): array
+    private function validated(Form $form, array $answers, array $files): array
     {
         $data = [];
         $rules = [];
@@ -106,6 +141,13 @@ class SubmitFormResponse
             } elseif ($type === FormQuestionType::Choice) {
                 $data[$index] = $value === '' ? null : $value;
                 $rules[$key] = [$presence, 'integer', Rule::in(array_keys($question['options']))];
+            } elseif ($type === FormQuestionType::File) {
+                $data[$index] = ($files[$index] ?? null) instanceof UploadedFile ? $files[$index] : null;
+                $rules[$key] = [$presence, function (string $attribute, UploadedFile $file, Closure $fail): void {
+                    if ($problem = FormFile::problem($file)) {
+                        $fail($problem);
+                    }
+                }];
             } else {
                 $data[$index] = is_string($value) ? trim(str_replace(["\r\n", "\r"], "\n", $value)) : $value;
                 $rules[$key] = [$presence, 'string', 'max:'.$type->maxLength()];
@@ -131,6 +173,7 @@ class SubmitFormResponse
             $clean[] = match (FormQuestionType::from($question['type'])) {
                 FormQuestionType::Multiple => collect($value)->map(fn (mixed $option): int => (int) $option)->sort()->values()->all(),
                 FormQuestionType::Choice => $value === null ? null : (int) $value,
+                FormQuestionType::File => $value,
                 default => $value === null || $value === '' ? null : (string) $value,
             };
         }

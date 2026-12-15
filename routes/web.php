@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FormFileController;
 use App\Http\Controllers\PostAttachmentController;
 use App\Http\Middleware\RequireEmailConfirmation;
 use App\Http\Middleware\RequirePasswordChange;
@@ -54,6 +55,9 @@ Route::middleware(['auth', RequireEmailConfirmation::class, TrackLastSeen::class
     Route::livewire('/formularios/{form}', FormRespond::class)->whereNumber('form')->name('forms.show');
     Route::livewire('/formularios/{form}/editar', FormEditor::class)->whereNumber('form')->name('forms.edit');
     Route::livewire('/formularios/{form}/respostas', FormResults::class)->whereNumber('form')->name('forms.results');
+
+    Route::get('/formularios/{form}/respostas/{response}/arquivos/{question}', FormFileController::class)
+        ->whereNumber(['form', 'response', 'question'])->scopeBindings()->name('forms.file');
 
     Route::get('/publicacoes/{post}/arquivo', PostAttachmentController::class)->whereNumber('post')->name('posts.attachment');
 

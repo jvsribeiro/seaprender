@@ -24,6 +24,7 @@
             <textarea id="reflection-instructions" class="field-input" wire:model="reflectionInstructions" rows="3" maxlength="500" @error('reflectionInstructions') aria-invalid="true" aria-describedby="reflection-instructions-error" @enderror></textarea>
             @error('reflectionInstructions') <p id="reflection-instructions-error" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
         </div>
+        @include('livewire.classrooms.tools.counts', ['model' => 'reflectionCounts'])
         <x-ui.button type="submit" class="justify-self-start" wire:loading.attr="disabled" wire:target="publishReflection">Publicar reflexão</x-ui.button>
     </form>
 </div>

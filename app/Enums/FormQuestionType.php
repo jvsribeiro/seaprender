@@ -8,6 +8,7 @@ enum FormQuestionType: string
     case Multiple = 'multiple';
     case Short = 'short';
     case Essay = 'essay';
+    case File = 'file';
 
     public const MIN_OPTIONS = 2;
 
@@ -20,6 +21,7 @@ enum FormQuestionType: string
             self::Multiple => 'Assinalar várias',
             self::Short => 'Resposta curta',
             self::Essay => 'Texto',
+            self::File => 'Enviar arquivo',
         };
     }
 
@@ -30,6 +32,7 @@ enum FormQuestionType: string
             self::Multiple => 'O aluno pode marcar mais de uma alternativa.',
             self::Short => 'Resposta dissertativa de poucas linhas, com até 500 caracteres.',
             self::Essay => 'Texto mais longo, como uma redação ou um relato, com até 5000 caracteres.',
+            self::File => 'O aluno manda uma imagem, um PDF, um Word ou um PowerPoint.',
         };
     }
 
@@ -43,7 +46,7 @@ enum FormQuestionType: string
      */
     public function isText(): bool
     {
-        return ! $this->hasOptions();
+        return $this === self::Short || $this === self::Essay;
     }
 
     public function maxLength(): int
@@ -51,7 +54,7 @@ enum FormQuestionType: string
         return match ($this) {
             self::Short => 500,
             self::Essay => 5000,
-            self::Choice, self::Multiple => 0,
+            self::Choice, self::Multiple, self::File => 0,
         };
     }
 }

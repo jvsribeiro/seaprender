@@ -7,24 +7,16 @@ use App\Actions\RecordAuditLog;
 use App\Enums\PointRule;
 use App\Enums\PostType;
 use App\Models\Post;
-use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Query\Builder;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\ValidationException;
-use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
 
 class Participation extends Component
 {
-    use WithoutUrlPagination, WithPagination;
-
-    #[Locked]
-    public Post $post;
+    use ParticipatesInPost, WithoutUrlPagination, WithPagination;
 
     public string $liked = '';
 
@@ -36,10 +28,7 @@ class Participation extends Component
 
     public function mount(Post $post): void
     {
-        Gate::authorize('view', $post->classroom);
-        abort_unless($post->type->acceptsResponses(), 404);
-
-        $this->post = $post;
+        $this->enterPost($post);
 
         if ($post->type === PostType::Reflection && $this->user()->isStudent()) {
             $response = $this->responses()->where('user_id', $this->user()->id)->first();
@@ -74,6 +63,7 @@ class Participation extends Component
 
             if (! $alreadyResponded) {
                 $recordAuditLog->handle($user, 'post.reflection_submitted', $post, ['title' => $post->title]);
+                $this->dispatch('activities-changed');
             }
 
             return $awardAutomaticPoints->handle($post->classroom, $user->id, PointRule::ReflectionSubmitted, "post:{$post->id}", $post->title);
@@ -102,6 +92,7 @@ class Participation extends Component
 
             if ($voted > 0) {
                 $recordAuditLog->handle($this->user(), 'post.poll_voted', $post, ['title' => $post->title]);
+                $this->dispatch('activities-changed');
             }
 
             return $awardAutomaticPoints->handle($post->classroom, $this->user()->id, PointRule::PollVoted, "post:{$post->id}", $post->title);
@@ -110,38 +101,13 @@ class Participation extends Component
         $this->announcePoints($earned);
     }
 
-    /**
-     * The corner of the page refreshes the balance at once and plays the coin.
-     */
-    private function announcePoints(bool $earned): void
-    {
-        if ($earned) {
-            $this->dispatch('points-earned');
-            $this->dispatch('sfx', sound: 'coin');
-        }
-    }
-
-    public function close(RecordAuditLog $recordAuditLog): void
-    {
-        Gate::authorize('manage', $this->post->classroom);
-
-        DB::transaction(function () use ($recordAuditLog) {
-            $post = Post::query()->lockForUpdate()->findOrFail($this->post->id);
-            if ($post->closed_at === null) {
-                $post->closed_at = now();
-                $post->save();
-                $recordAuditLog->handle($this->user(), 'post.participation_closed', $post, ['title' => $post->title]);
-            }
-        });
-    }
-
     public function render(): View
     {
         $post = $this->post->refresh();
         Gate::authorize('view', $post->classroom);
 
         $canManage = Gate::allows('manage', $post->classroom);
-        $canRespond = $this->user()->isStudent() && $post->classroom->isActive() && $post->closed_at === null;
+        $canRespond = $this->user()->isStudent() && $this->isOpen($post);
         $isPoll = $post->type === PostType::Poll;
         $showResults = $isPoll && ($canManage || $post->closed_at !== null);
         $responses = $this->responses();
@@ -164,32 +130,5 @@ class Participation extends Component
                     ->paginate(10, ['post_responses.*', 'users.name'], 'reflections-'.$post->id)
                 : null,
         ]);
-    }
-
-    private function authorizeStudent(PostType $type): void
-    {
-        Gate::authorize('view', $this->post->classroom);
-        abort_unless($this->user()->isStudent() && $this->post->type === $type, 403);
-    }
-
-    private function lockOpenPost(): Post
-    {
-        $post = Post::query()->lockForUpdate()->findOrFail($this->post->id);
-        if ($post->closed_at !== null || ! $post->classroom->isActive()) {
-            throw ValidationException::withMessages(['response' => 'Esta participação está encerrada.']);
-        }
-
-        return $post;
-    }
-
-    private function responses(): Builder
-    {
-        return DB::table('post_responses')->where('post_id', $this->post->id);
-    }
-
-    private function user(): User
-    {
-        /** @var User */
-        return Auth::user();
     }
 }

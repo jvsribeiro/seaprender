@@ -82,9 +82,13 @@ final class ClassroomProgress
         }
     }
 
+    /**
+     * What the students wrote in the reflections, also in those that do not count as an activity.
+     */
     public static function reflections(Classroom $classroom): QueryBuilder
     {
-        return self::responses(self::kinds()['reflection'], $classroom);
+        return DB::table('post_responses')->join('posts', 'posts.id', '=', 'post_responses.post_id')
+            ->where('posts.classroom_id', $classroom->id)->where('posts.type', PostType::Reflection->value);
     }
 
     /**
@@ -101,7 +105,7 @@ final class ClassroomProgress
     /**
      * Everything a student is expected to do in the classroom, newest first.
      *
-     * @return Collection<int, array{key: string, kind: string, kindLabel: string, action: string, id: int, title: string, url: string, open: bool, published_at: ?CarbonInterface}>
+     * @return Collection<int, array{key: string, kind: string, kindLabel: string, action: string, id: int, title: string, url: string, open: bool, published_at: ?CarbonInterface, due_on: ?CarbonInterface}>
      */
     public static function activities(Classroom $classroom): Collection
     {
@@ -109,8 +113,10 @@ final class ClassroomProgress
 
         foreach (self::kinds() as $name => $kind) {
             $columns = ["{$kind['table']}.id", "{$kind['table']}.title", "{$kind['published_at']} as published_at"];
-            if ($kind['closed_at'] !== null) {
-                $columns[] = "{$kind['closed_at']} as closed_at";
+            foreach (['closed_at', 'due_on'] as $optional) {
+                if ($kind[$optional] !== null) {
+                    $columns[] = "{$kind[$optional]} as {$optional}";
+                }
             }
 
             foreach (self::published($kind)->where("{$kind['table']}.classroom_id", $classroom->id)->get($columns) as $row) {
@@ -124,6 +130,7 @@ final class ClassroomProgress
                     'url' => $kind['url']($classroom, (int) $row->id),
                     'open' => $classroom->isActive() && ($row->closed_at ?? null) === null,
                     'published_at' => $row->published_at ? Carbon::parse($row->published_at) : null,
+                    'due_on' => ($row->due_on ?? null) ? Carbon::parse($row->due_on) : null,
                 ]);
             }
         }
@@ -360,7 +367,8 @@ final class ClassroomProgress
      *
      * To track a new kind, such as the classroom forms, add one entry here: the table with the activities,
      * the constraint that leaves only the published ones, the table with one row per student who completed
-     * it and the link the student follows. Counts, checklists and reports all read this list.
+     * it and the link the student follows. Counts, checklists and reports all read this list. An activity
+     * announced on the mural stays out when the teacher says that its post does not count.
      *
      * @return array<string, array{
      *     label: string,
@@ -369,6 +377,7 @@ final class ClassroomProgress
      *     scope: Closure(QueryBuilder): mixed,
      *     published_at: string,
      *     closed_at: ?string,
+     *     due_on: ?string,
      *     responses: string,
      *     foreign: string,
      *     answered_at: string,
@@ -379,16 +388,16 @@ final class ClassroomProgress
      */
     private static function kinds(): array
     {
-        $muralPost = fn (Classroom $classroom, int $postId): string => route('classrooms.show', $classroom).'#post-'.$postId;
-
         return [
             'quiz' => [
                 'label' => 'Quiz',
                 'action' => 'Responder quiz',
                 'table' => 'quizzes',
-                'scope' => fn (QueryBuilder $query) => $query->where('quizzes.status', QuizStatus::Published->value),
+                'scope' => fn (QueryBuilder $query) => self::withoutUncounted($query, 'quizzes.id', 'posts.quiz_id')
+                    ->where('quizzes.status', QuizStatus::Published->value),
                 'published_at' => 'quizzes.published_at',
                 'closed_at' => null,
+                'due_on' => null,
                 'responses' => 'quiz_attempts',
                 'foreign' => 'quiz_id',
                 'answered_at' => 'quiz_attempts.created_at',
@@ -400,9 +409,11 @@ final class ClassroomProgress
                 'label' => 'Formulário',
                 'action' => 'Responder formulário',
                 'table' => 'forms',
-                'scope' => fn (QueryBuilder $query) => $query->whereIn('forms.status', [FormStatus::Published->value, FormStatus::Closed->value]),
+                'scope' => fn (QueryBuilder $query) => self::withoutUncounted($query, 'forms.id', 'posts.form_id')
+                    ->whereIn('forms.status', [FormStatus::Published->value, FormStatus::Closed->value]),
                 'published_at' => 'forms.published_at',
                 'closed_at' => 'forms.closed_at',
+                'due_on' => null,
                 'responses' => 'form_responses',
                 'foreign' => 'form_id',
                 'answered_at' => 'form_responses.created_at',
@@ -410,35 +421,45 @@ final class ClassroomProgress
                 'detail' => null,
                 'url' => fn (Classroom $classroom, int $formId): string => route('forms.show', $formId),
             ],
-            'reflection' => [
-                'label' => 'Reflexão',
-                'action' => 'Escrever reflexão',
-                'table' => 'posts',
-                'scope' => fn (QueryBuilder $query) => $query->where('posts.type', PostType::Reflection->value),
-                'published_at' => 'posts.created_at',
-                'closed_at' => 'posts.closed_at',
-                'responses' => 'post_responses',
-                'foreign' => 'post_id',
-                'answered_at' => 'post_responses.created_at',
-                'extra' => [],
-                'detail' => null,
-                'url' => $muralPost,
-            ],
-            'poll' => [
-                'label' => 'Votação',
-                'action' => 'Votar',
-                'table' => 'posts',
-                'scope' => fn (QueryBuilder $query) => $query->where('posts.type', PostType::Poll->value),
-                'published_at' => 'posts.created_at',
-                'closed_at' => 'posts.closed_at',
-                'responses' => 'post_responses',
-                'foreign' => 'post_id',
-                'answered_at' => 'post_responses.created_at',
-                'extra' => [],
-                'detail' => null,
-                'url' => $muralPost,
-            ],
+            'mural' => self::muralKind('Atividade', 'Abrir no mural', ...PostType::writable()),
+            'reflection' => self::muralKind('Reflexão', 'Escrever reflexão', PostType::Reflection),
+            'poll' => self::muralKind('Votação', 'Votar', PostType::Poll),
+            'word_cloud' => self::muralKind('Nuvem de palavras', 'Enviar palavras', PostType::WordCloud),
+            'review_cards' => self::muralKind('Cartões de revisão', 'Estudar os cartões', PostType::ReviewCards),
         ];
+    }
+
+    /**
+     * An activity the student completes on the mural itself: a row in post_responses says that it is done.
+     *
+     * @return array<string, mixed>
+     */
+    private static function muralKind(string $label, string $action, PostType ...$types): array
+    {
+        return [
+            'label' => $label,
+            'action' => $action,
+            'table' => 'posts',
+            'scope' => fn (QueryBuilder $query) => $query->whereIn('posts.type', array_column($types, 'value'))->where('posts.counts_as_activity', true),
+            'published_at' => 'posts.created_at',
+            'closed_at' => 'posts.closed_at',
+            'due_on' => 'posts.due_on',
+            'responses' => 'post_responses',
+            'foreign' => 'post_id',
+            'answered_at' => 'post_responses.created_at',
+            'extra' => [],
+            'detail' => null,
+            'url' => fn (Classroom $classroom, int $postId): string => route('classrooms.show', $classroom).'#post-'.$postId,
+        ];
+    }
+
+    /**
+     * Leave out the quizzes or forms whose post the teacher took off the activities.
+     */
+    private static function withoutUncounted(QueryBuilder $query, string $activity, string $announcedBy): QueryBuilder
+    {
+        return $query->whereNotExists(fn (QueryBuilder $posts) => $posts->from('posts')
+            ->whereColumn($announcedBy, $activity)->where('posts.counts_as_activity', false));
     }
 
     /**

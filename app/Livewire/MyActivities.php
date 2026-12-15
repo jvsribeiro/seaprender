@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\ClassroomProgress;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -21,6 +22,12 @@ class MyActivities extends Component
     {
         $this->listOpened = true;
     }
+
+    /**
+     * An activity done on this page moves the counter at once.
+     */
+    #[On('activities-changed')]
+    public function refreshProgress(): void {}
 
     public function render(): View
     {

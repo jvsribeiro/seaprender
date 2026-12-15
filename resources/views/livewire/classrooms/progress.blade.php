@@ -6,7 +6,7 @@
         <livewire:classrooms.student-activity :classroom="$classroom" :student-id="$selected" :key="'student-activity-'.$selected" />
     @elseif ($canManage)
         <x-ui.card title="Acompanhamento da turma">
-            <p class="mt-1 text-sm text-noite/80">Veja quem já fez os quizzes, as reflexões e as votações publicados nesta turma. Em "Ver desempenho" você confere, aluno por aluno, o que está feito, o que falta e de onde vieram os SenaCoins.</p>
+            <p class="mt-1 text-sm text-noite/80">Veja quem já fez as atividades desta turma: quizzes, formulários e os posts do mural que contam como atividade. Em "Ver desempenho" você confere, aluno por aluno, o que está feito, o que falta e de onde vieram os SenaCoins.</p>
         </x-ui.card>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -133,7 +133,7 @@
 
         <x-ui.card title="O que falta fazer">
             @if ($checklist['total'] === 0)
-                <x-ui.empty title="Nenhuma atividade por enquanto">Quando a turma tiver um quiz, uma reflexão ou uma votação, a lista aparece aqui.</x-ui.empty>
+                <x-ui.empty title="Nenhuma atividade por enquanto">Quando a turma tiver um quiz, um formulário ou outra atividade no mural, a lista aparece aqui.</x-ui.empty>
             @elseif ($checklist['pending']->isEmpty() && $checklist['missed']->isNotEmpty())
                 <p class="mt-1 text-sm text-noite/80">Nenhuma atividade aberta espera por você agora.</p>
             @elseif ($checklist['pending']->isEmpty())
@@ -146,6 +146,9 @@
                             <div class="min-w-0 flex-1 basis-56">
                                 <x-ui.badge tone="muted">{{ $activity['kindLabel'] }}</x-ui.badge>
                                 <p class="mt-1 wrap-anywhere font-semibold">{{ $activity['title'] }}</p>
+                                @if ($activity['due_on'])
+                                    <p class="text-sm text-noite/80">Entrega até {{ $activity['due_on']->format('d/m/Y') }}</p>
+                                @endif
                             </div>
                             <a href="{{ $activity['url'] }}" class="btn-px btn-sm">{{ $activity['action'] }}<span class="sr-only">: {{ $activity['title'] }}</span></a>
                         </li>

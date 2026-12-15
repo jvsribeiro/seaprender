@@ -13,7 +13,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 basis-56">
                 <h2 id="minhas-atividades-titulo" class="font-marca text-xl font-semibold text-azul">Atividades feitas</h2>
-                <p class="mt-1 text-sm text-noite/80">Quiz, formulário, reflexão e votação de todas as suas turmas.</p>
+                <p class="mt-1 text-sm text-noite/80">Tudo o que os professores pediram para fazer em todas as suas turmas.</p>
             </div>
             <x-ui.button variant="secondary" x-on:click="$refs.dialog.close()">Fechar</x-ui.button>
         </div>
@@ -21,7 +21,7 @@
         @if ($lists === null)
             <p class="mt-4 text-sm" role="status">Carregando as suas atividades…</p>
         @elseif ($lists['total'] === 0)
-            <x-ui.empty title="Nenhuma atividade por enquanto">Quando o professor publicar um quiz, um formulário, uma reflexão ou uma votação, ela aparece aqui.</x-ui.empty>
+            <x-ui.empty title="Nenhuma atividade por enquanto">Quando o professor publicar um quiz, um formulário ou outra atividade no mural, ela aparece aqui.</x-ui.empty>
         @else
             <p class="mt-4 font-semibold">Você fez {{ $lists['done']->count() }} de {{ $lists['total'] }}.</p>
 
@@ -35,7 +35,12 @@
                             <div class="min-w-0 flex-1 basis-56">
                                 <x-ui.badge tone="muted">{{ $activity['kindLabel'] }}</x-ui.badge>
                                 <p class="mt-1 wrap-anywhere font-semibold">{{ $activity['title'] }}</p>
-                                <p class="text-sm text-noite/80">{{ $activity['classroom'] }}</p>
+                                <p class="text-sm text-noite/80">
+                                    {{ $activity['classroom'] }}
+                                    @if ($activity['due_on'])
+                                        <span aria-hidden="true">·</span> <span class="font-semibold">Entrega até {{ $activity['due_on']->format('d/m/Y') }}</span>
+                                    @endif
+                                </p>
                             </div>
                             <a href="{{ $activity['url'] }}" class="btn-px btn-sm">{{ $activity['action'] }}<span class="sr-only">: {{ $activity['title'] }}</span></a>
                         </li>

@@ -34,6 +34,24 @@ interface LessonAssistant
     public function post(string $instructions, LessonMaterial $material): array;
 
     /**
+     * Draft a study tip for the mural from what the teacher says about the subject, the lesson file or both.
+     *
+     * @return array{title: string, body: string}
+     *
+     * @throws AssistantException
+     */
+    public function tip(string $subject, ?LessonMaterial $material = null): array;
+
+    /**
+     * Draft review cards, with a question or a term on the front and the answer on the back.
+     *
+     * @return list<array{front: string, back: string}>
+     *
+     * @throws AssistantException
+     */
+    public function cards(string $subject, int $count, ?LessonMaterial $material = null): array;
+
+    /**
      * Rewrite a mural draft so it reads clearly for the class, without adding facts.
      *
      * @throws AssistantException

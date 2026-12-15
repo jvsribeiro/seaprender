@@ -1,4 +1,6 @@
 @use('App\Enums\FormQuestionType')
+@use('App\Support\FormFile')
+@use('App\Support\UploadLimit')
 
 @php
     $hasText = $questions->contains(fn (array $question) => $question['type']->isText());
@@ -55,7 +57,7 @@
             @php
                 $type = $question['type'];
                 $answer = $response?->answers[$index] ?? null;
-                $chosen = collect($answer)->map(fn (mixed $option): int => (int) $option)->all();
+                $chosen = $type->hasOptions() ? collect($answer)->map(fn (mixed $option): int => (int) $option)->all() : [];
             @endphp
             <fieldset class="card min-w-0" wire:key="form-question-{{ $index }}" aria-describedby="form-prompt-{{ $index }}">
                 <legend class="sr-only">Pergunta {{ $loop->iteration }}</legend>
@@ -100,6 +102,42 @@
                     @if ($response && ($answer === null || $answer === []))
                         <p class="mt-2 text-sm text-noite/75">Você deixou esta pergunta sem resposta.</p>
                     @endif
+                @elseif ($type === FormQuestionType::File && $canAnswer)
+                    @php($file = $files[$index] ?? null)
+                    <div class="mt-3" x-data="fileAnswer({{ FormFile::maxKilobytes() }})" x-bind="guard">
+                        <label for="form-answer-{{ $index }}" class="mb-1 block text-sm font-semibold">{{ $file ? 'Trocar o arquivo' : 'Escolha o arquivo' }}<span class="sr-only"> da pergunta {{ $loop->iteration }}</span></label>
+                        <input
+                            id="form-answer-{{ $index }}"
+                            type="file"
+                            class="field-input"
+                            accept="{{ FormFile::accept() }}"
+                            wire:model="files.{{ $index }}"
+                            aria-describedby="form-prompt-{{ $index }} form-help-{{ $index }}"
+                            @required($question['required'] && ! $file)
+                            @if ($errors->hasAny(["answers.{$index}", "files.{$index}"])) aria-invalid="true" @endif
+                        >
+                        <p id="form-help-{{ $index }}" class="mt-1 text-sm text-noite/75">{{ FormFile::help() }}</p>
+                        <p class="mt-2 text-sm font-medium text-erro" role="alert" x-show="tooBig" x-cloak>O arquivo <span class="wrap-anywhere" x-text="tooBig"></span> passou do limite de {{ FormFile::limit() }}. Escolha um menor.</p>
+                        <p class="mt-2 text-sm font-semibold" role="status" wire:loading wire:target="files.{{ $index }}">Enviando o arquivo…</p>
+                        @if ($file)
+                            <div class="form-file mt-3" role="status" wire:loading.remove wire:target="files.{{ $index }}">
+                                <x-pixel name="check" class="w-8 shrink-0" on-light />
+                                <p class="min-w-0 flex-1 basis-48 wrap-anywhere"><span class="font-semibold">{{ $file->getClientOriginalName() }}</span> <span class="text-sm">({{ UploadLimit::size($file->getSize()) }}) está pronto. Clique em Enviar respostas para entregar.</span></p>
+                                <button type="button" class="btn-quiet text-sm text-erro" wire:click="removeFile({{ $index }})" x-on:click="clear()">Tirar arquivo</button>
+                            </div>
+                        @endif
+                        @error("files.{$index}")
+                            <p class="mt-2 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @elseif ($type === FormQuestionType::File && $response)
+                    @if ($response->fileAt($index))
+                        <x-form-file class="mt-3" :response="$response" :index="$index" preview />
+                    @else
+                        <p class="mt-2 text-sm text-noite/75">Você deixou esta pergunta sem arquivo.</p>
+                    @endif
+                @elseif ($type === FormQuestionType::File)
+                    <p class="mt-3 bg-creme p-3 text-sm">Campo para o aluno enviar um arquivo. {{ FormFile::help() }}</p>
                 @elseif ($canAnswer)
                     <div class="mt-3" x-data="{{ $allowPaste ? 'freeText' : 'typedOnly('.$index.')' }}">
                         <label for="form-answer-{{ $index }}" class="sr-only">Sua resposta para a pergunta {{ $loop->iteration }}</label>
@@ -150,7 +188,7 @@
                 <p class="alert" role="alert">Algumas respostas precisam de atenção. Revise as perguntas marcadas e envie de novo.</p>
             @endif
             <div class="flex flex-wrap items-center gap-3">
-                <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="submit">Enviar respostas</x-ui.button>
+                <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="{{ $uploads }}">Enviar respostas</x-ui.button>
                 <p class="text-sm text-noite/75">Depois de enviar não dá para alterar.</p>
             </div>
         @endif

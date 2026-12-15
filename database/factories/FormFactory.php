@@ -42,6 +42,16 @@ class FormFactory extends Factory
         return $this->state(['status' => FormStatus::Closed, 'published_at' => now(), 'closed_at' => now()]);
     }
 
+    /**
+     * A single question that asks for a file.
+     */
+    public function askingForFile(bool $required = true): static
+    {
+        return $this->state(['questions' => [
+            ['type' => 'file', 'prompt' => 'Envie o seu trabalho.', 'required' => $required, 'options' => []],
+        ]]);
+    }
+
     public function allowingPaste(): static
     {
         return $this->state(['allow_paste' => true]);

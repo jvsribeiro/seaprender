@@ -18,6 +18,8 @@ class PublishPost
     public function __construct(private RecordAuditLog $recordAuditLog) {}
 
     /**
+     * Publish on the mural. Without "counts_as_activity", the type of the post decides whether it counts as an activity.
+     *
      * @param  array<string, mixed>  $attributes
      *
      * @throws ValidationException
@@ -27,6 +29,8 @@ class PublishPost
         if (! $classroom->isActive()) {
             throw ValidationException::withMessages(['classroom' => 'Reative a turma para publicar.']);
         }
+
+        $attributes['counts_as_activity'] ??= $attributes['type']->countsAsActivityByDefault();
 
         $key = array_intersect_key($attributes, array_flip(['tool_key', 'live_quiz_id']));
         if ($key !== []) {

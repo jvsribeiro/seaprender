@@ -138,6 +138,8 @@
                                 <div><button type="button" class="btn-quiet text-sm text-azul" wire:click="addOption({{ $index }})">Adicionar alternativa</button></div>
                             @endif
                         </div>
+                    @elseif ($type === \App\Enums\FormQuestionType::File)
+                        <p class="bg-creme p-3 text-sm">O aluno escolhe um arquivo do celular ou do computador e manda com as respostas. {{ \App\Support\FormFile::help() }} Só você e o aluno que enviou conseguem abrir.</p>
                     @else
                         <p class="bg-creme p-3 text-sm">O aluno escreve até {{ $type->maxLength() }} caracteres. {{ $allowPaste ? 'Copiar e colar estão liberados neste formulário.' : 'Copiar, colar e arrastar texto ficam bloqueados neste campo.' }}</p>
                     @endif

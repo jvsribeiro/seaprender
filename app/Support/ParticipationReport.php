@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * How much the students take part in their classrooms, for the administrator.
  *
- * Taking part means doing the activities the teacher published: quizzes, forms, reflections and polls,
- * counted the same way as the Progresso tab of the classroom.
+ * Taking part means doing what the teacher published as an activity, such as quizzes, forms, reflections and
+ * polls, counted the same way as the Progresso tab of the classroom.
  */
 final class ParticipationReport
 {

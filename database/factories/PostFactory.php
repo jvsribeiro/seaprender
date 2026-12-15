@@ -24,6 +24,7 @@ class PostFactory extends Factory
             'type' => PostType::Announcement,
             'title' => 'Publicação '.fake()->unique()->numberBetween(100, 999),
             'body' => fake()->sentence(),
+            'counts_as_activity' => fn (array $attributes): bool => $attributes['type']->countsAsActivityByDefault(),
         ];
     }
 }

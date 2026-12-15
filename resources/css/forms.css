@@ -60,6 +60,28 @@
         accent-color: var(--color-azul);
     }
 
+    /* File sent in an answer: picture on top when there is one, then name, size and button. */
+    .form-file {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.75rem;
+        background: var(--color-creme);
+        border-left: 6px solid var(--color-azul);
+    }
+
+    .form-file-picture {
+        flex-basis: 100%;
+    }
+
+    .form-file-picture img {
+        max-width: 100%;
+        max-height: 22rem;
+        background: #fff;
+        border: 2px solid var(--color-noite);
+    }
+
     .form-answer-text {
         padding: 0.75rem;
         overflow-wrap: anywhere;

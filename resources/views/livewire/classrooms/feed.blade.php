@@ -1,10 +1,14 @@
-<div class="grid grid-cols-1 gap-5">
+<div class="grid grid-cols-1 gap-5" x-data="muralLinks" x-on:hashchange.window="openLinkedPost()">
     @error('classroom')
         <p class="alert" role="alert">{{ $message }}</p>
     @enderror
 
     @if ($canManage && $classroom->isActive())
         @if ($composing)
+            @php
+                $tipWithAi = $aiAvailable && $type === 'tip';
+                $fileFirst = $aiAvailable && $aiFromFile && ! $tipWithAi;
+            @endphp
             <form wire:submit="publish" class="card grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <h2 class="font-marca text-xl font-semibold text-azul sm:col-span-2">Nova publicação</h2>
 
@@ -19,7 +23,9 @@
                     @error('type') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
                 </fieldset>
 
-                @if ($aiAvailable && $aiFromFile)
+                @if ($tipWithAi)
+                    @include('livewire.classrooms.feed-tip')
+                @elseif ($fileFirst)
                     @include('livewire.classrooms.feed-attachment')
                 @endif
 
@@ -60,16 +66,28 @@
                     </select>
                 </div>
 
-                @if (in_array($type, ['activity', 'exercise']))
-                    <x-ui.input name="dueOn" label="Entrega" type="date" />
+                @if ($asksDueDate)
+                    <x-ui.input name="dueOn" label="Entrega (opcional)" type="date" />
                 @endif
+
+                <fieldset class="sm:col-span-2">
+                    <legend class="mb-1 block text-sm font-semibold">É uma atividade?</legend>
+                    <label class="flex items-start gap-2">
+                        <input type="checkbox" class="mt-1 size-4 shrink-0 accent-azul" wire:model.live="countsAsActivity" aria-describedby="countsAsActivity-ajuda">
+                        <span>Contar como atividade</span>
+                    </label>
+                    <p id="countsAsActivity-ajuda" class="mt-1 text-sm text-noite/75" aria-live="polite">
+                        {{ $countsAsActivity
+                            ? 'Entra nas "Atividades feitas" do aluno, que marca quando terminar. Você vê quem já fez.'
+                            : 'Fica no mural só para ler: não entra no progresso dos alunos.' }}
+                    </p>
+                </fieldset>
 
                 <div class="sm:col-span-2"><x-ui.input name="url" label="{{ $type === 'link' ? 'Link' : 'Link (opcional)' }}" type="url" placeholder="https://" /></div>
 
-                @unless ($aiAvailable && $aiFromFile)
+                @unless ($fileFirst)
                     @include('livewire.classrooms.feed-attachment')
                 @endunless
-
 
                 <fieldset class="sm:col-span-2">
                     <legend class="mb-1 block text-sm font-semibold">Vale SenaCoin?</legend>
@@ -90,7 +108,7 @@
                 </fieldset>
 
                 <div class="flex flex-wrap gap-3 sm:col-span-2">
-                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="attachment,publish,enrichWithAi,draftFromFile">Publicar</x-ui.button>
+                    <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="attachment,publish,enrichWithAi,draftFromFile,draftTip">Publicar</x-ui.button>
                     <x-ui.button variant="secondary" wire:click="$set('composing', false)">Cancelar</x-ui.button>
                 </div>
             </form>
@@ -103,6 +121,7 @@
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button wire:click="compose">Nova publicação</x-ui.button>
                     @if ($aiAvailable)
+                        <button type="button" class="ai-button" wire:click="composeTip"><span aria-hidden="true">✨</span> Dica da matéria com IA</button>
                         <button type="button" class="ai-button" wire:click="compose(true)"><span aria-hidden="true">✨</span> Post com IA a partir de arquivo</button>
                     @endif
                     <x-ui.button variant="secondary" :href="route('quizzes.create', $classroom)">Criar quiz</x-ui.button>
@@ -181,6 +200,9 @@
                                 <span class="post-pin"><span aria-hidden="true">📌</span> Fixado</span>
                             @endif
                             <span>{{ $post->liveQuiz?->isQuestionGame() ? 'Se Pergunta' : $post->type->label() }}</span>
+                            @if ($post->counts_as_activity)
+                                <span class="post-counts">Conta como atividade</span>
+                            @endif
                             @if ($post->subject)
                                 <span>{{ $post->subject->name }}</span>
                             @endif
@@ -199,6 +221,11 @@
                                 <button type="button" class="post-menu-item" wire:click="togglePin({{ $post->id }})" wire:loading.attr="disabled" wire:target="togglePin({{ $post->id }})">
                                     {{ $post->pinned_at ? 'Desafixar' : 'Fixar no topo' }}<span class="sr-only"> {{ $post->title }}</span>
                                 </button>
+                                @if ($post->type->canCountAsActivity())
+                                    <button type="button" class="post-menu-item" wire:click="toggleActivity({{ $post->id }})" wire:loading.attr="disabled" wire:target="toggleActivity({{ $post->id }})" x-on:click="open = false">
+                                        {{ $post->counts_as_activity ? 'Não contar como atividade' : 'Contar como atividade' }}<span class="sr-only">: {{ $post->title }}</span>
+                                    </button>
+                                @endif
                                 @if ($post->form_id)
                                     <a class="post-menu-item" href="{{ route('classrooms.show', [$classroom, 'aba' => 'formularios']) }}" wire:navigate>Gerenciar formulário</a>
                                 @else
@@ -206,8 +233,10 @@
                                         <x-slot:trigger>
                                             <button type="button" class="post-menu-item text-erro">Remover<span class="sr-only"> {{ $post->title }}</span></button>
                                         </x-slot:trigger>
-                                        @if ($post->type->acceptsResponses())
+                                        @if ($post->type->participation())
                                             A publicação e as respostas recebidas serão apagadas.
+                                        @elseif ($post->isCheckedOffByStudent())
+                                            Ela some do mural e do progresso dos alunos, e o arquivo é apagado.
                                         @else
                                             Ela some do mural e o arquivo é apagado.
                                         @endif
@@ -248,8 +277,12 @@
                     </div>
                 @endif
 
-                @if ($post->type->acceptsResponses())
-                    <livewire:classrooms.participation :post="$post" :key="'participation-'.$post->id" />
+                @if ($post->type->participation())
+                    <livewire:dynamic-component :is="$post->type->participation()" :post="$post" :key="'participation-'.$post->id" />
+                @endif
+
+                @if ($isStudent && $post->isCheckedOffByStudent())
+                    @include('livewire.classrooms.feed-done')
                 @endif
 
                 <div class="post-foot">
@@ -285,6 +318,10 @@
                         @endif
                     @endif
                 </div>
+
+                @if ($canManage && $post->isCheckedOffByStudent())
+                    @include('livewire.classrooms.feed-done')
+                @endif
 
                 @if ($canManage)
                     @php

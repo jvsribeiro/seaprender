@@ -47,6 +47,24 @@ class Tools extends Component
     ];
 
     /**
+     * @var list<array{label: string, question: string}>
+     */
+    public const CLOUD_TEMPLATES = [
+        ['label' => 'Antes da aula', 'question' => 'O que vem à sua cabeça quando você pensa no tema de hoje?'],
+        ['label' => 'O que ficou', 'question' => 'Quais palavras resumem a aula de hoje?'],
+        ['label' => 'Como você está', 'question' => 'Como você está chegando hoje? Responda em uma palavra.'],
+    ];
+
+    /**
+     * @var list<array{label: string, title: string, instructions: string}>
+     */
+    public const BOX_TEMPLATES = [
+        ['label' => 'Aula de hoje', 'title' => 'Dúvidas da aula de hoje', 'instructions' => 'Escreva o que não ficou claro. Toda pergunta ajuda alguém.'],
+        ['label' => 'Antes da prova', 'title' => 'Dúvidas para a prova', 'instructions' => 'Mande o que você quer revisar antes da prova.'],
+        ['label' => 'Projeto', 'title' => 'Dúvidas do projeto', 'instructions' => 'Conte onde você travou e o que já tentou.'],
+    ];
+
+    /**
      * Tiles of the launcher, in the order a lesson usually needs them.
      * The key is the hash that opens the tool and the view is its panel under tools/.
      *
@@ -60,6 +78,9 @@ class Tools extends Component
         ['key' => 'placar', 'view' => 'scoreboard', 'name' => 'Placar de equipes', 'hint' => 'Conta os pontos de 2 a 6 equipes.', 'icon' => 'podium'],
         ['key' => 'grupos', 'view' => 'groups', 'name' => 'Formar grupos', 'hint' => 'Divide a turma em grupos aleatórios.', 'icon' => 'users'],
         ['key' => 'votacao', 'view' => 'poll', 'name' => 'Votação rápida', 'hint' => 'Pergunta à turma e mostra os votos.', 'icon' => 'check'],
+        ['key' => 'nuvem', 'view' => 'word-cloud', 'name' => 'Nuvem de palavras', 'hint' => 'Junta as palavras da turma em uma nuvem.', 'icon' => 'words'],
+        ['key' => 'duvidas', 'view' => 'question-box', 'name' => 'Caixa de dúvidas', 'hint' => 'Recebe perguntas sem mostrar nomes.', 'icon' => 'question'],
+        ['key' => 'cartoes', 'view' => 'review-cards', 'name' => 'Cartões de revisão', 'hint' => 'Frente e verso para o aluno estudar.', 'icon' => 'cards'],
         ['key' => 'reflexao', 'view' => 'reflection', 'name' => 'Reflexão', 'hint' => 'Recolhe o que cada aluno aprendeu.', 'icon' => 'scroll'],
         ['key' => 'quiz-ao-vivo', 'view' => 'live-quiz', 'name' => 'Quiz ao vivo', 'hint' => 'Abre uma sala para jogar um quiz.', 'icon' => 'trophy'],
     ];
@@ -106,9 +127,21 @@ class Tools extends Component
 
     public string $reflectionInstructions = '';
 
+    public bool $reflectionCounts = true;
+
     public string $pollQuestion = '';
 
     public string $pollOptions = '';
+
+    public bool $pollCounts = true;
+
+    public string $cloudQuestion = '';
+
+    public bool $cloudCounts = true;
+
+    public string $boxTitle = '';
+
+    public string $boxInstructions = '';
 
     public string $groupCount = '2';
 
@@ -147,6 +180,7 @@ class Tools extends Component
             'type' => PostType::Reflection,
             'title' => $data['reflectionTitle'],
             'body' => $data['reflectionInstructions'] ?: null,
+            'counts_as_activity' => $this->reflectionCounts,
         ]);
 
         $this->dispatch('toast', message: 'Reflexão publicada no mural.');
@@ -175,9 +209,45 @@ class Tools extends Component
             'type' => PostType::Poll,
             'title' => $data['pollQuestion'],
             'poll_options' => $options->all(),
+            'counts_as_activity' => $this->pollCounts,
         ]);
 
         $this->dispatch('toast', message: 'Votação publicada no mural.');
+        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+    }
+
+    public function publishWordCloud(PublishPost $publishPost): void
+    {
+        $this->authorizeActiveClass();
+
+        $data = $this->validate(['cloudQuestion' => ['required', 'string', 'max:160']], [], ['cloudQuestion' => 'pergunta']);
+
+        $publishPost->handle($this->user(), $this->classroom, [
+            'type' => PostType::WordCloud,
+            'title' => $data['cloudQuestion'],
+            'counts_as_activity' => $this->cloudCounts,
+        ]);
+
+        $this->dispatch('toast', message: 'Nuvem publicada no mural.');
+        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+    }
+
+    public function publishQuestionBox(PublishPost $publishPost): void
+    {
+        $this->authorizeActiveClass();
+
+        $data = $this->validate([
+            'boxTitle' => ['required', 'string', 'max:160'],
+            'boxInstructions' => ['nullable', 'string', 'max:500'],
+        ], [], ['boxTitle' => 'título', 'boxInstructions' => 'orientação']);
+
+        $publishPost->handle($this->user(), $this->classroom, [
+            'type' => PostType::QuestionBox,
+            'title' => $data['boxTitle'],
+            'body' => $data['boxInstructions'] ?: null,
+        ]);
+
+        $this->dispatch('toast', message: 'Caixa de dúvidas publicada no mural.');
         $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
     }
 
@@ -321,6 +391,8 @@ class Tools extends Component
             'pointPresets' => $active && $this->drawnId !== null ? $this->pointPresets() : [],
             'pollTemplates' => self::POLL_TEMPLATES,
             'reflectionTemplates' => self::REFLECTION_TEMPLATES,
+            'cloudTemplates' => self::CLOUD_TEMPLATES,
+            'boxTemplates' => self::BOX_TEMPLATES,
         ]);
     }
 

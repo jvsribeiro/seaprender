@@ -14,15 +14,17 @@ use App\Models\Enrollment;
 use App\Models\FormResponse;
 use App\Models\Post;
 use App\Models\User;
-use App\Support\Ai\AssistantException;
-use App\Support\Ai\AssistantQuota;
-use App\Support\Ai\LessonMaterial;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
 use Livewire\Component;
@@ -31,7 +33,11 @@ use Livewire\WithPagination;
 
 class Feed extends Component
 {
-    use WithFileUploads, WithPagination;
+    use DraftsPostsWithAi, WithFileUploads, WithPagination;
+
+    public const MAX_ATTACHMENT_KILOBYTES = 12288;
+
+    private const PER_PAGE = 10;
 
     #[Locked]
     public Classroom $classroom;
@@ -44,21 +50,15 @@ class Feed extends Component
 
     public string $body = '';
 
-    /** Draft as it was before the AI rewrote it, kept so the teacher can undo. */
-    public ?string $bodyBeforeAi = null;
-
-    /** Title before the AI wrote a post from a file. */
-    public ?string $titleBeforeAi = null;
-
-    /** The composer opened to write the post from a lesson file with AI: the file comes first. */
-    public bool $aiFromFile = false;
-
-    /** What the teacher wants the AI to stress in the post (optional). */
-    public string $aiPostPrompt = '';
-
     public string $url = '';
 
     public string $dueOn = '';
+
+    /** Whether the students have to do something with the post: it then enters their progress. */
+    public bool $countsAsActivity = false;
+
+    /** The teacher already answered the question above, so changing the type does not answer it again. */
+    public bool $choseActivity = false;
 
     public string $subjectId = '';
 
@@ -86,12 +86,31 @@ class Feed extends Component
         $this->resetPage('mural');
     }
 
+    public function updatedType(): void
+    {
+        if (! $this->choseActivity) {
+            $this->countsAsActivity = PostType::tryFrom($this->type)?->countsAsActivityByDefault() ?? false;
+        }
+    }
+
+    public function updatedCountsAsActivity(): void
+    {
+        $this->choseActivity = true;
+    }
+
     public function compose(bool $withAi = false): void
     {
         Gate::authorize('manage', $this->classroom);
 
         $this->composing = true;
         $this->aiFromFile = $withAi;
+    }
+
+    public function composeTip(): void
+    {
+        $this->compose();
+        $this->type = PostType::Tip->value;
+        $this->updatedType();
     }
 
     public function publish(PublishPost $publishPost): void
@@ -109,12 +128,13 @@ class Feed extends Component
                 Rule::requiredIf($this->type === PostType::Slide->value && $this->url === ''),
                 'nullable',
                 'file',
-                'mimes:pdf,ppt,pptx,doc,docx,xls,xlsx,txt,png,jpg,jpeg,zip',
-                'max:12288',
+                $this->attachmentTypeRule(),
+                'max:'.self::MAX_ATTACHMENT_KILOBYTES,
             ],
             ...($this->rewardInteraction ? ['interactionPoints' => ['required', 'integer', 'between:1,'.PointRule::MAX_POINTS]] : []),
         ], [
             'attachment.required' => 'Envie um arquivo ou informe um link.',
+            'attachment.mimetypes' => 'Esse arquivo não parece ser do Word, do PowerPoint ou do Excel.',
         ], [
             'title' => 'título',
             'body' => 'texto',
@@ -130,14 +150,29 @@ class Feed extends Component
             'title' => $this->title,
             'body' => $this->body ?: null,
             'url' => $this->url ?: null,
-            'due_on' => $this->dueOn ?: null,
+            'due_on' => $this->asksDueDate() && $this->dueOn !== '' ? $this->dueOn : null,
+            'counts_as_activity' => $this->countsAsActivity,
             'subject_id' => $this->subjectId ?: null,
             'interaction_points' => $this->rewardInteraction ? (int) $this->interactionPoints : 0,
         ], $this->attachment);
 
-        $this->reset('composing', 'type', 'title', 'body', 'bodyBeforeAi', 'titleBeforeAi', 'aiFromFile', 'aiPostPrompt', 'url', 'dueOn', 'subjectId', 'attachment', 'rewardInteraction', 'interactionPoints');
+        $this->removeTipFile();
+        $this->reset('composing', 'type', 'title', 'body', 'bodyBeforeAi', 'titleBeforeAi', 'aiFromFile', 'aiPostPrompt', 'tipSubject', 'url', 'dueOn', 'countsAsActivity', 'choseActivity', 'subjectId', 'attachment', 'rewardInteraction', 'interactionPoints');
         $this->resetPage('mural');
         $this->dispatch('toast', message: 'Publicado no mural.');
+    }
+
+    /**
+     * Word, PowerPoint and Excel files from before 2007 share one container, and the server often recognizes only
+     * the container. The extension says which program it is, and the content only has to be one of those.
+     */
+    private function attachmentTypeRule(): string
+    {
+        $isOldOffice = in_array(Str::lower((string) $this->attachment?->getClientOriginalExtension()), ['doc', 'ppt', 'xls'], true);
+
+        return $isOldOffice
+            ? 'mimetypes:application/msword,application/vnd.ms-powerpoint,application/vnd.ms-excel,application/vnd.ms-office,application/CDFV2,application/x-ole-storage'
+            : 'mimes:pdf,pptx,docx,xlsx,txt,png,jpg,jpeg,zip';
     }
 
     public function removePost(int $postId, RemovePost $removePost): void
@@ -158,95 +193,71 @@ class Feed extends Component
     }
 
     /**
-     * Rewrite the draft with AI. The result only replaces the text in the composer: publishing stays a teacher's click.
+     * Start or stop counting a post as an activity. What the students already did stays saved, so counting
+     * it again brings their progress back.
      */
-    public function enrichWithAi(LessonAssistant $assistant, RecordAuditLog $recordAuditLog): void
+    public function toggleActivity(int $postId, RecordAuditLog $recordAuditLog): void
     {
         Gate::authorize('manage', $this->classroom);
 
-        abort_unless($assistant->isAvailable(), 404);
+        $post = $this->classroom->posts()->findOrFail($postId);
+        abort_unless($post->type->canCountAsActivity(), 422);
 
-        $this->validate([
-            'title' => ['nullable', 'string', 'max:160'],
-            'body' => ['nullable', 'string', 'max:5000'],
-        ], [], ['title' => 'título', 'body' => 'texto']);
+        $post->counts_as_activity = ! $post->counts_as_activity;
+        $post->save();
 
-        if (trim($this->title.$this->body) === '') {
-            $this->addError('body', 'Escreva um título ou um rascunho para a IA melhorar.');
-
-            return;
-        }
-
-        try {
-            AssistantQuota::spend($this->user());
-            set_time_limit(120);
-
-            $enriched = $assistant->enrich($this->title, $this->body);
-        } catch (AssistantException $exception) {
-            $this->addError('body', $exception->getMessage());
-
-            return;
-        }
-
-        $recordAuditLog->handle($this->user(), 'classroom.ai_used', $this->classroom, ['kind' => 'texto do mural']);
-
-        $this->bodyBeforeAi = $this->body;
-        $this->titleBeforeAi = null;
-        $this->body = $enriched;
-        $this->dispatch('toast', message: 'Texto melhorado. Revise antes de publicar.');
+        $recordAuditLog->handle($this->user(), $post->counts_as_activity ? 'post.activity_on' : 'post.activity_off', $post, ['title' => $post->title]);
+        $this->dispatch('toast', message: $post->counts_as_activity ? 'Esta publicação agora conta como atividade.' : 'Esta publicação não conta mais como atividade.');
     }
 
     /**
-     * Write the post from the lesson file chosen in the composer. The draft only fills the title and the
-     * text: the teacher reviews it, and publishing, with the file attached, stays a teacher's click.
+     * The student says that an activity without questions, such as a reading, is done.
      */
-    public function draftFromFile(LessonAssistant $assistant, RecordAuditLog $recordAuditLog): void
+    public function markDone(int $postId, RecordAuditLog $recordAuditLog): void
     {
-        Gate::authorize('manage', $this->classroom);
+        $post = $this->activityOfStudent($postId);
 
-        abort_unless($assistant->isAvailable(), 404);
+        $marked = DB::table('post_responses')->insertOrIgnore([
+            'post_id' => $post->id,
+            'user_id' => $this->user()->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
 
-        $this->validate([
-            'attachment' => ['required', 'file', 'extensions:'.implode(',', LessonMaterial::EXTENSIONS), 'max:'.LessonMaterial::MAX_KILOBYTES],
-            'aiPostPrompt' => ['nullable', 'string', 'max:500'],
-        ], [
-            'attachment.required' => 'Escolha o arquivo da aula para a IA ler.',
-            'attachment.extensions' => 'A IA lê PDF, Word (.docx), PowerPoint (.pptx) ou arquivo de texto.',
-        ], ['attachment' => 'arquivo', 'aiPostPrompt' => 'pedido']);
+        if ($marked > 0) {
+            $recordAuditLog->handle($this->user(), 'post.activity_done', $post, ['title' => $post->title]);
+            $this->dispatch('sfx', sound: 'pop');
+            $this->dispatch('activities-changed');
+        }
+    }
 
-        try {
-            AssistantQuota::spend($this->user());
-            set_time_limit(150);
+    public function undoDone(int $postId, RecordAuditLog $recordAuditLog): void
+    {
+        $post = $this->activityOfStudent($postId);
 
-            $draft = $assistant->post($this->aiPostPrompt, LessonMaterial::fromUpload($this->attachment));
-        } catch (AssistantException $exception) {
-            $this->addError('attachment', $exception->getMessage());
+        if (DB::table('post_responses')->where('post_id', $post->id)->where('user_id', $this->user()->id)->delete() > 0) {
+            $recordAuditLog->handle($this->user(), 'post.activity_undone', $post, ['title' => $post->title]);
+            $this->dispatch('activities-changed');
+        }
+    }
+
+    /**
+     * Turn to the page of the mural with the post a link points to: an older activity is not on the first one.
+     */
+    public function openPost(int $postId): void
+    {
+        Gate::authorize('view', $this->classroom);
+
+        $position = $this->muralOrder($this->classroom->posts())->pluck('id')->search($postId);
+
+        if ($position === false) {
+            $this->dispatch('toast', message: 'Esta publicação não está mais no mural.');
 
             return;
         }
 
-        $recordAuditLog->handle($this->user(), 'classroom.ai_used', $this->classroom, ['kind' => 'publicação a partir de arquivo']);
-
-        $this->titleBeforeAi = $this->title;
-        $this->bodyBeforeAi = $this->body;
-        $this->title = $draft['title'];
-        $this->body = $draft['body'];
-        $this->dispatch('toast', message: 'Rascunho pronto. Revise e clique em Publicar.');
-    }
-
-    public function undoEnrich(): void
-    {
-        Gate::authorize('manage', $this->classroom);
-
-        if ($this->bodyBeforeAi !== null) {
-            $this->body = $this->bodyBeforeAi;
-            $this->bodyBeforeAi = null;
-        }
-
-        if ($this->titleBeforeAi !== null) {
-            $this->title = $this->titleBeforeAi;
-            $this->titleBeforeAi = null;
-        }
+        $this->reset('filterSubject');
+        $this->setPage(intdiv($position, self::PER_PAGE) + 1, 'mural');
     }
 
     /**
@@ -354,13 +365,13 @@ class Feed extends Component
         $posts = $this->classroom->posts()
             ->with(['author:id,name', 'subject:id,name', 'liveQuiz:id,phase,game_settings', ...($canManage ? ['viewers:id', 'likers:id,name'] : [])])
             ->when($this->filterSubject > 0, fn ($query) => $query->where('subject_id', $this->filterSubject))
-            ->orderByRaw('pinned_at is null')
-            ->orderByDesc('pinned_at')
-            ->latest('id')
-            ->paginate(10, pageName: 'mural');
+            ->tap($this->muralOrder(...))
+            ->paginate(self::PER_PAGE, pageName: 'mural');
 
         $postIds = $posts->getCollection()->modelKeys();
         $reactions = DB::table('post_likes')->whereIn('post_id', $postIds);
+        $checkedOff = DB::table('post_responses')
+            ->whereIn('post_id', $posts->getCollection()->filter(fn (Post $post): bool => $post->isCheckedOffByStudent())->modelKeys());
 
         if ($user->isStudent()) {
             DB::table('post_views')->insertOrIgnore(
@@ -382,6 +393,10 @@ class Feed extends Component
                 ->where('user_id', $user->id)
                 ->whereIn('form_id', $posts->getCollection()->pluck('form_id')->filter())
                 ->pluck('form_id')->flip()->all(),
+            'isStudent' => $user->isStudent(),
+            'asksDueDate' => $this->asksDueDate(),
+            'doneBy' => $canManage ? $checkedOff->get(['post_id', 'user_id'])->groupBy('post_id')->map->pluck('user_id') : collect(),
+            'doneAt' => $user->isStudent() ? $checkedOff->where('user_id', $user->id)->pluck('created_at', 'post_id')->map(fn (string $at) => Carbon::parse($at)) : collect(),
             'rewardedPosts' => $user->isStudent() ? $rewardPostInteraction->receivedOn($this->classroom, $user, $posts->getCollection()) : [],
             'aiAvailable' => $canManage && $assistant->isAvailable(),
             'postTypes' => PostType::writable(),
@@ -390,6 +405,43 @@ class Feed extends Component
                 ? $this->classroom->activeEnrollments()->with('user:id,name')->get()->map(fn (Enrollment $enrollment) => $enrollment->user)
                 : collect(),
         ]);
+    }
+
+    /**
+     * Pinned posts first, then the newest ones.
+     *
+     * @param  Builder<Post>|HasMany<Post, Classroom>  $posts
+     * @return Builder<Post>|HasMany<Post, Classroom>
+     */
+    private function muralOrder(Builder|HasMany $posts): Builder|HasMany
+    {
+        return $posts->orderByRaw('pinned_at is null')->orderByDesc('pinned_at')->latest('id');
+    }
+
+    /**
+     * An activity or an exercise may have a delivery date even when it does not count.
+     */
+    private function asksDueDate(): bool
+    {
+        return $this->countsAsActivity || in_array($this->type, [PostType::Activity->value, PostType::Exercise->value], true);
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    private function activityOfStudent(int $postId): Post
+    {
+        Gate::authorize('view', $this->classroom);
+        abort_unless($this->user()->isStudent(), 403);
+
+        $post = $this->classroom->posts()->findOrFail($postId);
+        abort_unless($post->isCheckedOffByStudent(), 422);
+
+        if (! $this->classroom->refresh()->isActive()) {
+            throw ValidationException::withMessages(['classroom' => 'A turma foi encerrada: dá para ver tudo, mas não marcar atividades.']);
+        }
+
+        return $post;
     }
 
     private function user(): User

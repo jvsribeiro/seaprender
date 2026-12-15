@@ -298,6 +298,9 @@ document.addEventListener('alpine:init', () => {
 
 
     // The launcher: one panel open at a time, chosen in the browser and reachable by hash.
+    // What only needs to fill the projector, such as a word cloud on the mural.
+    Alpine.data('toolStage', stage);
+
     Alpine.data('lessonTools', () => ({
         tool: '',
         tools: [],

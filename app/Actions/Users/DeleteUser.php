@@ -3,7 +3,9 @@
 namespace App\Actions\Users;
 
 use App\Actions\RecordAuditLog;
+use App\Models\FormResponse;
 use App\Models\User;
+use App\Support\FormFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +26,9 @@ class DeleteUser
             throw ValidationException::withMessages(['user' => 'Esta conta é responsável por turmas e não pode ser excluída.']);
         }
 
+        $files = FormResponse::query()->where('user_id', $user->id)->get(['id', 'answers'])
+            ->flatMap(fn (FormResponse $response): array => $response->filePaths())->all();
+
         DB::transaction(function () use ($actor, $user) {
             $this->recordAuditLog->handle($actor, 'user.deleted', null, ['name' => $user->name, 'role' => $user->role->value]);
 
@@ -31,5 +36,7 @@ class DeleteUser
             $user->enrollments()->delete();
             $user->delete();
         });
+
+        FormFile::delete($files);
     }
 }

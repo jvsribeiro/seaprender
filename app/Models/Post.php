@@ -11,7 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['author_id', 'subject_id', 'quiz_id', 'live_quiz_id', 'form_id', 'tool_key', 'type', 'title', 'body', 'url', 'file_path', 'file_name', 'due_on', 'poll_options', 'interaction_points'])]
+/**
+ * @property list<array{front: string, back: string}>|null $cards Deck of a post of review cards.
+ */
+#[Fillable(['author_id', 'subject_id', 'quiz_id', 'live_quiz_id', 'form_id', 'tool_key', 'type', 'title', 'body', 'url', 'file_path', 'file_name', 'due_on', 'poll_options', 'cards', 'interaction_points', 'counts_as_activity'])]
 class Post extends Model
 {
     /** @use HasFactory<PostFactory> */
@@ -45,9 +48,19 @@ class Post extends Model
             'pinned_at' => 'datetime',
             'comments_locked' => 'boolean',
             'poll_options' => 'array',
+            'cards' => 'array',
             'interaction_points' => 'integer',
+            'counts_as_activity' => 'boolean',
             'type' => PostType::class,
         ];
+    }
+
+    /**
+     * An activity without questions, such as a reading or an exercise on paper: the student says when it is done.
+     */
+    public function isCheckedOffByStudent(): bool
+    {
+        return $this->counts_as_activity && $this->type->isCheckedOffByStudent();
     }
 
     /**
@@ -102,6 +115,14 @@ class Post extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(PostComment::class);
+    }
+
+    /**
+     * @return HasMany<PostQuestion, $this>
+     */
+    public function questions(): HasMany
+    {
+        return $this->hasMany(PostQuestion::class);
     }
 
     /**

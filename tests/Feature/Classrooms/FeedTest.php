@@ -97,6 +97,22 @@ class FeedTest extends TestCase
             ->assertSee('Envie um arquivo ou informe um link.');
     }
 
+    public function test_word_file_from_before_2007_goes_to_the_mural_and_a_page_with_its_name_does_not(): void
+    {
+        Storage::fake('local');
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('compose')
+            ->set('title', 'Apostila antiga')
+            ->set('attachment', UploadedFile::fake()->create('apostila.doc', 100, 'text/html'))
+            ->call('publish')->assertSee('Esse arquivo não parece ser do Word, do PowerPoint ou do Excel.')
+            ->set('attachment', UploadedFile::fake()->create('apostila.DOC', 100, 'application/x-ole-storage'))
+            ->call('publish')->assertHasNoErrors();
+
+        $this->assertSame('apostila.DOC', Post::sole()->file_name);
+    }
+
     public function test_attachment_is_private_to_the_classroom(): void
     {
         Storage::fake('local');

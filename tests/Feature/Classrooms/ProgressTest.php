@@ -287,7 +287,7 @@ class ProgressTest extends TestCase
         ClassroomProgress::addCounts($counted, $classroom);
         $learner = $counted->findOrFail($student->id);
 
-        $this->assertSame(['quiz' => 1, 'form' => 0, 'reflection' => 1, 'poll' => 1], ClassroomProgress::totals($classroom));
+        $this->assertSame(['quiz' => 1, 'form' => 0, 'mural' => 0, 'reflection' => 1, 'poll' => 1, 'word_cloud' => 0, 'review_cards' => 0], ClassroomProgress::totals($classroom));
         $this->assertSame(['completed' => 2, 'total' => 3], ClassroomProgress::forStudent($student));
         $this->assertSame([1, 0, 1], [(int) $learner->quiz_count, (int) $learner->reflection_count, (int) $learner->poll_count]);
         $completedKeys = ClassroomProgress::completedKeys($classroom, [$student->id, $classmate->id]);

@@ -67,6 +67,18 @@ class ClassroomNotice extends Notification
         );
     }
 
+    public static function questionAnswered(Post $post): self
+    {
+        return new self(
+            self::ACTIVITY,
+            $post->classroom,
+            'Sua dúvida foi respondida',
+            $post->title,
+            route('classrooms.show', $post->classroom, absolute: false).'#post-'.$post->id,
+            $post->type->sprite(),
+        );
+    }
+
     public static function rewardRedeemed(Classroom $classroom, string $student, string $reward): self
     {
         return new self(

@@ -11,7 +11,7 @@
             <x-ui.card class="flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0">
                     <h2 class="font-marca text-xl font-semibold text-azul">Ferramentas da aula</h2>
-                    <p class="mt-1 text-sm">Escolha uma ferramenta para abrir. Roleta, cronômetro, dado e placar também funcionam em tela cheia, para o projetor.</p>
+                    <p class="mt-1 text-sm">Escolha uma ferramenta para abrir. Roleta, cronômetro, dado e placar também funcionam em tela cheia, para o projetor. A nuvem de palavras e os cartões abrem em tela cheia no mural.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" class="chip" x-bind:aria-pressed="$store.sfx.on ? 'true' : 'false'" x-on:click="$store.sfx.toggle()">
@@ -21,7 +21,7 @@
                 </div>
             </x-ui.card>
 
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5" role="group" aria-label="Escolha uma ferramenta">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4" role="group" aria-label="Escolha uma ferramenta">
                 @foreach ($toolTiles as $tile)
                     <button
                         type="button"

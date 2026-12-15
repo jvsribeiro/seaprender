@@ -94,7 +94,7 @@
                     <x-ui.card class="flex flex-wrap items-center justify-between gap-3 py-3">
                         <div>
                             <p class="font-marca font-semibold text-azul">Ferramentas para a aula de hoje</p>
-                            <p class="text-sm">Quiz ao vivo, votação, reflexão, sorteio e grupos.</p>
+                            <p class="text-sm">Quiz ao vivo, votação, nuvem de palavras, cartões de revisão, sorteio e mais.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <x-ui.button wire:click="$set('tab', 'ferramentas')">Abrir ferramentas</x-ui.button>

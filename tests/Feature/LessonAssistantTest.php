@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PostType;
 use App\Livewire\Classrooms\Feed;
+use App\Livewire\Classrooms\ReviewCardsEditor;
 use App\Livewire\QuestionGames\Editor as GameEditor;
 use App\Livewire\Quizzes\Editor as QuizEditor;
 use App\Models\Classroom;
@@ -108,6 +110,174 @@ class LessonAssistantTest extends TestCase
             ->call('draftFromFile')->assertForbidden();
 
         Http::assertNothingSent();
+    }
+
+    public function test_teacher_gets_a_study_tip_from_what_they_say_about_the_subject_and_publishes_it(): void
+    {
+        $this->connectAssistant($this->tip());
+        $classroom = Classroom::factory()->create();
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+        $body = "O href diz para onde o link leva.\n\nPara lembrar:\n1. A tag a cria o link.\n2. O href guarda o destino.\n\nExemplo: o menu do site usa links internos.\n\nAgora é com você: qual link leva para outro site?";
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('composeTip')
+            ->assertSet('type', 'tip')
+            ->assertSet('countsAsActivity', false)
+            ->assertSee('Sobre o que é a dica?')
+            ->set('title', 'Meu título')
+            ->set('tipSubject', 'A turma confunde link interno com externo')
+            ->call('draftTip')
+            ->assertHasNoErrors()
+            ->assertSet('title', 'Links sem mistério')
+            ->assertSet('body', $body)
+            ->call('undoEnrich')
+            ->assertSet('title', 'Meu título')
+            ->assertSet('body', '')
+            ->call('draftTip')
+            ->call('publish')
+            ->assertHasNoErrors()
+            ->assertSet('tipSubject', '');
+
+        $post = Post::sole();
+        $this->assertSame([PostType::Tip, 'Links sem mistério', $body, false], [$post->type, $post->title, $post->body, $post->counts_as_activity]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'classroom.ai_used', 'classroom_id' => $classroom->id]);
+
+        Http::assertSentCount(2);
+        Http::assertSent(function (Request $request) use ($student): bool {
+            $sent = json_encode($request->data(), JSON_UNESCAPED_UNICODE);
+
+            return $request['text']['format']['name'] === 'dica_da_materia'
+                && str_contains($sent, 'A turma confunde link interno com externo')
+                && ! str_contains($sent, $student->name)
+                && ! str_contains($sent, $student->email);
+        });
+
+        Livewire::actingAs($student)->test(Feed::class, ['classroom' => $classroom])
+            ->assertSeeInOrder(['Dica da matéria', 'Links sem mistério', 'A tag a cria o link.'])
+            ->assertDontSee('Conta como atividade');
+    }
+
+    public function test_study_tip_comes_from_the_lesson_file_and_the_file_stays_with_the_teacher(): void
+    {
+        Storage::fake('local');
+        $this->connectAssistant($this->tip());
+        $classroom = Classroom::factory()->create();
+        $lesson = 'O atributo href indica o destino do link criado pela tag a. ';
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('composeTip')
+            ->call('draftTip')->assertHasErrors('tipSubject')->assertSee('Fale sobre o assunto ou escolha o arquivo da aula.')
+            ->set('tipFile', UploadedFile::fake()->createWithContent('gabarito.docx', $this->wordFile(str_repeat($lesson, 3))))
+            ->assertSeeHtmlInOrder(['A IA vai ler', 'gabarito.docx'])
+            ->call('draftTip')
+            ->assertHasNoErrors()
+            ->assertSet('title', 'Links sem mistério')
+            ->call('publish')
+            ->assertHasNoErrors()
+            ->assertSet('tipFile', null);
+
+        $this->assertNull(Post::sole()->file_path);
+        $this->assertSame([], Storage::disk('local')->allFiles('classrooms'));
+        Http::assertSent(fn (Request $request): bool => str_contains($request['input'][0]['content'][1]['text'], 'O atributo href indica o destino'));
+    }
+
+    public function test_study_tip_refuses_files_the_ai_cannot_read_and_anyone_but_the_teacher(): void
+    {
+        $this->connectAssistant($this->tip());
+        $classroom = Classroom::factory()->create();
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('composeTip')
+            ->set('tipFile', UploadedFile::fake()->image('quadro.png'))
+            ->call('draftTip')->assertHasErrors(['tipFile' => 'extensions'])
+            ->call('removeTipFile')->assertDontSee('quadro.png')
+            ->set('tipFile', UploadedFile::fake()->createWithContent('aula.pdf', '<html>não é pdf</html>'))
+            ->call('draftTip')->assertSee('Esse arquivo não parece ser um PDF válido.');
+
+        Livewire::actingAs($student)->test(Feed::class, ['classroom' => $classroom])
+            ->assertDontSee('Dica da matéria com IA')
+            ->call('composeTip')->assertForbidden();
+        Livewire::actingAs($student)->test(Feed::class, ['classroom' => $classroom])
+            ->call('draftTip')->assertForbidden();
+
+        Http::assertNothingSent();
+    }
+
+    public function test_incomplete_study_tip_is_not_used(): void
+    {
+        $this->connectAssistant([...$this->tip(), 'points' => []]);
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->call('composeTip')
+            ->set('tipSubject', 'Links')
+            ->call('draftTip')
+            ->assertHasErrors('tip')
+            ->assertSee('A IA não conseguiu escrever a dica.')
+            ->assertSet('title', '');
+    }
+
+    public function test_teacher_writes_a_study_tip_by_hand_while_the_ai_is_off(): void
+    {
+        Http::fake();
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])
+            ->assertDontSee('Dica da matéria com IA')
+            ->call('compose')
+            ->set('type', 'tip')
+            ->assertDontSee('Sobre o que é a dica?')
+            ->set('title', 'Dica de links')
+            ->set('body', 'O href guarda o destino.')
+            ->call('publish')
+            ->assertHasNoErrors();
+
+        $this->assertSame(PostType::Tip, Post::sole()->type);
+        Livewire::actingAs($classroom->teacher)->test(Feed::class, ['classroom' => $classroom])->call('draftTip')->assertNotFound();
+        Http::assertNothingSent();
+    }
+
+    public function test_ai_cards_join_the_ones_the_teacher_already_wrote_and_nothing_is_published(): void
+    {
+        $this->connectAssistant(['cards' => [
+            ['front' => "O que guarda\no href?", 'back' => 'O destino do link.'],
+            ['front' => 'o que guarda o href?', 'back' => 'Repetido.'],
+            ['front' => 'Sem verso', 'back' => ' '],
+            ['front' => 'O que faz a tag img?', 'back' => 'Mostra uma imagem.'],
+        ]]);
+        $classroom = Classroom::factory()->create();
+
+        Livewire::actingAs($classroom->teacher)->test(ReviewCardsEditor::class, ['classroom' => $classroom])
+            ->call('draftCards')->assertHasErrors('deckSubject')->assertSee('Fale sobre o assunto ou escolha o arquivo da aula.')
+            ->set('cards.1', ['front' => 'O que faz a tag a?', 'back' => ''])
+            ->set('deckSubject', 'Tags do HTML')->set('deckSize', '5')
+            ->call('draftCards')->assertHasNoErrors()
+            ->assertSet('deckSubject', '')
+            ->assertSet('cards', [
+                ['front' => 'O que faz a tag a?', 'back' => ''],
+                ['front' => 'O que guarda o href?', 'back' => 'O destino do link.'],
+                ['front' => 'O que faz a tag img?', 'back' => 'Mostra uma imagem.'],
+            ]);
+
+        $this->assertDatabaseEmpty('posts');
+        Http::assertSent(fn (Request $request): bool => $request['text']['format']['name'] === 'cartoes_de_revisao'
+            && str_contains($request['input'][0]['content'][0]['text'], "Assunto dos cartões: Tags do HTML\nQuantidade de cartões: 5"));
+    }
+
+    public function test_deck_stays_as_it_was_when_the_ai_sends_no_usable_card_or_is_off(): void
+    {
+        $this->connectAssistant(['cards' => [['front' => '', 'back' => 'Sem frente']]]);
+        $classroom = Classroom::factory()->create();
+        $deck = [['front' => 'O que faz a tag a?', 'back' => 'Cria um link.']];
+
+        Livewire::actingAs($classroom->teacher)->test(ReviewCardsEditor::class, ['classroom' => $classroom])
+            ->set('cards', $deck)->set('deckSubject', 'HTML')
+            ->call('draftCards')->assertSee('A IA não devolveu cartões válidos.')->assertSet('cards', $deck);
+
+        config(['services.openai.key' => null]);
+        Livewire::actingAs($classroom->teacher)->test(ReviewCardsEditor::class, ['classroom' => $classroom])
+            ->assertDontSee('Rascunho com IA')->call('draftCards')->assertNotFound();
     }
 
     public function test_teacher_drafts_quiz_questions_from_a_prompt_and_nothing_is_saved(): void
@@ -263,6 +433,22 @@ class LessonAssistantTest extends TestCase
             ->assertSee('Você usou a IA muitas vezes na última hora.');
 
         Http::assertNothingSent();
+    }
+
+    /**
+     * Answer of the model for a study tip. The points come numbered, as models often write them.
+     *
+     * @return array{title: string, summary: string, points: list<string>, example: string, question: string}
+     */
+    private function tip(): array
+    {
+        return [
+            'title' => 'Links sem mistério',
+            'summary' => "O href diz\npara onde o link leva.",
+            'points' => ['1. A tag a cria o link.', '- O href guarda o destino.'],
+            'example' => 'o menu do site usa links internos.',
+            'question' => 'qual link leva para outro site?',
+        ];
     }
 
     /**

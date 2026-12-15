@@ -7,16 +7,22 @@ use App\Enums\FormQuestionType;
 use App\Enums\PointTiming;
 use App\Models\Form;
 use App\Models\User;
+use App\Support\FormFile;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 #[Title('Formulário')]
 class Respond extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public Form $form;
 
@@ -25,6 +31,9 @@ class Respond extends Component
 
     /** @var array<int, mixed> What the browser counted in each text field. Only used to flag possible pasting. */
     public array $typing = [];
+
+    /** @var array<int, mixed> File of each question that asks for one, keyed by question position. */
+    public array $files = [];
 
     public function mount(Form $form): void
     {
@@ -46,7 +55,38 @@ class Respond extends Component
             if ($type->isText()) {
                 $this->typing[$index] = ['typed' => 0, 'blocked' => 0];
             }
+
+            if ($type === FormQuestionType::File) {
+                $this->files[$index] = null;
+            }
         }
+    }
+
+    /**
+     * A file the form does not take is refused as soon as it arrives, before the student sends the answers.
+     */
+    public function updatedFiles(mixed $file, ?string $key = null): void
+    {
+        $index = (int) $key;
+        $problem = $file instanceof UploadedFile ? FormFile::problem($file) : null;
+
+        $this->resetErrorBag(["files.{$index}", "answers.{$index}"]);
+
+        if ($problem !== null) {
+            $this->removeFile($index);
+            $this->addError("files.{$index}", $problem);
+        }
+    }
+
+    public function removeFile(int $index): void
+    {
+        $file = $this->files[$index] ?? null;
+
+        if ($file instanceof TemporaryUploadedFile) {
+            $file->delete();
+        }
+
+        $this->files[$index] = null;
     }
 
     public function submit(SubmitFormResponse $submitFormResponse): void
@@ -55,7 +95,10 @@ class Respond extends Component
 
         abort_unless(! $this->form->isDraft() && $this->user()->isStudent(), 403);
 
-        $response = $submitFormResponse->handle($this->user(), $this->form, $this->answers, $this->typing);
+        $response = $submitFormResponse->handle($this->user(), $this->form, $this->answers, $this->typing, $this->files);
+
+        // The sent files are already in the folder of the form.
+        array_map($this->removeFile(...), array_keys($this->files));
 
         $later = $this->form->points_timing === PointTiming::Later;
         $points = $response->wasRecentlyCreated && ! $later ? $this->form->pointValue() : 0;
@@ -91,6 +134,8 @@ class Respond extends Component
                 ...$question,
                 'type' => FormQuestionType::from($question['type']),
             ]),
+            'uploads' => collect($this->form->questions)->where('type', FormQuestionType::File->value)->keys()
+                ->map(fn (int $index): string => "files.{$index}")->prepend('submit')->implode(','),
         ])->title($this->form->title);
     }
 

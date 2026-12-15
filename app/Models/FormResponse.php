@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property list<int|list<int>|string|null> $answers Answer of each question, in the order of the form.
+ * @property list<int|list<int>|string|array{path: string, name: string, size: int}|null> $answers Answer of each question, in the order of the form.
  * @property list<array{typed: int, blocked: int}|null>|null $typing What the browser reported about each text answer.
  */
 #[Fillable(['form_id', 'user_id', 'answers', 'typing', 'flagged'])]
@@ -64,6 +64,28 @@ class FormResponse extends Model
     public function pasteSignalFor(int $index): ?string
     {
         return self::pasteSignal($this->answers[$index] ?? null, $this->typing[$index] ?? null);
+    }
+
+    /**
+     * File sent to the question at this position, or null.
+     *
+     * @return array{path: string, name: string, size: int}|null
+     */
+    public function fileAt(int $index): ?array
+    {
+        $answer = $this->answers[$index] ?? null;
+
+        return is_array($answer) && isset($answer['path'], $answer['name'], $answer['size']) ? $answer : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function filePaths(): array
+    {
+        return collect(array_keys($this->answers))
+            ->map(fn (int $index): ?string => $this->fileAt($index)['path'] ?? null)
+            ->filter()->values()->all();
     }
 
     /**

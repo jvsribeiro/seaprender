@@ -25,6 +25,7 @@
             <textarea id="poll-options" class="field-input" wire:model="pollOptions" rows="4" maxlength="800" required @error('pollOptions') aria-invalid="true" aria-describedby="poll-options-error" @enderror></textarea>
             @error('pollOptions') <p id="poll-options-error" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
         </div>
+        @include('livewire.classrooms.tools.counts', ['model' => 'pollCounts'])
         <x-ui.button type="submit" class="justify-self-start" wire:loading.attr="disabled" wire:target="publishPoll">Publicar votação</x-ui.button>
     </form>
 </div>
