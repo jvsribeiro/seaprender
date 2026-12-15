@@ -85,8 +85,9 @@ document.addEventListener('alpine:init', () => {
             }
         },
 
+        // Alpine shows the next stage on the following frame, and an element still hidden cannot take the focus.
         focus(ref) {
-            this.$nextTick(() => this.$refs[ref]?.focus({ preventScroll: true }));
+            this.$nextTick(() => window.requestAnimationFrame(() => this.$refs[ref]?.focus({ preventScroll: true })));
         },
     }));
 });

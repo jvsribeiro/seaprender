@@ -53,7 +53,7 @@
                     @foreach ($notices as $notice)
                         @php($icon = \App\Support\PixelArt::has((string) ($notice->data['icon'] ?? '')) ? $notice->data['icon'] : 'star')
                         <li wire:key="notice-{{ $notice->id }}">
-                            <button type="button" @class(['hud-notice', 'is-unread' => $notice->read_at === null]) wire:click="openNotice('{{ $notice->id }}')">
+                            <button type="button" @class(['hud-notice', 'is-unread' => $notice->read_at === null]) wire:click="openNotice('{{ $notice->id }}')" x-on:click="open = false">
                                 <x-pixel :name="$icon" class="mt-0.5 w-6 shrink-0" on-light />
                                 <span class="min-w-0 flex-1">
                                     <span class="block font-semibold">{{ $notice->data['title'] ?? '' }}</span>

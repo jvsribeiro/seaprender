@@ -121,6 +121,7 @@ class FileAnswerTest extends TestCase
             ->assertHasErrors('files.0')
             ->assertSee('Envie uma imagem (PNG, JPG, GIF ou WEBP), um PDF, um Word ou um PowerPoint.')
             ->assertSet('files.0', null)
+            ->assertDispatched('file-refused', index: 0)
             ->call('submit')
             ->assertHasErrors('answers.0');
 

@@ -8,8 +8,8 @@
         <span class="sr-only">. Ver as atividades feitas e as que faltam</span>
     </button>
 
-    {{-- wire:ignore.self keeps the dialog open while the list arrives from the server. --}}
-    <dialog x-ref="dialog" class="modal modal-wide" aria-labelledby="minhas-atividades-titulo" closedby="any" wire:ignore.self>
+    {{-- wire:ignore.self keeps the dialog open while the list arrives from the server. On the mural, a link to a post stays on the same page, so the click has to close the dialog. --}}
+    <dialog x-ref="dialog" class="modal modal-wide" aria-labelledby="minhas-atividades-titulo" closedby="any" wire:ignore.self x-on:click="$event.target.closest('a') && $el.close()">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 basis-56">
                 <h2 id="minhas-atividades-titulo" class="font-marca text-xl font-semibold text-azul">Atividades feitas</h2>

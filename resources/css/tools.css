@@ -72,14 +72,15 @@
         }
     }
 
-    /* A stage is what goes to the projector: on full screen it gets its own background and room to grow. */
+    /* A stage is what goes to the projector: on full screen it gets its own background and room to grow. The frame of the
+       mural tools comes from utilities, with a see-through background that would let the black of the browser show. */
     .tool-stage:fullscreen {
         display: grid;
         align-content: center;
         overflow: auto;
-        padding: clamp(1rem, 4vw, 3rem);
-        background-color: var(--color-creme);
-        border: 0;
+        padding: clamp(1rem, 4vw, 3rem) !important;
+        background-color: var(--color-creme) !important;
+        border: 0 !important;
         box-shadow: none;
     }
 

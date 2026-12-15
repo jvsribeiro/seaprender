@@ -104,7 +104,7 @@
                     @endif
                 @elseif ($type === FormQuestionType::File && $canAnswer)
                     @php($file = $files[$index] ?? null)
-                    <div class="mt-3" x-data="fileAnswer({{ FormFile::maxKilobytes() }})" x-bind="guard">
+                    <div class="mt-3" x-data="fileAnswer({{ $index }}, {{ FormFile::maxKilobytes() }})" x-bind="guard">
                         <label for="form-answer-{{ $index }}" class="mb-1 block text-sm font-semibold">{{ $file ? 'Trocar o arquivo' : 'Escolha o arquivo' }}<span class="sr-only"> da pergunta {{ $loop->iteration }}</span></label>
                         <input
                             id="form-answer-{{ $index }}"

@@ -3,13 +3,16 @@
 namespace Tests\Feature;
 
 use App\Enums\PostType;
+use App\Livewire\Forms\Respond;
 use App\Livewire\MyActivities;
+use App\Livewire\Quizzes\Play;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\Form;
 use App\Models\Post;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\QuizQuestion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
@@ -69,6 +72,26 @@ class MyActivitiesTest extends TestCase
             ->call('open')
             ->assertSee('Nenhuma atividade por enquanto')
             ->assertDontSee('O que falta fazer');
+    }
+
+    public function test_form_and_quiz_sent_by_the_student_move_the_counter_at_once(): void
+    {
+        $student = User::factory()->create();
+        $classroom = $this->enroll($student, 'Redes T2');
+        $form = Form::factory()->for($classroom)->published()->create();
+        $quiz = Quiz::factory()->for($classroom)->published()->create();
+        $question = QuizQuestion::factory()->for($quiz)->create();
+        $counter = Livewire::actingAs($student)->test(MyActivities::class)->assertSeeInOrder(['Atividades feitas', '0 de 2']);
+
+        Livewire::test(Respond::class, ['form' => $form])
+            ->set('answers', [1, [], 'Linguagem de marcação', ''])->call('submit')
+            ->assertHasNoErrors()->assertDispatched('activities-changed');
+        $counter->dispatch('activities-changed')->assertSeeInOrder(['Atividades feitas', '1 de 2']);
+
+        Livewire::test(Play::class, ['quiz' => $quiz])
+            ->set("answers.{$question->id}", 0)->call('submit')
+            ->assertHasNoErrors()->assertDispatched('activities-changed');
+        $counter->dispatch('activities-changed')->assertSeeInOrder(['Atividades feitas', '2 de 2']);
     }
 
     private function enroll(User $student, string $classroom): Classroom

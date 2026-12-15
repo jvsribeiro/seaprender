@@ -93,9 +93,9 @@ document.addEventListener('alpine:init', () => {
 
     /**
      * File answer. The size is checked before the upload starts, so nobody waits for a file the server would
-     * refuse. The server checks size and type again.
+     * refuse. The server checks size and type again, and a file it refuses also leaves the field.
      */
-    window.Alpine.data('fileAnswer', (maxKilobytes) => ({
+    window.Alpine.data('fileAnswer', (index, maxKilobytes) => ({
         tooBig: '',
 
         guard: {
@@ -106,6 +106,11 @@ document.addEventListener('alpine:init', () => {
 
                 if (this.tooBig) {
                     event.stopPropagation();
+                    this.clear();
+                }
+            },
+            ['@file-refused.window'](event) {
+                if (event.detail.index === index) {
                     this.clear();
                 }
             },

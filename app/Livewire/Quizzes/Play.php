@@ -41,6 +41,7 @@ class Play extends Component
         $attempt = $submitQuizAttempt->handle($this->user(), $this->quiz, $this->answers);
         $points = $this->quiz->points_timing === PointTiming::Instant ? $this->quiz->pointsFor($attempt->score, $attempt->total) : 0;
 
+        $this->dispatch('activities-changed');
         $this->dispatch('sfx', sound: $attempt->score === $attempt->total ? 'win' : 'success');
         if ($points > 0) {
             $this->dispatch('points-earned');

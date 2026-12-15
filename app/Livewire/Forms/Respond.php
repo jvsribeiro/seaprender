@@ -63,7 +63,8 @@ class Respond extends Component
     }
 
     /**
-     * A file the form does not take is refused as soon as it arrives, before the student sends the answers.
+     * A file the form does not take is refused as soon as it arrives, before the student sends the answers. The browser
+     * empties the field too, so nobody sends an optional question believing that the file went along.
      */
     public function updatedFiles(mixed $file, ?string $key = null): void
     {
@@ -75,6 +76,7 @@ class Respond extends Component
         if ($problem !== null) {
             $this->removeFile($index);
             $this->addError("files.{$index}", $problem);
+            $this->dispatch('file-refused', index: $index);
         }
     }
 
@@ -99,6 +101,8 @@ class Respond extends Component
 
         // The sent files are already in the folder of the form.
         array_map($this->removeFile(...), array_keys($this->files));
+
+        $this->dispatch('activities-changed');
 
         $later = $this->form->points_timing === PointTiming::Later;
         $points = $response->wasRecentlyCreated && ! $later ? $this->form->pointValue() : 0;
