@@ -8,6 +8,7 @@
 @import './tour.css';
 @import './points.css';
 @import './auth.css';
+@import './trail.css';
 @import './accessibility.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
@@ -605,6 +606,15 @@
         color: #fff;
         background: var(--color-noite);
         border-left: 6px solid var(--color-laranja);
+    }
+
+    /* The link of an activity that was just published: it floats over the page until it is copied or closed. */
+    .share-card {
+        width: min(26rem, 100%);
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        border-left: 6px solid var(--color-laranja);
+        box-shadow: 5px 5px 0 0 rgb(7 26 51 / 0.3);
     }
 
     /* The account options in the menu footer: a gear that turns a quarter and opens a list upward, over the menu. */

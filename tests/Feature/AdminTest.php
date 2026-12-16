@@ -142,7 +142,7 @@ class AdminTest extends TestCase
         $classroom = Classroom::factory()->create(['name' => 'Redes de Computadores T2']);
 
         $page = Livewire::actingAs($admin)->test(Show::class, ['classroom' => $classroom])
-            ->assertViewHas('tabs', fn (array $tabs): bool => array_keys($tabs) === ['progresso', 'alunos', 'acessos', 'auditoria'])
+            ->assertViewHas('tabs', fn (array $tabs): bool => array_keys($tabs) === ['progresso', 'trilha', 'alunos', 'acessos', 'auditoria'])
             ->assertViewHas('activeTab', 'progresso')
             ->assertSee('Encerrar turma')
             ->assertDontSee('Dar SenaCoins')

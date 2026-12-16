@@ -48,6 +48,8 @@ class ClassroomPolicyTest extends TestCase
         $this->assertSame($canView, Gate::forUser($user)->allows('view', $classroom));
         $this->assertSame($canManage, Gate::forUser($user)->allows('manage', $classroom));
         $this->assertSame($canOversee, Gate::forUser($user)->allows('oversee', $classroom));
+        $this->assertSame($canView, Gate::forUser($user)->allows('viewTrail', [$classroom, $user->id]), 'A própria trilha.');
+        $this->assertSame($canOversee, Gate::forUser($user)->allows('viewTrail', [$classroom, $user->id + 1]), 'A trilha de outra pessoa.');
     }
 
     public function test_only_teachers_create_and_only_students_enroll(): void

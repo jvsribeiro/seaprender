@@ -44,9 +44,9 @@ class FortifyServiceProvider extends ServiceProvider
         {
             public function toResponse($request): RedirectResponse
             {
-                return redirect()->intended(route('dashboard'))
-                    ->with('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!')
-                    ->with('entrance', $request->user()->firstName());
+                session()->put('toast', 'E-mail confirmado. Boas-vindas ao ZeraFase!');
+
+                return redirect()->intended(route('dashboard'))->with('entrance', $request->user()->firstName());
             }
         });
     }

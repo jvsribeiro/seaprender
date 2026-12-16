@@ -24,13 +24,16 @@
                     {{ $classroom->isActive()
                         ? 'Os alunos continuam vendo o mural, as atividades e os SenaCoins, mas ninguém publica, responde nem resgata. O código de entrada para de funcionar. Dá para reabrir depois.'
                         : 'Os alunos voltam a responder, comentar e resgatar, e o código de entrada volta a funcionar.' }}
+                    @if ($withoutReport > 0)
+                        <span class="mt-2 block font-semibold">{{ $withoutReport === 1 ? '1 aluno avaliado ainda está' : "{$withoutReport} alunos avaliados ainda estão" }} sem o relatório final da trilha. Dá para escrever mesmo depois de encerrar.</span>
+                    @endif
                 </x-ui.confirm>
                 @unless ($classroom->isActive())
                     <div x-data class="contents">
                         <x-ui.button variant="danger" x-on:click="$refs.excluirTurma.showModal()">Excluir de vez</x-ui.button>
                         <dialog x-ref="excluirTurma" class="modal" aria-labelledby="excluir-turma-titulo" wire:ignore.self>
                             <h2 id="excluir-turma-titulo" class="font-marca text-xl font-semibold text-erro">Excluir a turma de vez?</h2>
-                            <p class="mt-2">Isso apaga o mural, os arquivos, os quizzes, os formulários, as partidas, os SenaCoins, a lojinha e as matrículas. Não dá para desfazer.</p>
+                            <p class="mt-2">Isso apaga o mural, os arquivos, os quizzes, os formulários, as partidas, as trilhas de aptidões, os SenaCoins, a lojinha e as matrículas. Não dá para desfazer.</p>
                             <form wire:submit="deleteClassroom" class="mt-4 grid gap-3">
                                 <div>
                                     <label for="deleteConfirmation" class="mb-1 block text-sm font-semibold">Para confirmar, digite o nome da turma: <span class="wrap-anywhere">{{ $classroom->name }}</span></label>
@@ -72,7 +75,7 @@
     <livewire:classrooms.live-notice :classroom="$classroom" :key="'live-notice-'.$classroom->id" />
 
     @php
-        $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'quizzes' => 'check', 'formularios' => 'clipboard', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'aprovacao' => 'user-check', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'scroll'];
+        $tabIcons = ['mural' => 'book', 'progresso' => 'trophy', 'trilha' => 'trail', 'quizzes' => 'check', 'formularios' => 'clipboard', 'se-pergunta' => 'star', 'loja' => 'coin', 'ferramentas' => 'chest', 'aprovacao' => 'user-check', 'alunos' => 'users', 'acessos' => 'eye', 'auditoria' => 'scroll'];
         $showSidebar = in_array($activeTab, ['mural', 'quizzes', 'aprovacao', 'alunos'], true);
     @endphp
     <nav class="tabs mt-6" aria-label="Seções da turma" x-data x-init="let tab = $el.querySelector('[aria-current]'); if (tab) $el.scrollLeft += tab.getBoundingClientRect().left - $el.getBoundingClientRect().left - 16">
@@ -111,6 +114,8 @@
                 <livewire:question-games.library :classroom="$classroom" :key="'question-games-'.$classroom->id" />
             @elseif ($activeTab === 'progresso')
                 <livewire:classrooms.progress :classroom="$classroom" :key="'progress-'.$classroom->id" />
+            @elseif ($activeTab === 'trilha')
+                <livewire:classrooms.trail :classroom="$classroom" :key="'trail-'.$classroom->id" />
             @elseif ($activeTab === 'loja')
                 <livewire:classrooms.shop :classroom="$classroom" :key="'shop-'.$classroom->id" />
             @elseif ($activeTab === 'ferramentas')
@@ -288,23 +293,7 @@
         @if ($showSidebar)
             <div class="grid content-start gap-5">
                 @if ($canManage && $classroom->isActive())
-                    <x-ui.card
-                        title="Código da turma"
-                        data-tour="classroom-code"
-                        x-data="{
-                            copied: false,
-                            async copy() {
-                                $refs.link.select();
-                                try {
-                                    await navigator.clipboard.writeText($refs.link.value);
-                                } catch {
-                                    document.execCommand('copy');
-                                }
-                                this.copied = true;
-                                setTimeout(() => this.copied = false, 2000);
-                            },
-                        }"
-                    >
+                    <x-ui.card title="Código da turma" data-tour="classroom-code">
                         <p class="mt-1 text-sm">O aluno digita este código em "Procurar turmas" e você aprova a entrada na aba Aprovação de alunos.</p>
                         <p class="mt-2 text-sm font-semibold">{{ $classroom->is_public ? 'Turma pública: aparece na busca dos alunos.' : 'Turma privada: só encontra quem tem o código.' }}
                             <a class="font-normal text-azul underline underline-offset-2" href="{{ route('classrooms.edit', $classroom) }}" wire:navigate>Mudar</a>
@@ -320,9 +309,9 @@
                             </dialog>
                         </div>
                         <label for="link-convite" class="mt-4 block text-sm font-semibold">Link de convite (já leva o código)</label>
-                        <input id="link-convite" x-ref="link" type="text" readonly class="field-input" value="{{ route('invite', $classroom->enrollment_code) }}">
+                        <input id="link-convite" type="text" readonly class="field-input" value="{{ route('invite', $classroom->enrollment_code) }}" x-on:focus="$el.select()">
                         <div class="mt-3 flex flex-wrap items-center gap-3">
-                            <x-ui.button x-on:click="copy" x-text="copied ? 'Copiado!' : 'Copiar link'">Copiar link</x-ui.button>
+                            <x-ui.button x-on:click="$copyLink('{{ route('invite', $classroom->enrollment_code) }}')">Copiar link</x-ui.button>
                             <x-ui.confirm title="Gerar um novo código?" label="Trocar código" action="regenerateCode">
                                 <x-slot:trigger>
                                     <button type="button" class="btn-quiet text-sm">Trocar código</button>

@@ -61,7 +61,7 @@
                                         <th class="min-w-40 px-2 py-3 font-semibold" scope="row">
                                             <span class="wrap-anywhere">{{ $row['name'] }}</span>
                                             <div>
-                                                <button type="button" class="btn-quiet text-sm text-azul" wire:click="showStudent({{ $row['id'] }})">Ver desempenho<span class="sr-only"> de {{ $row['name'] }}</span></button>
+                                                <button id="aluno-{{ $row['id'] }}" type="button" class="btn-quiet text-sm text-azul" wire:click="showStudent({{ $row['id'] }})">Ver desempenho<span class="sr-only"> de {{ $row['name'] }}</span></button>
                                             </div>
                                         </th>
                                         <td class="px-2 py-3">

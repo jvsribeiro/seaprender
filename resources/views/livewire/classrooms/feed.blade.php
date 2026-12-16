@@ -191,7 +191,7 @@
                 $totals = $reactionTotals->get($post->id, collect());
                 $ownReaction = $ownReactions->get($post->id);
             @endphp
-            <article id="post-{{ $post->id }}" @class(['card post scroll-mt-20', 'post-pinned' => $post->pinned_at]) wire:key="post-{{ $post->id }}" @if ($loop->first) data-tour="mural-post" @endif>
+            <article id="post-{{ $post->id }}" tabindex="-1" @class(['card post scroll-mt-20', 'post-pinned' => $post->pinned_at]) x-bind:class="linked === {{ $post->id }} && 'post-linked'" wire:key="post-{{ $post->id }}" @if ($loop->first) data-tour="mural-post" @endif>
                 <header class="post-head">
                     <x-pixel :name="$post->type->sprite()" class="post-sprite" on-light />
                     <div class="min-w-0 flex-1">
@@ -220,6 +220,9 @@
                                 <span aria-hidden="true">⋯</span><span class="sr-only">Opções de {{ $post->title }}</span>
                             </button>
                             <div class="post-menu-panel" x-show="open" x-cloak x-transition.opacity.duration.100ms>
+                                <button type="button" class="post-menu-item" x-on:click="open = false; $refs.options.focus(); $copyLink('{{ $post->shareUrl() }}')">
+                                    Copiar link<span class="sr-only"> de {{ $post->title }}</span>
+                                </button>
                                 <button type="button" class="post-menu-item" wire:click="togglePin({{ $post->id }})" wire:loading.attr="disabled" wire:target="togglePin({{ $post->id }})">
                                     {{ $post->pinned_at ? 'Desafixar' : 'Fixar no topo' }}<span class="sr-only"> {{ $post->title }}</span>
                                 </button>

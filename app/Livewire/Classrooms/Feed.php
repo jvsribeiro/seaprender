@@ -145,7 +145,7 @@ class Feed extends Component
             'interactionPoints' => 'SenaCoins',
         ]);
 
-        $publishPost->handle($this->user(), $this->classroom, [
+        $post = $publishPost->handle($this->user(), $this->classroom, [
             'type' => PostType::from($this->type),
             'title' => $this->title,
             'body' => $this->body ?: null,
@@ -159,7 +159,7 @@ class Feed extends Component
         $this->removeTipFile();
         $this->reset('composing', 'type', 'title', 'body', 'bodyBeforeAi', 'titleBeforeAi', 'aiFromFile', 'aiPostPrompt', 'tipSubject', 'url', 'dueOn', 'countsAsActivity', 'choseActivity', 'subjectId', 'attachment', 'rewardInteraction', 'interactionPoints');
         $this->resetPage('mural');
-        $this->dispatch('toast', message: 'Publicado no mural.');
+        $this->dispatch('toast', message: 'Publicado no mural.', link: $post->shareUrl());
     }
 
     /**

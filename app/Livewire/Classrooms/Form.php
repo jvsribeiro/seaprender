@@ -115,7 +115,7 @@ class Form extends Component
             ? $updateClassroom->handle($user, $classroom, $attributes)
             : $createClassroom->handle($user, $attributes);
 
-        session()->flash('toast', 'Turma salva.');
+        session()->put('toast', 'Turma salva.');
 
         $this->redirectRoute('classrooms.show', $classroom, navigate: true);
     }

@@ -53,6 +53,14 @@ class ClassroomPolicy
         return $this->attends($user, $classroom) ? Response::deny() : Response::denyAsNotFound();
     }
 
+    /**
+     * Read the trail of one student. Each student reads their own and nobody reads the trail of a classmate.
+     */
+    public function viewTrail(User $user, Classroom $classroom, int $studentId): Response
+    {
+        return $user->id === $studentId ? $this->view($user, $classroom) : $this->oversee($user, $classroom);
+    }
+
     private function teaches(User $user, Classroom $classroom): bool
     {
         return $user->isTeacher() && $classroom->teacher_id === $user->id;

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\FormFileController;
 use App\Http\Controllers\PostAttachmentController;
+use App\Http\Controllers\PostLinkController;
 use App\Http\Middleware\RequireEmailConfirmation;
 use App\Http\Middleware\RequirePasswordChange;
 use App\Http\Middleware\TrackLastSeen;
@@ -12,10 +13,12 @@ use App\Livewire\Admin\Participation;
 use App\Livewire\Admin\Users;
 use App\Livewire\Admin\UserShow;
 use App\Livewire\Classrooms\Browse;
+use App\Livewire\Classrooms\ClassAssessment;
 use App\Livewire\Classrooms\Form;
 use App\Livewire\Classrooms\Index;
 use App\Livewire\Classrooms\Invite;
 use App\Livewire\Classrooms\Show;
+use App\Livewire\Classrooms\TrailReport;
 use App\Livewire\Dashboard;
 use App\Livewire\Forms\Editor as FormEditor;
 use App\Livewire\Forms\Respond as FormRespond;
@@ -44,6 +47,8 @@ Route::middleware(['auth', RequireEmailConfirmation::class, TrackLastSeen::class
     Route::livewire('/turmas/{classroom}/quizzes/criar', Editor::class)->whereNumber('classroom')->name('quizzes.create');
     Route::livewire('/turmas/{classroom}/se-pergunta/criar', QuestionGameEditor::class)->whereNumber('classroom')->name('question-games.create');
     Route::livewire('/turmas/{classroom}/se-pergunta/{questionGame}/editar', QuestionGameEditor::class)->whereNumber(['classroom', 'questionGame'])->name('question-games.edit');
+    Route::livewire('/turmas/{classroom}/trilha/avaliar', ClassAssessment::class)->whereNumber('classroom')->name('classrooms.trail.assess');
+    Route::livewire('/turmas/{classroom}/trilha/{student}/relatorio', TrailReport::class)->whereNumber('classroom')->where('student', '[0-9]{1,18}')->name('classrooms.trail.report');
     Route::livewire('/convite/{code}', Invite::class)->name('invite');
 
     Route::livewire('/quizzes/{quiz}', Play::class)->whereNumber('quiz')->name('quizzes.show');
@@ -59,6 +64,7 @@ Route::middleware(['auth', RequireEmailConfirmation::class, TrackLastSeen::class
     Route::get('/formularios/{form}/respostas/{response}/arquivos/{question}', FormFileController::class)
         ->whereNumber(['form', 'response', 'question'])->scopeBindings()->name('forms.file');
 
+    Route::get('/publicacoes/{post}', PostLinkController::class)->whereNumber('post')->name('posts.show');
     Route::get('/publicacoes/{post}/arquivo', PostAttachmentController::class)->whereNumber('post')->name('posts.attachment');
 
     Route::middleware('can:administer')->prefix('admin')->name('admin.')->group(function () {

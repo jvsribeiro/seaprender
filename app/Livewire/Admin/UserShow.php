@@ -64,7 +64,7 @@ class UserShow extends Component
 
         $deleteUser->handle($this->actor(), $this->user);
 
-        session()->flash('toast', 'Conta excluída.');
+        session()->put('toast', 'Conta excluída.');
 
         $this->redirectRoute('admin.users', navigate: true);
     }

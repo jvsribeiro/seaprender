@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AptitudeLevel;
 use App\Livewire\Admin\Users;
 use App\Livewire\Admin\UserShow;
 use App\Livewire\Classrooms\Show;
+use App\Models\Aptitude;
+use App\Models\Assessment;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\FinalReview;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -181,13 +185,22 @@ class AdminToolsTest extends TestCase
     {
         $enrollment = Enrollment::factory()->create();
         $student = $enrollment->user;
+        $classmate = Enrollment::factory()->for($enrollment->classroom)->create()->user;
+        $assessments = Assessment::factory()->for($enrollment->classroom);
+        $assessment = $assessments->for($student, 'student')->rating(Aptitude::factory()->for($enrollment->classroom)->create(), AptitudeLevel::WithHelp)->create();
+        $review = FinalReview::factory()->for($enrollment->classroom)->for($student, 'student')->create();
+        $ofTheClassmate = $assessments->for($classmate, 'student')->create();
 
         Livewire::actingAs(User::factory()->admin()->create())->test(UserShow::class, ['user' => $student])
+            ->assertSee('as trilhas de aptidões')
             ->call('deleteUser')
             ->assertRedirect(route('admin.users'));
 
         $this->assertModelMissing($student);
         $this->assertModelMissing($enrollment);
+        $this->assertModelMissing($assessment);
+        $this->assertModelMissing($review);
+        $this->assertModelExists($ofTheClassmate);
         $this->assertDatabaseHas('audit_logs', ['action' => 'user.deleted']);
     }
 

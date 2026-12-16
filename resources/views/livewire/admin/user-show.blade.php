@@ -57,7 +57,7 @@
                             <x-slot:trigger>
                                 <button type="button" class="btn-quiet text-sm text-erro">Excluir conta</button>
                             </x-slot:trigger>
-                            Isso apaga a conta, as matrículas e as respostas de {{ $user->name }}. Não dá para desfazer.
+                            Isso apaga a conta, as matrículas, as respostas e as trilhas de aptidões de {{ $user->name }}. Não dá para desfazer.
                         </x-ui.confirm>
                     @endunless
                 </div>

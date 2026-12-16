@@ -64,6 +64,19 @@ class Post extends Model
     }
 
     /**
+     * The address to send outside the app: the quiz, form or match itself, or the place of the post on the mural.
+     */
+    public function shareUrl(): string
+    {
+        return match (true) {
+            $this->quiz_id !== null => route('quizzes.show', $this->quiz_id),
+            $this->form_id !== null => route('forms.show', $this->form_id),
+            $this->live_quiz_id !== null => route('quizzes.live', $this->live_quiz_id),
+            default => route('posts.show', $this),
+        };
+    }
+
+    /**
      * @return BelongsTo<Classroom, $this>
      */
     public function classroom(): BelongsTo

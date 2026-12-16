@@ -1,3 +1,4 @@
+@use('App\Support\ActivityLink')
 @use('App\Support\EmailConfirmation')
 
 <x-layout :title="$tab === 'login' ? 'Entrar | ZeraFase' : 'ZeraFase | Toda aula é uma fase nova'">
@@ -11,6 +12,8 @@
 
         @if (session('status'))
             <p class="mt-4 bg-creme p-3 text-sm font-medium" role="status">{{ session('status') }}</p>
+        @elseif (ActivityLink::waitsForLogin())
+            <p class="mt-4 bg-creme p-3 text-sm font-medium" role="status">{{ $tab === 'login' ? 'Entre na sua conta para abrir a atividade.' : 'Crie a sua conta e entre na turma para abrir a atividade.' }}</p>
         @endif
 
         @if ($tab === 'login')

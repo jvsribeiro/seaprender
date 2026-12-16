@@ -4,14 +4,18 @@ namespace Tests\Feature\Classrooms;
 
 use App\Actions\Classrooms\ManageRewards;
 use App\Actions\Posts\PublishPost;
+use App\Enums\AptitudeLevel;
 use App\Enums\ClassroomStatus;
 use App\Enums\PostType;
 use App\Livewire\Classrooms\Feed;
 use App\Livewire\Classrooms\Form;
 use App\Livewire\Classrooms\Show;
+use App\Models\Aptitude;
+use App\Models\Assessment;
 use App\Models\AuditLog;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\FinalReview;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\ClassroomNotice;
@@ -243,6 +247,8 @@ class ManageClassroomTest extends TestCase
         $post = app(PublishPost::class)->handle($classroom->teacher, $classroom, ['type' => PostType::Slide, 'title' => 'Apostila'], UploadedFile::fake()->create('apostila.pdf', 10));
         app(ManageRewards::class)->award($classroom->teacher, $classroom, $student->id, 5, 'Participou', (string) Str::uuid());
         $student->notify(ClassroomNotice::pointsEarned($otherClassroom, 3, 'Outra turma'));
+        Assessment::factory()->for($classroom)->for($student, 'student')->rating(Aptitude::factory()->for($classroom)->create(), AptitudeLevel::WithHelp)->create();
+        FinalReview::factory()->for($classroom)->for($student, 'student')->create();
 
         Livewire::actingAs($student)->test(Show::class, ['classroom' => $classroom])
             ->set('deleteConfirmation', 'Turma de teste')->call('deleteClassroom')->assertForbidden();
@@ -264,6 +270,9 @@ class ManageClassroomTest extends TestCase
         $this->assertDatabaseMissing('enrollments', ['classroom_id' => $classroom->id]);
         $this->assertDatabaseMissing('posts', ['classroom_id' => $classroom->id]);
         $this->assertDatabaseMissing('classroom_point_entries', ['classroom_id' => $classroom->id]);
+        $this->assertDatabaseEmpty('aptitudes');
+        $this->assertDatabaseEmpty('assessments');
+        $this->assertDatabaseEmpty('final_reviews');
         Storage::disk('local')->assertMissing($post->file_path);
         $this->assertSame(['Outra turma'], $student->notifications()->get()->pluck('data.body')->all());
         $this->assertDatabaseHas('audit_logs', ['action' => 'classroom.deleted', 'classroom_id' => null]);

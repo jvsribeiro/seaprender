@@ -22,7 +22,7 @@ use Livewire\WithFileUploads;
  */
 class ReviewCardsEditor extends Component
 {
-    use AsksAssistant, WithFileUploads;
+    use AsksAssistant, ReturnsToMural, WithFileUploads;
 
     public const MIN_CARDS = 2;
 
@@ -138,15 +138,14 @@ class ReviewCardsEditor extends Component
             throw ValidationException::withMessages(['cards' => 'Escreva pelo menos '.self::MIN_CARDS.' cartões, com frente e verso.']);
         }
 
-        $publishPost->handle(Auth::user(), $this->classroom->refresh(), [
+        $post = $publishPost->handle(Auth::user(), $this->classroom->refresh(), [
             'type' => PostType::ReviewCards,
             'title' => $this->deckTitle,
             'cards' => $cards,
             'counts_as_activity' => $this->deckCounts,
         ]);
 
-        $this->dispatch('toast', message: 'Cartões publicados no mural.');
-        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+        $this->returnToMural($post, 'Cartões publicados no mural.');
     }
 
     public function render(AssistantAccess $access): View

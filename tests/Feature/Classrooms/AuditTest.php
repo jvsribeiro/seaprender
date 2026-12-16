@@ -27,6 +27,7 @@ class AuditTest extends TestCase
         $record = app(RecordAuditLog::class);
         $record->handle($teacher, 'auth.login');
         $record->handle($teacher, 'classroom.updated', $classroom);
+        $record->handle($teacher, 'trail.assessed', $classroom, ['title' => 'Página de receitas', 'student' => 'Ana Lima']);
         $record->handle($otherClassroom->teacher, 'post.published', $otherPost, ['title' => $otherPost->title]);
         app(RemovePost::class)->handle($teacher, $post);
 
@@ -36,7 +37,9 @@ class AuditTest extends TestCase
 
         Livewire::test(Audit::class, ['classroom' => $classroom])
             ->assertSee('Turma editada')->set('category', 'post')->assertDontSee('Turma editada')
-            ->assertSee('Removeu do mural');
+            ->assertSee('Removeu do mural')
+            ->set('category', 'trail')->assertDontSee('Removeu do mural')
+            ->assertSee('Avaliou um aluno')->assertSee('Página de receitas');
     }
 
     public function test_student_and_other_teacher_cannot_read_class_audit(): void

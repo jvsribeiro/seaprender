@@ -148,16 +148,19 @@ class Editor extends Component
     {
         $form = $this->persist($saveForm);
 
-        session()->flash('toast', $form->isDraft() ? 'Rascunho salvo.' : 'Formulário atualizado.');
+        session()->put('toast', $form->isDraft() ? 'Rascunho salvo.' : 'Formulário atualizado.');
 
         $this->returnToClassroom();
     }
 
     public function saveAndPublish(SaveForm $saveForm, PublishForm $publishForm): void
     {
-        $publishForm->handle($this->user(), $this->persist($saveForm));
+        $form = $this->persist($saveForm);
 
-        session()->flash('toast', 'Formulário publicado no mural.');
+        $publishForm->handle($this->user(), $form);
+
+        session()->put('toast', 'Formulário publicado no mural.');
+        session()->put('toast-link', route('forms.show', $form));
 
         $this->returnToClassroom();
     }

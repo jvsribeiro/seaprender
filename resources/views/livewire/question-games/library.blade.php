@@ -20,6 +20,7 @@
                 <p class="min-w-0 flex-1 basis-48 wrap-anywhere text-sm font-semibold">Partida aberta · {{ $activeRoom->title }}</p>
                 <div class="flex flex-wrap gap-2">
                     <x-ui.button :href="route('quizzes.live', $activeRoom)">Voltar à partida</x-ui.button>
+                    <x-ui.button variant="secondary" x-on:click="$copyLink('{{ route('quizzes.live', $activeRoom) }}')">Copiar link</x-ui.button>
                     <x-ui.confirm title="Finalizar a partida?" label="Finalizar partida" action="finish({{ $activeRoom->id }})">
                         <x-slot:trigger><x-ui.button variant="secondary">Finalizar partida</x-ui.button></x-slot:trigger>
                         A partida acaba agora para todos. O pódio e as respostas ficam em Ver respostas, no cartão do jogo.

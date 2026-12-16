@@ -6,3 +6,5 @@ import './forms';
 import './tools';
 import './tour';
 import './hud';
+import './toasts';
+import './focus';

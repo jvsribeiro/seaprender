@@ -416,6 +416,7 @@ html[data-a11y-contrast] {
 
     /* What floats over the page needs its own background. */
     .modal,
+    .share-card,
     .hud-panel,
     .account-menu-panel,
     .post-menu-panel,
@@ -603,6 +604,38 @@ html[data-a11y-contrast] {
         background: #fff;
     }
 
+    /* The trail keeps the four steps of its levels, in greys that take black numbers. Paper keeps the blues. */
+    @media screen {
+        --level-1: #767676;
+        --level-2: #9b9b9b;
+        --level-3: #cfcfcf;
+        --level-4: #fff;
+        --level-ink-light: #000;
+        --level-ink-dark: #000;
+        --trail-latest: var(--a11y-yellow);
+        --trail-first: #fff;
+        --trail-surface: #000;
+        --trail-line: rgb(255 255 255 / 0.5);
+        --trail-ink: #fff;
+    }
+
+    .trail-cell[data-level] {
+        color: var(--level-ink);
+        background: var(--level);
+    }
+
+    .trail-table :is(thead, tbody) th:first-child {
+        background: var(--trail-surface);
+    }
+
+    @media print {
+        &:has(.trail-sheet),
+        &:has(.trail-sheet) body {
+            color: #000;
+            background: #fff;
+        }
+    }
+
     .tool-wheel-pointer {
         border-color: var(--a11y-yellow) transparent transparent;
     }
@@ -673,6 +706,19 @@ html[data-a11y-contrast][data-a11y-links] a:not([id^='vlibras'] *, .btn-px, .car
 
     .switch-track::after {
         background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    /* Drawings are not recoloured by the system, so the trail takes its colours by hand. */
+    :root {
+        --trail-ink: CanvasText;
+        --trail-surface: Canvas;
+        --trail-line: GrayText;
+        --trail-latest: LinkText;
+        --trail-first: CanvasText;
+    }
+
+    .trail-cell {
         forced-color-adjust: none;
     }
 }

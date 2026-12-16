@@ -29,9 +29,11 @@ class Index extends Component
     {
         Gate::authorize('manage', $this->classroom);
 
-        $publishQuiz->handle($this->user(), $this->classroom->quizzes()->findOrFail($quizId));
+        $quiz = $this->classroom->quizzes()->findOrFail($quizId);
 
-        $this->dispatch('toast', message: 'Quiz publicado no mural.');
+        $publishQuiz->handle($this->user(), $quiz);
+
+        $this->dispatch('toast', message: 'Quiz publicado no mural.', link: route('quizzes.show', $quiz));
     }
 
     public function remove(int $quizId, RecordAuditLog $recordAuditLog): void

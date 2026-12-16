@@ -5,21 +5,24 @@
 
 <div class="grid min-w-0 grid-cols-1 gap-5">
     <x-ui.card>
-        <div class="flex min-w-0 items-center gap-3">
-            <x-ui.avatar :name="$student->name" />
-            <div class="min-w-0 flex-1">
-                <h2 class="wrap-anywhere font-marca text-xl font-semibold text-azul">{{ $student->name }}</h2>
-                @if ($student->last_seen_at)
-                    <p class="text-sm">Último acesso à plataforma {{ $student->last_seen_at->diffForHumans() }} <span class="text-noite/75">({{ $student->last_seen_at->format('d/m/Y · H:i') }})</span></p>
-                @else
-                    <p class="text-sm font-semibold text-erro">Nunca acessou a plataforma</p>
-                @endif
-                @if ($visitedAt)
-                    <p class="text-sm">Abriu esta turma pela última vez em {{ $visitedAt->format('d/m/Y · H:i') }}</p>
-                @elseif ($student->last_seen_at)
-                    <p class="text-sm font-semibold text-erro">Ainda não abriu esta turma</p>
-                @endif
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex min-w-0 flex-1 basis-72 items-center gap-3">
+                <x-ui.avatar :name="$student->name" />
+                <div class="min-w-0 flex-1">
+                    <h2 id="desempenho-do-aluno" tabindex="-1" class="wrap-anywhere font-marca text-xl font-semibold text-azul">{{ $student->name }}</h2>
+                    @if ($student->last_seen_at)
+                        <p class="text-sm">Último acesso à plataforma {{ $student->last_seen_at->diffForHumans() }} <span class="text-noite/75">({{ $student->last_seen_at->format('d/m/Y · H:i') }})</span></p>
+                    @else
+                        <p class="text-sm font-semibold text-erro">Nunca acessou a plataforma</p>
+                    @endif
+                    @if ($visitedAt)
+                        <p class="text-sm">Abriu esta turma pela última vez em {{ $visitedAt->format('d/m/Y · H:i') }}</p>
+                    @elseif ($student->last_seen_at)
+                        <p class="text-sm font-semibold text-erro">Ainda não abriu esta turma</p>
+                    @endif
+                </div>
             </div>
+            <x-ui.button variant="secondary" :href="route('classrooms.show', [$classroom, 'aba' => 'trilha', 'aluno' => $student->id])">Ver trilha de aptidões</x-ui.button>
         </div>
 
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">

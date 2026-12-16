@@ -63,10 +63,12 @@ class Progress extends Component
         abort_unless(ClassroomProgress::students($this->classroom)->whereKey($studentId)->exists(), 404);
 
         $this->student = (string) $studentId;
+        $this->dispatch('focus-on', id: 'desempenho-do-aluno', scroll: true);
     }
 
     public function closeStudent(): void
     {
+        $this->dispatch('focus-on', id: "aluno-{$this->student}", scroll: true);
         $this->reset('student');
     }
 

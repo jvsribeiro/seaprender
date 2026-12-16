@@ -45,6 +45,7 @@
                     @if ($canManage)
                         @if ($quiz->isPublished())
                             <x-ui.button variant="secondary" :href="route('quizzes.results', $quiz)">Resultados</x-ui.button>
+                            <x-ui.button variant="secondary" x-on:click="$copyLink('{{ route('quizzes.show', $quiz) }}')">Copiar link<span class="sr-only"> de {{ $quiz->title }}</span></x-ui.button>
                         @elseif ($classroom->isActive())
                             <x-ui.button wire:click="publish({{ $quiz->id }})">Publicar</x-ui.button>
                         @endif

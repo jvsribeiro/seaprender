@@ -43,6 +43,7 @@ final class GuidedTours
                 ['target' => '[data-tour="tab-se-pergunta"]', 'title' => 'Se Pergunta', 'text' => 'O jogo ao vivo da turma. Quanto mais rápido você acerta, mais pontos faz.'],
                 ['target' => '[data-tour="tab-loja"]', 'title' => 'Lojinha', 'text' => 'Participar rende SenaCoins. Quando o professor liberar a lojinha, você troca os SenaCoins por brindes.'],
                 ['target' => '[data-tour="tab-progresso"]', 'title' => 'Progresso', 'text' => 'Confira o que você já fez e o que ainda falta fazer.'],
+                ['target' => '[data-tour="tab-trilha"]', 'title' => 'Trilha', 'text' => 'Os comentários do professor sobre você, o mapa das suas aptidões e o próximo passo. No fim da turma, o relatório final fica aqui.'],
             ],
         ],
         'teacher-welcome' => [
@@ -66,6 +67,7 @@ final class GuidedTours
                 ['target' => '[data-tour="tab-se-pergunta"]', 'title' => 'Se Pergunta', 'text' => 'O jogo ao vivo no estilo quiz de auditório, com música, ranking e pódio.'],
                 ['target' => '[data-tour="tab-loja"]', 'title' => 'Lojinha', 'text' => 'Os SenaCoins entram sozinhos quando o aluno participa. Cadastre brindes e libere os resgates quando quiser.'],
                 ['target' => '[data-tour="tab-ferramentas"]', 'title' => 'Ferramentas da aula', 'text' => 'Roleta de alunos, grupos, cronômetro, placar, nuvem de palavras, cartões de revisão, caixa de dúvidas e mais.'],
+                ['target' => '[data-tour="tab-trilha"]', 'title' => 'Trilha de aptidões', 'text' => 'Escolha as aptidões da matéria e avalie cada aluno durante o curso. O mapa, o gráfico e o relatório final se montam com as suas avaliações.'],
                 ['target' => '[data-tour="tab-aprovacao"]', 'title' => 'Aprovação de alunos', 'text' => 'Os pedidos para entrar na turma chegam aqui e no sininho. Aprove ou recuse cada um.'],
                 ['target' => '[data-tour="tab-alunos"]', 'title' => 'Alunos e acessos', 'text' => 'Acompanhe quem entrou, quem fez as atividades e quem precisa de ajuda. Em "Ver desempenho" aparece de onde vieram os SenaCoins de cada aluno.'],
             ],

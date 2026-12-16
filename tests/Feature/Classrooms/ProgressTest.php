@@ -217,6 +217,17 @@ class ProgressTest extends TestCase
             ->assertSeeInOrder(['Voltar para a lista de alunos', 'Atividades da turma', 'Quiz de CSS', 'Pendente']);
     }
 
+    public function test_page_moves_to_the_student_that_opened_and_back_to_their_line(): void
+    {
+        $enrollment = Enrollment::factory()->create();
+
+        Livewire::actingAs($enrollment->classroom->teacher)->test(Progress::class, ['classroom' => $enrollment->classroom])
+            ->call('showStudent', $enrollment->user_id)
+            ->assertDispatched('focus-on', id: 'desempenho-do-aluno', scroll: true)->assertSeeHtml('id="desempenho-do-aluno"')
+            ->call('closeStudent')
+            ->assertDispatched('focus-on', id: "aluno-{$enrollment->user_id}", scroll: true)->assertSeeHtml("id=\"aluno-{$enrollment->user_id}\"");
+    }
+
     public function test_teacher_sees_where_the_senacoins_of_a_student_came_from(): void
     {
         $classroom = Classroom::factory()->create(['shop_open' => true]);

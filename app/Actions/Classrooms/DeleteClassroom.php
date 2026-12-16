@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Deletes a closed class for good: mural and files, quizzes, forms, games, points, prizes, enrollments
- * and the notices about it. The audit trail keeps one line with the name of the class.
+ * Deletes a closed class for good: mural and files, quizzes, forms, games, aptitude trails, points, prizes,
+ * enrollments and the notices about it. The audit trail keeps one line with the name of the class.
  */
 class DeleteClassroom
 {

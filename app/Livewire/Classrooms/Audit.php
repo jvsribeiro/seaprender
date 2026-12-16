@@ -21,6 +21,7 @@ class Audit extends Component
         'quiz' => ['Quizzes', 'star'],
         'form' => ['Formulários', 'clipboard'],
         'live_quiz' => ['Ao vivo', 'trophy'],
+        'trail' => ['Trilha', 'trail'],
         'lesson' => ['Ferramentas', 'lens'],
         'reward' => ['Lojinha', 'coin'],
     ];

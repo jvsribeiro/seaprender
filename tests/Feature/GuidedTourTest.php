@@ -6,8 +6,10 @@ use App\Livewire\Tour;
 use App\Models\Classroom;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Support\GuidedTours;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class GuidedTourTest extends TestCase
@@ -29,6 +31,20 @@ class GuidedTourTest extends TestCase
 
         Livewire::actingAs($student)->test(Tour::class, ['name' => 'student-welcome'])->assertSet('autostart', false);
         Livewire::actingAs($student)->test(Tour::class, ['name' => 'student-classroom'])->assertSet('autostart', true);
+    }
+
+    #[TestWith(['student-classroom'])]
+    #[TestWith(['teacher-classroom'])]
+    public function test_every_tab_the_tour_explains_is_on_the_classroom_page(string $tour): void
+    {
+        $enrollment = Enrollment::factory()->create();
+        $user = $tour === 'student-classroom' ? $enrollment->user : $enrollment->classroom->teacher;
+
+        $page = $this->actingAs($user)->get(route('classrooms.show', $enrollment->classroom))->assertOk();
+
+        $tabs = collect(GuidedTours::steps($tour))->pluck('target')->filter(fn (?string $target): bool => str_contains((string) $target, 'tab-'));
+        $this->assertContains('[data-tour="tab-trilha"]', $tabs);
+        $tabs->each(fn (string $target) => $page->assertSeeHtml(trim($target, '[]')));
     }
 
     public function test_each_role_gets_its_own_tour_and_unknown_tours_are_ignored(): void

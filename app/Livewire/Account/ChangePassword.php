@@ -39,9 +39,9 @@ class ChangePassword extends Component
 
         $recordAuditLog->handle($user, 'user.password_changed');
 
-        session()->flash('toast', 'Senha alterada.');
+        session()->put('toast', 'Senha alterada.');
 
-        $this->redirectRoute('dashboard', navigate: true);
+        $this->redirectIntended(route('dashboard'));
     }
 
     public function render(): View

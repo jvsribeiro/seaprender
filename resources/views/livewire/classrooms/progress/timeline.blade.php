@@ -1,7 +1,7 @@
 {{-- What students did, newest first. Expects $logs, $keyPrefix and, optionally, $showActor. --}}
 @php
     $labels = \App\Models\AuditLog::LABELS;
-    $icons = ['auth' => 'home', 'classroom' => 'eye', 'enrollment' => 'users', 'post' => 'scroll', 'quiz' => 'star', 'form' => 'clipboard', 'reward' => 'coin', 'live_quiz' => 'trophy'];
+    $icons = ['auth' => 'home', 'classroom' => 'eye', 'enrollment' => 'users', 'post' => 'scroll', 'quiz' => 'star', 'form' => 'clipboard', 'reward' => 'coin', 'live_quiz' => 'trophy', 'trail' => 'trail'];
     $showActor ??= true;
 @endphp
 

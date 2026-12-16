@@ -84,6 +84,8 @@ class DatabaseSeeder extends Seeder
                 $this->createContent($classroom, $publishPost, $saveQuiz, $publishQuiz, $submitQuizAttempt, $manageRewards);
             }
         });
+
+        $this->call(AptitudeTrailSeeder::class);
     }
 
     private function createPeople(GenerateEnrollmentCode $generateEnrollmentCode): void

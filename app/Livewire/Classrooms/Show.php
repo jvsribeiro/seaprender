@@ -16,6 +16,7 @@ use App\Enums\EnrollmentStatus;
 use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Support\AptitudeTrail;
 use App\Support\ClassroomProgress;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -194,7 +195,7 @@ class Show extends Component
 
         $deleteClassroom->handle($this->user(), $this->classroom);
 
-        session()->flash('toast', 'Turma excluída.');
+        session()->put('toast', 'Turma excluída.');
         $this->redirectRoute('classrooms.index', navigate: true);
     }
 
@@ -207,9 +208,11 @@ class Show extends Component
         $reports = ['alunos' => 'Alunos', 'acessos' => 'Acessos', 'auditoria' => 'Auditoria'];
 
         // The administrator only looks after the class, so they get the reports and none of the activities.
-        $tabs = $canOversee && ! $canManage ? ['progresso' => 'Progresso', ...$reports] : [
+        $tabs = $canOversee && ! $canManage ? ['progresso' => 'Progresso', 'trilha' => 'Trilha', ...$reports] : [
             'mural' => 'Mural',
             'progresso' => 'Progresso',
+            // Somebody who studied here and became a teacher keeps the enrollment, but only students have a trail.
+            ...($canManage || $this->user()->isStudent() ? ['trilha' => 'Trilha'] : []),
             'quizzes' => 'Quizzes',
             'formularios' => 'Formulários',
             'se-pergunta' => 'Se Pergunta',
@@ -224,6 +227,7 @@ class Show extends Component
             'theme' => $this->classroom->theme(),
             'tabs' => $tabs,
             'activeTab' => $activeTab,
+            'withoutReport' => $canOversee && $this->classroom->isActive() ? AptitudeTrail::waitingForReview($this->classroom) : 0,
             'pendingCount' => $canManage ? $this->classroom->pendingEnrollments()->count() : 0,
             'requests' => $activeTab === 'aprovacao' && $canManage
                 ? $this->classroom->pendingEnrollments()->with('user:id,name,email')->oldest('id')->paginate(20, pageName: 'solicitacoes')

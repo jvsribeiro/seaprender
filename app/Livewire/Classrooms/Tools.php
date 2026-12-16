@@ -25,6 +25,8 @@ use Livewire\Component;
 
 class Tools extends Component
 {
+    use ReturnsToMural;
+
     /**
      * Polls the teacher starts with one click. The fields stay editable before publishing.
      *
@@ -176,15 +178,14 @@ class Tools extends Component
             'reflectionInstructions' => ['nullable', 'string', 'max:500'],
         ], [], ['reflectionTitle' => 'título', 'reflectionInstructions' => 'orientação']);
 
-        $publishPost->handle($this->user(), $this->classroom, [
+        $post = $publishPost->handle($this->user(), $this->classroom, [
             'type' => PostType::Reflection,
             'title' => $data['reflectionTitle'],
             'body' => $data['reflectionInstructions'] ?: null,
             'counts_as_activity' => $this->reflectionCounts,
         ]);
 
-        $this->dispatch('toast', message: 'Reflexão publicada no mural.');
-        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+        $this->returnToMural($post, 'Reflexão publicada no mural.');
     }
 
     public function publishPoll(PublishPost $publishPost): void
@@ -205,15 +206,14 @@ class Tools extends Component
             throw ValidationException::withMessages(['pollOptions' => 'Informe de 2 a 6 alternativas diferentes, uma por linha, com até 120 caracteres cada.']);
         }
 
-        $publishPost->handle($this->user(), $this->classroom, [
+        $post = $publishPost->handle($this->user(), $this->classroom, [
             'type' => PostType::Poll,
             'title' => $data['pollQuestion'],
             'poll_options' => $options->all(),
             'counts_as_activity' => $this->pollCounts,
         ]);
 
-        $this->dispatch('toast', message: 'Votação publicada no mural.');
-        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+        $this->returnToMural($post, 'Votação publicada no mural.');
     }
 
     public function publishWordCloud(PublishPost $publishPost): void
@@ -222,14 +222,13 @@ class Tools extends Component
 
         $data = $this->validate(['cloudQuestion' => ['required', 'string', 'max:160']], [], ['cloudQuestion' => 'pergunta']);
 
-        $publishPost->handle($this->user(), $this->classroom, [
+        $post = $publishPost->handle($this->user(), $this->classroom, [
             'type' => PostType::WordCloud,
             'title' => $data['cloudQuestion'],
             'counts_as_activity' => $this->cloudCounts,
         ]);
 
-        $this->dispatch('toast', message: 'Nuvem publicada no mural.');
-        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+        $this->returnToMural($post, 'Nuvem publicada no mural.');
     }
 
     public function publishQuestionBox(PublishPost $publishPost): void
@@ -241,14 +240,13 @@ class Tools extends Component
             'boxInstructions' => ['nullable', 'string', 'max:500'],
         ], [], ['boxTitle' => 'título', 'boxInstructions' => 'orientação']);
 
-        $publishPost->handle($this->user(), $this->classroom, [
+        $post = $publishPost->handle($this->user(), $this->classroom, [
             'type' => PostType::QuestionBox,
             'title' => $data['boxTitle'],
             'body' => $data['boxInstructions'] ?: null,
         ]);
 
-        $this->dispatch('toast', message: 'Caixa de dúvidas publicada no mural.');
-        $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
+        $this->returnToMural($post, 'Caixa de dúvidas publicada no mural.');
     }
 
     /**
@@ -339,14 +337,15 @@ class Tools extends Component
         $this->authorizeActiveClass();
         abort_unless($this->drawKey && $this->drawnName, 422);
 
-        $this->drawPostId = $publisher->handle($this->user(), $this->classroom, [
+        $post = $publisher->handle($this->user(), $this->classroom, [
             'tool_key' => $this->drawKey,
             'type' => PostType::Draw,
             'title' => 'Resultado do sorteio',
             'body' => ClassroomDisplayName::abbreviate($this->drawnName).' foi sorteado(a).',
-        ])->id;
+        ]);
 
-        $this->dispatch('toast', message: 'Sorteio publicado no mural.');
+        $this->drawPostId = $post->id;
+        $this->dispatch('toast', message: 'Sorteio publicado no mural.', link: $post->shareUrl());
     }
 
     public function publishGroups(PublishPost $publisher): void
@@ -359,14 +358,15 @@ class Tools extends Component
             $lines[] = 'Grupo '.($index + 1).' · '.implode(', ', array_map(ClassroomDisplayName::abbreviate(...), $group));
         }
 
-        $this->groupsPostId = $publisher->handle($this->user(), $this->classroom, [
+        $post = $publisher->handle($this->user(), $this->classroom, [
             'tool_key' => $this->groupsKey,
             'type' => PostType::Groups,
             'title' => 'Grupos da aula',
             'body' => implode("\n", $lines),
-        ])->id;
+        ]);
 
-        $this->dispatch('toast', message: 'Grupos publicados no mural.');
+        $this->groupsPostId = $post->id;
+        $this->dispatch('toast', message: 'Grupos publicados no mural.', link: $post->shareUrl());
     }
 
     public function render(RunLiveQuiz $runner): View

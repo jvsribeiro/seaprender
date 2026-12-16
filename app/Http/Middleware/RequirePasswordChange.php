@@ -20,7 +20,11 @@ class RequirePasswordChange
         $user = $request->user();
 
         if ($user?->must_change_password && ! $request->routeIs('password.change')) {
-            return redirect()->route('password.change');
+            // Like the login, it remembers the page the person wanted, such as an activity opened from Teams. A file
+            // is not a page: it would download and leave the person on the form, as if nothing had been saved.
+            return $request->routeIs('posts.attachment', 'forms.file')
+                ? redirect()->route('password.change')
+                : redirect()->guest(route('password.change'));
         }
 
         return $next($request);

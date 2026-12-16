@@ -132,6 +132,30 @@ class Classroom extends Model
     }
 
     /**
+     * @return HasMany<Aptitude, $this>
+     */
+    public function aptitudes(): HasMany
+    {
+        return $this->hasMany(Aptitude::class);
+    }
+
+    /**
+     * @return HasMany<Assessment, $this>
+     */
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(Assessment::class);
+    }
+
+    /**
+     * @return HasMany<FinalReview, $this>
+     */
+    public function finalReviews(): HasMany
+    {
+        return $this->hasMany(FinalReview::class);
+    }
+
+    /**
      * Points of every automatic rule. A rule the teacher never changed keeps its default.
      *
      * @return array<string, int>

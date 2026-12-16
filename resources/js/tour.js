@@ -12,7 +12,8 @@ document.addEventListener('alpine:init', () => {
         returnFocus: null,
 
         init() {
-            if (autostart) {
+            // Who comes through the link of an activity goes straight to it. The tour waits for another visit.
+            if (autostart && ! window.location.hash) {
                 // Wait for the page to settle so the highlighted elements are in place.
                 setTimeout(() => this.start(), 500);
             }

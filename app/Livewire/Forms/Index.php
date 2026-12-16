@@ -34,9 +34,11 @@ class Index extends Component
     {
         Gate::authorize('manage', $this->classroom);
 
-        $publishForm->handle($this->user(), $this->form($formId));
+        $form = $this->form($formId);
 
-        $this->dispatch('toast', message: 'Formulário publicado no mural.');
+        $publishForm->handle($this->user(), $form);
+
+        $this->dispatch('toast', message: 'Formulário publicado no mural.', link: route('forms.show', $form));
     }
 
     public function close(int $formId, CloseForm $closeForm): void

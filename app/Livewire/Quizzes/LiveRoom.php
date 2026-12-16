@@ -65,8 +65,8 @@ class LiveRoom extends Component
 
     public function publishToMural(RunLiveQuiz $runner): void
     {
-        $runner->publishInvitation($this->user(), $this->liveQuiz);
-        $this->dispatch('toast', message: 'Partida publicada no mural.');
+        $post = $runner->publishInvitation($this->user(), $this->liveQuiz);
+        $this->dispatch('toast', message: 'Partida publicada no mural.', link: $post->shareUrl());
     }
 
     public function render(RunLiveQuiz $runner): View

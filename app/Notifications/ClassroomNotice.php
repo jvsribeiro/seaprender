@@ -2,13 +2,15 @@
 
 namespace App\Notifications;
 
+use App\Models\Assessment;
 use App\Models\Classroom;
+use App\Models\FinalReview;
 use App\Models\LiveQuiz;
 use App\Models\Post;
 use Illuminate\Notifications\Notification;
 
 /**
- * A line in the bell: points earned, something new on the mural, a prize to hand over or a request to join.
+ * A line in the bell: points earned, something new on the mural or on the trail, a prize to hand over or a request to join.
  *
  * Every notice links to a page of the classroom, which checks access again when it is opened.
  */
@@ -124,6 +126,30 @@ class ClassroomNotice extends Notification
             $approved ? 'O professor liberou a sua entrada. Bons estudos!' : 'O professor não aprovou a sua entrada. Fale com ele se achar que foi engano.',
             $approved ? route('classrooms.show', $classroom, absolute: false) : route('classrooms.index', absolute: false),
             $approved ? 'check' : 'users',
+        );
+    }
+
+    public static function aptitudesAssessed(Assessment $assessment): self
+    {
+        return new self(
+            self::ACTIVITY,
+            $assessment->classroom,
+            'Nova avaliação na sua trilha',
+            $assessment->title,
+            route('classrooms.show', [$assessment->classroom, 'aba' => 'trilha'], absolute: false),
+            'trail',
+        );
+    }
+
+    public static function finalReviewDelivered(FinalReview $review): self
+    {
+        return new self(
+            self::ACTIVITY,
+            $review->classroom,
+            'Seu relatório final chegou',
+            'Veja o parecer do professor e o seu mapa de aptidões.',
+            route('classrooms.show', [$review->classroom, 'aba' => 'trilha'], absolute: false),
+            'trail',
         );
     }
 

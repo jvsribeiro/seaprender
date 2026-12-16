@@ -1,10 +1,12 @@
 // Alpine components of the classroom mural.
 document.addEventListener('alpine:init', () => {
     /**
-     * Opens the post a link points to, such as …/turmas/3#post-12. The browser finds it alone when it is on
-     * this page of the mural. Older posts are on other pages, so the server turns to the right one first.
+     * Opens the post a link points to, such as …/turmas/3#post-12, and marks it, since the mural has others around
+     * it. Older posts are on other pages of the mural, so the server turns to the right one first.
      */
     window.Alpine.data('muralLinks', () => ({
+        linked: null,
+
         init() {
             this.openLinkedPost();
         },
@@ -12,12 +14,25 @@ document.addEventListener('alpine:init', () => {
         async openLinkedPost() {
             const id = Number(window.location.hash.match(/^#post-(\d+)$/)?.[1]);
 
-            if (! id || document.getElementById(`post-${id}`)) {
+            if (! id) {
                 return;
             }
 
-            await this.$wire.openPost(id);
-            this.$nextTick(() => document.getElementById(`post-${id}`)?.scrollIntoView());
+            if (! document.getElementById(`post-${id}`)) {
+                await this.$wire.openPost(id);
+            }
+
+            this.linked = id;
+            this.$nextTick(() => {
+                const post = document.getElementById(`post-${id}`);
+
+                post?.focus({ preventScroll: true });
+                post?.scrollIntoView();
+
+                // The link did its job. Left in the address, it would open the post again whenever the person comes
+                // back to the mural from another tab of the class.
+                window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+            });
         },
     }));
 

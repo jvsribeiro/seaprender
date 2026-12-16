@@ -74,16 +74,19 @@ class Editor extends Component
     {
         $this->persist($saveQuiz);
 
-        session()->flash('toast', 'Rascunho salvo.');
+        session()->put('toast', 'Rascunho salvo.');
 
         $this->returnToClassroom();
     }
 
     public function saveAndPublish(SaveQuiz $saveQuiz, PublishQuiz $publishQuiz): void
     {
-        $publishQuiz->handle($this->user(), $this->persist($saveQuiz));
+        $quiz = $this->persist($saveQuiz);
 
-        session()->flash('toast', 'Quiz publicado no mural.');
+        $publishQuiz->handle($this->user(), $quiz);
+
+        session()->put('toast', 'Quiz publicado no mural.');
+        session()->put('toast-link', route('quizzes.show', $quiz));
 
         $this->returnToClassroom();
     }

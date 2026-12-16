@@ -59,6 +59,9 @@
                         @else
                             <x-ui.button :href="route('forms.results', $form)">Ver respostas</x-ui.button>
                         @endif
+                        @if ($form->isPublished())
+                            <x-ui.button variant="secondary" x-on:click="$copyLink('{{ route('forms.show', $form) }}')">Copiar link<span class="sr-only"> de {{ $form->title }}</span></x-ui.button>
+                        @endif
                         @if ($classroom->isActive())
                             <x-ui.button variant="secondary" :href="route('forms.edit', $form)">Editar</x-ui.button>
                         @endif

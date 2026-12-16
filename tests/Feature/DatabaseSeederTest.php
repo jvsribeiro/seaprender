@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\EnrollmentStatus;
 use App\Enums\UserRole;
+use App\Models\Aptitude;
+use App\Models\Assessment;
 use App\Models\Classroom;
 use App\Models\Enrollment;
+use App\Models\FinalReview;
 use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\QuestionGame;
@@ -38,6 +41,9 @@ class DatabaseSeederTest extends TestCase
         $this->assertTrue(Classroom::where('shop_open', true)->exists());
         $this->assertSame(3, DB::table('classroom_rewards')->count());
         $this->assertSame(1, DB::table('reward_redemptions')->where('status', 'pending')->count());
+        $this->assertSame(6, Aptitude::count());
+        $this->assertSame(29, Assessment::count());
+        $this->assertSame(['Caio Nascimento'], FinalReview::all()->pluck('student.name')->all());
         $this->assertSame(0, User::whereNot('email', 'like', '%@example.test')->count());
     }
 

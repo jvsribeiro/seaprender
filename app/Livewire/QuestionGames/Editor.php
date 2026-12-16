@@ -181,7 +181,7 @@ class Editor extends Component
             $audit->handle(Auth::user(), 'live_quiz.game_saved', $classroom, ['title' => $game->title]);
         });
 
-        session()->flash('toast', 'Jogo salvo no Se Pergunta.');
+        session()->put('toast', 'Jogo salvo no Se Pergunta.');
         $this->redirect(route('classrooms.show', ['classroom' => $this->classroom, 'aba' => 'se-pergunta']), navigate: true);
     }
 
