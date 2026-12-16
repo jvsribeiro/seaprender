@@ -29,7 +29,7 @@ class SaveAptitudes
      */
     public function handle(User $teacher, Classroom $classroom, array $aptitudes, array $removedIds = []): void
     {
-        Gate::forUser($teacher)->authorize('manage', $classroom);
+        Gate::forUser($teacher)->authorize('manageTrail', $classroom);
 
         if ($aptitudes === [] || count($aptitudes) > Aptitude::MAX_PER_CLASSROOM) {
             throw ValidationException::withMessages(['aptitudes' => 'Informe de 1 a '.Aptitude::MAX_PER_CLASSROOM.' aptidões.']);

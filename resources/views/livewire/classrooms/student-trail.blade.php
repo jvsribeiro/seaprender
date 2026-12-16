@@ -202,11 +202,4 @@
             <p class="text-noite/80">Participar ajuda a aprender, mas não muda o nível das aptidões.</p>
         </section>
     @endif
-
-    @if ($isOwn)
-        <details class="card">
-            <summary class="cursor-pointer font-marca text-lg font-semibold text-azul">Em que a trilha se baseia</summary>
-            <x-trail.references class="mt-2" />
-        </details>
-    @endif
 </div>

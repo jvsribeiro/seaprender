@@ -207,12 +207,14 @@ class Show extends Component
         $canOversee = Gate::allows('oversee', $this->classroom);
         $reports = ['alunos' => 'Alunos', 'acessos' => 'Acessos', 'auditoria' => 'Auditoria'];
 
+        // Somebody who studied here and became a teacher keeps the enrollment, but only students have a trail.
+        $trail = $this->classroom->trail_enabled && ($canOversee || $this->user()->isStudent()) ? ['trilha' => 'Trilha'] : [];
+
         // The administrator only looks after the class, so they get the reports and none of the activities.
-        $tabs = $canOversee && ! $canManage ? ['progresso' => 'Progresso', 'trilha' => 'Trilha', ...$reports] : [
+        $tabs = $canOversee && ! $canManage ? ['progresso' => 'Progresso', ...$trail, ...$reports] : [
             'mural' => 'Mural',
             'progresso' => 'Progresso',
-            // Somebody who studied here and became a teacher keeps the enrollment, but only students have a trail.
-            ...($canManage || $this->user()->isStudent() ? ['trilha' => 'Trilha'] : []),
+            ...$trail,
             'quizzes' => 'Quizzes',
             'formularios' => 'Formulários',
             'se-pergunta' => 'Se Pergunta',
@@ -227,7 +229,7 @@ class Show extends Component
             'theme' => $this->classroom->theme(),
             'tabs' => $tabs,
             'activeTab' => $activeTab,
-            'withoutReport' => $canOversee && $this->classroom->isActive() ? AptitudeTrail::waitingForReview($this->classroom) : 0,
+            'withoutReport' => $canOversee && $this->classroom->isActive() && $this->classroom->trail_enabled ? AptitudeTrail::waitingForReview($this->classroom) : 0,
             'pendingCount' => $canManage ? $this->classroom->pendingEnrollments()->count() : 0,
             'requests' => $activeTab === 'aprovacao' && $canManage
                 ? $this->classroom->pendingEnrollments()->with('user:id,name,email')->oldest('id')->paginate(20, pageName: 'solicitacoes')

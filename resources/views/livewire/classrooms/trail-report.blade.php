@@ -1,4 +1,3 @@
-@use('App\Support\AptitudeCatalog')
 @php
     $isFinal = $review !== null;
     $reached = $aptitudes->filter(fn (array $row) => $row['latest']?->isReached() ?? false)->pluck('name');
@@ -120,15 +119,6 @@
                 <p>{{ $classroom->teacher->name }}<span>Professor</span></p>
                 <p>{{ $student->name }}<span>{{ $review?->acknowledged_at ? 'Aluno · leitura confirmada em '.$review->acknowledged_at->format('d/m/Y') : 'Aluno' }}</span></p>
             </div>
-
-            <footer class="mt-6 border-t-2 border-noite/20 pt-3 text-xs">
-                <p class="font-semibold">Fontes que orientaram a trilha</p>
-                <ul class="mt-1 grid gap-1">
-                    @foreach (AptitudeCatalog::REFERENCES as $reference)
-                        <li>{{ $reference['citation'] }}</li>
-                    @endforeach
-                </ul>
-            </footer>
         @endif
     </article>
 </x-classroom-theme>

@@ -54,10 +54,22 @@ class ClassroomPolicy
     }
 
     /**
+     * Assess the students and deliver their reports, while the teacher keeps the trail on.
+     */
+    public function manageTrail(User $user, Classroom $classroom): Response
+    {
+        return $classroom->trail_enabled ? $this->manage($user, $classroom) : Response::denyAsNotFound();
+    }
+
+    /**
      * Read the trail of one student. Each student reads their own and nobody reads the trail of a classmate.
      */
     public function viewTrail(User $user, Classroom $classroom, int $studentId): Response
     {
+        if (! $classroom->trail_enabled) {
+            return Response::denyAsNotFound();
+        }
+
         return $user->id === $studentId ? $this->view($user, $classroom) : $this->oversee($user, $classroom);
     }
 

@@ -49,6 +49,7 @@ class ManageClassroomTest extends TestCase
         $this->assertTrue($classroom->teacher->is($teacher));
         $this->assertSame(8, strlen($classroom->enrollment_code));
         $this->assertFalse($classroom->is_public);
+        $this->assertTrue($classroom->trail_enabled);
         $this->assertDatabaseHas('audit_logs', ['actor_id' => $teacher->id, 'action' => 'classroom.created']);
     }
 
@@ -82,6 +83,37 @@ class ManageClassroomTest extends TestCase
 
         $this->assertFalse($classroom->refresh()->is_public);
         $this->actingAs(User::factory()->create())->get(route('classrooms.browse'))->assertDontSee($classroom->name);
+    }
+
+    public function test_teacher_turns_the_trail_off_and_on_again_without_losing_the_assessments(): void
+    {
+        $classroom = Classroom::factory()->create();
+        $student = Enrollment::factory()->for($classroom)->create()->user;
+        $aptitude = Aptitude::factory()->for($classroom)->create();
+        $assessment = Assessment::factory()->for($classroom)->for($student, 'student')->rating($aptitude, AptitudeLevel::WithHelp)->create(['title' => 'Projeto do cardápio']);
+        $people = [$classroom->teacher, $student, User::factory()->admin()->create()];
+
+        Livewire::actingAs($classroom->teacher)->test(Form::class, ['classroom' => $classroom])
+            ->assertSet('trail_enabled', true)->set('trail_enabled', false)
+            ->call('save')->assertHasNoErrors();
+
+        foreach ($people as $person) {
+            Livewire::actingAs($person)->test(Show::class, ['classroom' => $classroom->refresh()])
+                ->assertViewHas('tabs', fn (array $tabs): bool => ! array_key_exists('trilha', $tabs))
+                ->assertDontSee('sem o relatório final da trilha');
+        }
+
+        Livewire::actingAs($classroom->teacher)->test(Form::class, ['classroom' => $classroom])
+            ->assertSet('trail_enabled', false)->set('trail_enabled', true)
+            ->call('save')->assertHasNoErrors();
+
+        foreach ($people as $person) {
+            Livewire::actingAs($person)->test(Show::class, ['classroom' => $classroom->refresh()])
+                ->assertViewHas('tabs', fn (array $tabs): bool => array_key_exists('trilha', $tabs));
+        }
+
+        $this->assertModelExists($assessment);
+        $this->actingAs($student)->get(route('classrooms.show', [$classroom, 'aba' => 'trilha']))->assertOk()->assertSee('Projeto do cardápio');
     }
 
     public function test_classroom_cannot_end_before_it_starts(): void

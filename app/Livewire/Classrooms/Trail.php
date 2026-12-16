@@ -85,7 +85,7 @@ class Trail extends Component
 
     public function editAptitudes(): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->editingAptitudes = true;
         $this->dispatch('focus-on', id: 'editor-de-aptidoes', scroll: true);
@@ -100,7 +100,7 @@ class Trail extends Component
 
     public function render(): View
     {
-        Gate::authorize('view', $this->classroom);
+        Gate::authorize('viewTrail', [$this->classroom, (int) Auth::id()]);
 
         if (Gate::denies('oversee', $this->classroom)) {
             return view('livewire.classrooms.trail', ['canOversee' => false, 'selected' => (int) Auth::id()]);
@@ -151,7 +151,7 @@ class Trail extends Component
 
         return view('livewire.classrooms.trail', [
             'canOversee' => true,
-            'canManage' => Gate::allows('manage', $this->classroom),
+            'canManage' => Gate::allows('manageTrail', $this->classroom),
             'selected' => null,
             'aptitudes' => $aptitudes,
             'summary' => [

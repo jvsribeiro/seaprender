@@ -17,7 +17,7 @@ class ReopenTrail
      */
     public function handle(User $teacher, FinalReview $review): void
     {
-        Gate::forUser($teacher)->authorize('manage', $review->classroom);
+        Gate::forUser($teacher)->authorize('manageTrail', $review->classroom);
 
         DB::transaction(function () use ($teacher, $review) {
             $this->recordAuditLog->handle($teacher, 'trail.reopened', $review->classroom, ['student' => $review->student->name]);

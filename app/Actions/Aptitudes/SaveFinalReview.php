@@ -26,7 +26,7 @@ class SaveFinalReview
      */
     public function handle(User $teacher, Classroom $classroom, int $studentId, string $opinion, ?string $nextStep): FinalReview
     {
-        Gate::forUser($teacher)->authorize('manage', $classroom);
+        Gate::forUser($teacher)->authorize('manageTrail', $classroom);
 
         return DB::transaction(function () use ($teacher, $classroom, $studentId, $opinion, $nextStep) {
             $classroom = Classroom::query()->lockForUpdate()->findOrFail($classroom->id);

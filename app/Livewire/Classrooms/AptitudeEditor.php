@@ -31,7 +31,7 @@ class AptitudeEditor extends Component
 
     public function mount(Classroom $classroom): void
     {
-        Gate::authorize('manage', $classroom);
+        Gate::authorize('manageTrail', $classroom);
 
         $this->classroom = $classroom;
 
@@ -85,7 +85,7 @@ class AptitudeEditor extends Component
 
     public function save(SaveAptitudes $saveAptitudes): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->validate([
             'aptitudes' => ['required', 'list', 'max:'.Aptitude::MAX_PER_CLASSROOM],
@@ -114,7 +114,7 @@ class AptitudeEditor extends Component
 
     public function render(): View
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         return view('livewire.classrooms.aptitude-editor', [
             'isNew' => $this->classroom->aptitudes()->doesntExist(),

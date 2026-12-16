@@ -47,6 +47,9 @@
                     @if (isset($details['changed']) && array_intersect($details['changed'], ['theme_palette', 'theme_pattern', 'theme_base', 'theme_accent']))
                         <p class="text-sm font-semibold">Tema e fundo atualizados.</p>
                     @endif
+                    @if (in_array('trail_enabled', $details['changed'] ?? [], true))
+                        <p class="text-sm font-semibold">Trilha de aptidões ligada ou desligada.</p>
+                    @endif
                     @if (isset($details['enrolled'], $details['skipped'], $details['errors']))
                         <p class="text-sm">{{ $details['enrolled'] }} matriculados · {{ $details['skipped'] }} já na turma · {{ $details['errors'] }} com erro</p>
                     @endif

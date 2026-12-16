@@ -20,7 +20,7 @@ class TrailReportTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_partial_report_gathers_the_levels_the_comments_and_the_sources(): void
+    public function test_partial_report_gathers_the_levels_and_the_comments(): void
     {
         $this->travelTo('2026-03-20 09:00:00');
         [$classroom, $html, $css] = $this->classroom();
@@ -37,7 +37,7 @@ class TrailReportTest extends TestCase
                 '2 avaliações', 'entre 02/03/2026 e 16/03/2026', 'mostra por conta própria 1 das 3 aptidões', '1 aptidão subiu de nível',
                 'Já faz por conta própria', 'Estrutura em HTML', 'Ainda em desenvolvimento', 'Estilo com CSS', 'Sem avaliação', 'Trabalho em grupo',
                 'Ponto de partida', 'Estrutura em HTML: 1', 'Confunde o caminho das imagens.', 'Próximo passo:', 'Refazer o exercício das pastas.',
-                'A participação não muda o nível das aptidões.', 'Fontes que orientaram a trilha', 'BRASIL. Lei nº 9.394', 'SENAC. Departamento Nacional.', 'BROOKHART',
+                'A participação não muda o nível das aptidões.', 'Como ler os níveis',
             ])
             ->assertDontSee('Parecer final');
     }

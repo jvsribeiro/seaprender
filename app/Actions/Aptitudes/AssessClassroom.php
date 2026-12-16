@@ -22,7 +22,7 @@ class AssessClassroom
      */
     public function handle(User $teacher, Classroom $classroom, array $attributes, array $students): void
     {
-        Gate::forUser($teacher)->authorize('manage', $classroom);
+        Gate::forUser($teacher)->authorize('manageTrail', $classroom);
 
         if ($students === []) {
             throw ValidationException::withMessages(['levels' => 'Marque o nível de pelo menos um aluno.']);

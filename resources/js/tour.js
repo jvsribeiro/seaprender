@@ -28,6 +28,8 @@ document.addEventListener('alpine:init', () => {
                 return;
             }
 
+            // A tab the teacher turned off is not on the page, so the tour does not talk about it.
+            this.steps = steps.filter(({ target }) => ! target?.includes('"tab-') || document.querySelector(target));
             this.returnFocus = document.activeElement;
             this.index = 0;
             this.open = true;

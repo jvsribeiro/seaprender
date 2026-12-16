@@ -22,7 +22,9 @@
                     @endif
                 </div>
             </div>
-            <x-ui.button variant="secondary" :href="route('classrooms.show', [$classroom, 'aba' => 'trilha', 'aluno' => $student->id])">Ver trilha de aptidões</x-ui.button>
+            @if ($classroom->trail_enabled)
+                <x-ui.button variant="secondary" :href="route('classrooms.show', [$classroom, 'aba' => 'trilha', 'aluno' => $student->id])">Ver trilha de aptidões</x-ui.button>
+            @endif
         </div>
 
         <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">

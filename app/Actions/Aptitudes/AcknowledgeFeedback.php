@@ -26,7 +26,7 @@ class AcknowledgeFeedback
      */
     public function handle(User $student, Assessment|FinalReview $feedback, string $version): void
     {
-        Gate::forUser($student)->authorize('view', $feedback->classroom);
+        Gate::forUser($student)->authorize('viewTrail', [$feedback->classroom, $student->id]);
 
         abort_unless($feedback->user_id === $student->id, 404);
 

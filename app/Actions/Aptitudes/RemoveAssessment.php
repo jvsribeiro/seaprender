@@ -21,7 +21,7 @@ class RemoveAssessment
      */
     public function handle(User $teacher, Assessment $assessment): void
     {
-        Gate::forUser($teacher)->authorize('manage', $assessment->classroom);
+        Gate::forUser($teacher)->authorize('manageTrail', $assessment->classroom);
 
         DB::transaction(function () use ($teacher, $assessment) {
             $classroom = Classroom::query()->lockForUpdate()->findOrFail($assessment->classroom_id);

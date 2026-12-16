@@ -65,7 +65,7 @@ class StudentTrail extends Component
      */
     public function assess(?int $assessmentId = null): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->clearForm();
 
@@ -83,7 +83,7 @@ class StudentTrail extends Component
 
     public function writeReview(): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->clearForm();
 
@@ -105,7 +105,7 @@ class StudentTrail extends Component
 
     public function saveAssessment(SaveAssessment $saveAssessment): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->validate([
             'title' => ['required', 'string', 'max:160'],
@@ -140,7 +140,7 @@ class StudentTrail extends Component
 
     public function removeAssessment(int $assessmentId, RemoveAssessment $removeAssessment): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $removeAssessment->handle($this->user(), $this->assessment($assessmentId));
 
@@ -150,7 +150,7 @@ class StudentTrail extends Component
 
     public function saveReview(SaveFinalReview $saveFinalReview): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->validate([
             'opinion' => ['required', 'string', 'max:4000'],
@@ -165,7 +165,7 @@ class StudentTrail extends Component
 
     public function reopen(ReopenTrail $reopenTrail): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         if ($review = $this->review()) {
             $reopenTrail->handle($this->user(), $review);
@@ -210,7 +210,7 @@ class StudentTrail extends Component
     {
         Gate::authorize('viewTrail', [$this->classroom, $this->studentId]);
 
-        $canManage = Gate::allows('manage', $this->classroom);
+        $canManage = Gate::allows('manageTrail', $this->classroom);
 
         return view('livewire.classrooms.student-trail', [
             ...AptitudeTrail::forStudent($this->classroom, $this->studentId),

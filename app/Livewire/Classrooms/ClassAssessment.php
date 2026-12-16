@@ -42,7 +42,7 @@ class ClassAssessment extends Component
 
     public function mount(Classroom $classroom): void
     {
-        Gate::authorize('manage', $classroom);
+        Gate::authorize('manageTrail', $classroom);
 
         $this->classroom = $classroom;
         $this->assessedOn = today()->toDateString();
@@ -66,7 +66,7 @@ class ClassAssessment extends Component
 
     public function save(AssessClassroom $assessClassroom): void
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $this->validate([
             'title' => ['required', 'string', 'max:160'],
@@ -118,7 +118,7 @@ class ClassAssessment extends Component
 
     public function render(): View
     {
-        Gate::authorize('manage', $this->classroom);
+        Gate::authorize('manageTrail', $this->classroom);
 
         $aptitudes = $this->classroom->aptitudes()->inUse()->get();
         $open = $this->openTrails();

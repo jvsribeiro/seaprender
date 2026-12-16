@@ -6,6 +6,7 @@ use App\Enums\AptitudeLevel;
 use App\Enums\UserRole;
 use App\Livewire\Classrooms\AptitudeEditor;
 use App\Livewire\Classrooms\Show;
+use App\Livewire\Classrooms\StudentActivity;
 use App\Livewire\Classrooms\StudentTrail;
 use App\Livewire\Classrooms\Trail;
 use App\Models\Aptitude;
@@ -194,6 +195,42 @@ class TrailTest extends TestCase
 
         $this->actingAs($classroom->teacher)->get(route('classrooms.show', $classroom))
             ->assertOk()->assertDontSee('sem o relatório final');
+    }
+
+    public function test_no_page_of_the_trail_opens_while_the_teacher_keeps_it_off(): void
+    {
+        [$classroom, $html] = $this->classroom();
+        $ana = $this->enroll($classroom, 'Ana Lima');
+        $this->assess($classroom, $ana, today()->toDateString(), [[$html, AptitudeLevel::WithHelp]]);
+        $classroom->update(['trail_enabled' => false]);
+
+        foreach ([$classroom->teacher, $ana, User::factory()->admin()->create()] as $person) {
+            $this->actingAs($person)->get(route('classrooms.trail.report', [$classroom, $ana]))->assertNotFound();
+            $this->get(route('classrooms.trail.assess', $classroom))->assertNotFound();
+            Livewire::test(Trail::class, ['classroom' => $classroom])->assertNotFound();
+        }
+
+        Livewire::actingAs($classroom->teacher)->test(StudentActivity::class, ['classroom' => $classroom, 'studentId' => $ana->id])
+            ->assertOk()->assertDontSee('Ver trilha de aptidões');
+    }
+
+    public function test_page_left_open_takes_nothing_after_the_trail_is_turned_off(): void
+    {
+        [$classroom, $html] = $this->classroom();
+        $ana = $this->enroll($classroom, 'Ana Lima');
+        $this->assess($classroom, $ana, today()->toDateString(), [[$html, AptitudeLevel::WithHelp]]);
+        $assessment = Assessment::sole();
+        $student = Livewire::actingAs($ana)->test(StudentTrail::class, ['classroom' => $classroom, 'studentId' => $ana->id]);
+        $teacher = Livewire::actingAs($classroom->teacher)->test(StudentTrail::class, ['classroom' => $classroom, 'studentId' => $ana->id])
+            ->call('assess')->set('title', 'Projeto do cardápio')->set("levels.{$html->id}", '3');
+
+        $classroom->update(['trail_enabled' => false]);
+
+        $teacher->call('saveAssessment')->assertNotFound();
+        $this->actingAs($ana);
+        $student->call('acknowledge', $assessment->id, $assessment->version())->assertNotFound();
+        $this->assertDatabaseCount('assessments', 1);
+        $this->assertNull($assessment->refresh()->acknowledged_at);
     }
 
     private function assertMovesTo(string $id, Testable $page): void

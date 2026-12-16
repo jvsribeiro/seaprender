@@ -116,11 +116,5 @@
                 <x-trail.spread class="mt-4" :spread="$spread" />
             </x-ui.card>
         @endif
-
-        <details class="card">
-            <summary class="cursor-pointer font-marca text-lg font-semibold text-azul">Em que a trilha se baseia</summary>
-            <x-trail.references class="mt-2" />
-            <p class="mt-4 text-sm text-noite/80">Sua escola usa as menções Atendido, Parcialmente atendido e Não atendido? Os níveis 3 e 4 equivalem a Atendido, o 2 a Parcialmente atendido e o 1 a Não atendido. Essa leitura é nossa: confira com a coordenação.</p>
-        </details>
     @endif
 </div>

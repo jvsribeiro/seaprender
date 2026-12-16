@@ -82,7 +82,7 @@ class AptitudeTrailSeeder extends Seeder
             ->whereRelation('teacher', 'email', 'joao.ribeiro@example.test')
             ->first();
 
-        if (app()->isProduction() || ! $classroom?->isActive() || $classroom->aptitudes()->exists()) {
+        if (app()->isProduction() || ! $classroom?->isActive() || ! $classroom->trail_enabled || $classroom->aptitudes()->exists()) {
             return;
         }
 

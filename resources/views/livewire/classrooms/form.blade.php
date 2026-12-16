@@ -45,6 +45,24 @@
 
         <x-ui.card>
             <div class="flex items-start gap-3">
+                <x-pixel name="trail" class="w-9 shrink-0" on-light />
+                <div>
+                    <h2 class="font-marca text-xl font-semibold text-azul">Trilha de aptidões</h2>
+                    <p class="mt-1 text-sm">Durante o curso, você avalia e comenta as aptidões de cada aluno, e no fim entrega um relatório.</p>
+                </div>
+            </div>
+            <div class="mt-4 flex items-start gap-3">
+                <input id="trail_enabled" type="checkbox" class="mt-1 size-5 shrink-0 accent-azul" wire:model="trail_enabled" aria-describedby="trail_enabled-dica">
+                <div>
+                    <label for="trail_enabled" class="block font-semibold">Usar a trilha nesta turma</label>
+                    <p id="trail_enabled-dica" class="text-sm text-noite/80">Desmarcada, a aba Trilha e os relatórios somem para você e para os alunos. As avaliações ficam guardadas e voltam se você ligar de novo.</p>
+                </div>
+            </div>
+            @error('trail_enabled') <p class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
+        </x-ui.card>
+
+        <x-ui.card>
+            <div class="flex items-start gap-3">
                 <x-pixel name="star" class="w-9 shrink-0" />
                 <div>
                     <h2 class="font-marca text-xl font-semibold text-azul">Tema da turma</h2>
