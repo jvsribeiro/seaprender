@@ -10,6 +10,6 @@
         {{ $attributes->class('field-input') }}
     >
     @error($name)
-        <p id="{{ $name }}-erro" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
+        <p id="{{ $name }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
     @enderror
 </div>

@@ -11,8 +11,8 @@
             <x-ui.input name="seconds" label="Segundos por pergunta" type="number" min="10" max="120" required />
             <div class="sm:col-span-2">
                 <label for="intro" class="mb-1 block text-sm font-semibold">Introdução da partida</label>
-                <textarea id="intro" class="field-input" wire:model="intro" maxlength="500" rows="2" placeholder="Diga à turma o que ela vai jogar."></textarea>
-                @error('intro') <p class="text-sm text-erro">{{ $message }}</p> @enderror
+                <textarea id="intro" class="field-input" wire:model="intro" maxlength="500" rows="2" placeholder="Diga à turma o que ela vai jogar." @error('intro') aria-invalid="true" aria-describedby="intro-erro" @enderror></textarea>
+                @error('intro') <p id="intro-erro" class="text-sm text-erro" role="alert">{{ $message }}</p> @enderror
             </div>
         </x-ui.card>
 
@@ -20,22 +20,22 @@
             <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                     <label for="palette" class="mb-1 block text-sm font-semibold">Paleta</label>
-                    <select id="palette" class="field-input" wire:model.live="palette">
+                    <select id="palette" class="field-input" wire:model.live="palette" @error('palette') aria-invalid="true" aria-describedby="palette-erro" @enderror>
                         @foreach ($palettes as $key => $preset)
                             <option value="{{ $key }}" wire:key="game-palette-{{ $key }}">{{ $preset['label'] }}</option>
                         @endforeach
                         <option value="custom">Montar meu tema</option>
                     </select>
-                    @error('palette') <p class="text-sm text-erro">{{ $message }}</p> @enderror
+                    @error('palette') <p id="palette-erro" class="text-sm text-erro" role="alert">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="pattern" class="mb-1 block text-sm font-semibold">Padrão de fundo</label>
-                    <select id="pattern" class="field-input" wire:model.live="pattern">
+                    <select id="pattern" class="field-input" wire:model.live="pattern" @error('pattern') aria-invalid="true" aria-describedby="pattern-erro" @enderror>
                         @foreach ($patterns as $key => $motif)
                             <option value="{{ $key }}" wire:key="game-pattern-{{ $key }}">{{ $motif['label'] }}</option>
                         @endforeach
                     </select>
-                    @error('pattern') <p class="text-sm text-erro">{{ $message }}</p> @enderror
+                    @error('pattern') <p id="pattern-erro" class="text-sm text-erro" role="alert">{{ $message }}</p> @enderror
                 </div>
             </div>
 
@@ -44,8 +44,8 @@
                     @foreach (['base' => ['Cor principal', $preview['base']], 'accent' => ['Cor de destaque', $preview['accent']]] as $field => [$label, $color])
                         <div wire:key="game-color-{{ $field }}">
                             <label for="game-{{ $field }}" class="mb-1 block text-sm font-semibold">{{ $label }}</label>
-                            <input id="game-{{ $field }}" type="color" class="size-11 cursor-pointer border-2 border-noite bg-white p-1" wire:model.live="{{ $field }}" value="{{ $color }}">
-                            @error($field) <p class="text-sm text-erro">{{ $message }}</p> @enderror
+                            <input id="game-{{ $field }}" type="color" class="size-11 cursor-pointer border-2 border-noite bg-white p-1" wire:model.live="{{ $field }}" value="{{ $color }}" @error($field) aria-invalid="true" aria-describedby="game-{{ $field }}-erro" @enderror>
+                            @error($field) <p id="game-{{ $field }}-erro" class="text-sm text-erro" role="alert">{{ $message }}</p> @enderror
                         </div>
                     @endforeach
                 </div>
@@ -104,7 +104,7 @@
             </div>
         </fieldset>
 
-        @include('livewire.quizzes.ai-panel')
+        @includeWhen($aiEnabled, 'livewire.quizzes.ai-panel')
         @error('questions') <p class="alert" role="alert">{{ $message }}</p> @enderror
         @include('livewire.quizzes.question-fields')
 

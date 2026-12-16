@@ -36,10 +36,13 @@
             @php($chosen = $attempt?->answers[$question->id] ?? null)
             <fieldset class="card min-w-0" wire:key="question-{{ $question->id }}" aria-describedby="prompt-{{ $question->id }}">
                 <legend class="sr-only">Pergunta {{ $loop->iteration }}</legend>
-                <p class="text-sm font-semibold text-azul" aria-hidden="true">Pergunta {{ $loop->iteration }} de {{ $loop->count }}</p>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-sm font-semibold text-azul" aria-hidden="true">Pergunta {{ $loop->iteration }} de {{ $loop->count }}</p>
+                    <x-accessibility.listen :target="'prompt-'.$question->id.' options-'.$question->id.' explanation-'.$question->id" :label="'a pergunta '.$loop->iteration" />
+                </div>
                 <p id="prompt-{{ $question->id }}" class="mt-1 whitespace-pre-line wrap-anywhere font-marca text-lg font-semibold">{{ $question->prompt }}</p>
 
-                <div class="mt-3 grid gap-2">
+                <div id="options-{{ $question->id }}" class="mt-3 grid gap-2">
                     @foreach ($question->options as $optionIndex => $option)
                         @if ($attempt || $canManage)
                             <p @class([
@@ -64,7 +67,7 @@
                 </div>
 
                 @if (($attempt || $canManage) && $question->explanation)
-                    <p class="mt-3 bg-creme p-3 text-sm">{{ $question->explanation }}</p>
+                    <p id="explanation-{{ $question->id }}" class="mt-3 bg-creme p-3 text-sm">{{ $question->explanation }}</p>
                 @endif
             </fieldset>
         @endforeach

@@ -20,7 +20,7 @@
                         @endforeach
                     </div>
                     <p class="mt-2 text-sm" aria-live="polite">{{ \App\Enums\PostType::tryFrom($type)?->hint() }}</p>
-                    @error('type') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                    @error('type') <p class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                 </fieldset>
 
                 @if ($tipWithAi)
@@ -209,12 +209,14 @@
                             <span>{{ $post->author?->name ?? 'Professor' }}</span>
                             <time datetime="{{ $post->created_at->toIso8601String() }}">{{ $post->created_at->diffForHumans() }}</time>
                         </p>
-                        <h2 class="mt-0.5 wrap-anywhere font-marca text-lg font-semibold leading-snug text-azul">{{ $post->title }}</h2>
+                        <h2 id="post-titulo-{{ $post->id }}" class="mt-0.5 wrap-anywhere font-marca text-lg font-semibold leading-snug text-azul">{{ $post->title }}</h2>
                     </div>
 
+                    <x-accessibility.listen :target="'post-titulo-'.$post->id.' post-texto-'.$post->id.' post-entrega-'.$post->id" :label="$post->title" />
+
                     @if ($canManage)
-                        <div class="post-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
-                            <button type="button" class="post-menu-button" x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false">
+                        <div class="post-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="if (open && ! $event.target.closest('dialog')) { open = false; $refs.options.focus() }">
+                            <button type="button" class="post-menu-button" x-ref="options" x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false">
                                 <span aria-hidden="true">⋯</span><span class="sr-only">Opções de {{ $post->title }}</span>
                             </button>
                             <div class="post-menu-panel" x-show="open" x-cloak x-transition.opacity.duration.100ms>
@@ -248,11 +250,11 @@
                 </header>
 
                 @if ($post->body)
-                    <p class="post-body mt-3 whitespace-pre-line wrap-anywhere">{{ $post->body }}</p>
+                    <p id="post-texto-{{ $post->id }}" class="post-body mt-3 whitespace-pre-line wrap-anywhere">{{ $post->body }}</p>
                 @endif
 
                 @if ($post->due_on)
-                    <p class="post-due"><span aria-hidden="true">📅</span> Entrega até {{ $post->due_on->format('d/m/Y') }}</p>
+                    <p id="post-entrega-{{ $post->id }}" class="post-due"><span aria-hidden="true">📅</span> Entrega até {{ $post->due_on->format('d/m/Y') }}</p>
                 @endif
 
                 @if ($post->url || $post->file_path || $post->quiz_id || $post->form_id || $post->liveQuiz)

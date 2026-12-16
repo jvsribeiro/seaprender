@@ -29,6 +29,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $attributes = [
         'role' => 'student',
+        'ai_enabled' => true,
     ];
 
     /**
@@ -39,6 +40,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected function casts(): array
     {
         return [
+            'ai_enabled' => 'boolean',
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'must_change_password' => 'boolean',

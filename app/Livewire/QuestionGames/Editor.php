@@ -3,7 +3,6 @@
 namespace App\Livewire\QuestionGames;
 
 use App\Actions\RecordAuditLog;
-use App\Contracts\LessonAssistant;
 use App\Enums\PointRule;
 use App\Enums\PointTiming;
 use App\Livewire\Quizzes\DraftsQuestionsWithAi;
@@ -11,6 +10,7 @@ use App\Livewire\Quizzes\EditsQuestions;
 use App\Models\Classroom;
 use App\Models\LiveQuiz;
 use App\Models\QuestionGame;
+use App\Support\Ai\AssistantAccess;
 use App\Support\ClassroomTheme;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
@@ -185,12 +185,13 @@ class Editor extends Component
         $this->redirect(route('classrooms.show', ['classroom' => $this->classroom, 'aba' => 'se-pergunta']), navigate: true);
     }
 
-    public function render(LessonAssistant $assistant): View
+    public function render(AssistantAccess $access): View
     {
         Gate::authorize('manage', $this->classroom);
 
         return view('livewire.question-games.editor', [
-            'aiAvailable' => $assistant->isAvailable(),
+            'aiEnabled' => $access->isOnFor(Auth::user()),
+            'aiAvailable' => $access->allows(Auth::user()),
             'maxOptions' => self::MAX_OPTIONS,
             'palettes' => ClassroomTheme::PRESETS,
             'patterns' => ClassroomTheme::PATTERNS,

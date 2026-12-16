@@ -60,7 +60,7 @@
     }
 
     .timing-option:has(input:focus-visible) {
-        outline: 3px solid var(--color-laranja);
+        outline: 3px solid var(--color-azul);
         outline-offset: 2px;
     }
 
@@ -176,8 +176,10 @@
 
     .app-topbar-actions {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.5rem;
         align-items: center;
+        justify-content: flex-end;
         margin-left: auto;
     }
 

@@ -68,7 +68,7 @@
                     <label class="mb-1 block text-sm font-semibold" for="{{ $field }}-{{ $post->id }}">{{ $label }}</label>
                     <textarea id="{{ $field }}-{{ $post->id }}" class="field-input" wire:model="{{ $field }}" rows="{{ $field === 'summary' ? 3 : 2 }}" maxlength="{{ $limit }}" required @error($field) aria-invalid="true" aria-describedby="{{ $field }}-{{ $post->id }}-erro" @enderror></textarea>
                     @error($field)
-                        <p id="{{ $field }}-{{ $post->id }}-erro" class="text-sm text-erro">{{ $message }}</p>
+                        <p id="{{ $field }}-{{ $post->id }}-erro" class="text-sm text-erro" role="alert">{{ $message }}</p>
                     @enderror
                 </div>
             @endforeach

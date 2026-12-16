@@ -11,7 +11,7 @@
                 <label for="description" class="mb-1 block text-sm font-semibold">Orientação para a turma (opcional)</label>
                 <textarea id="description" rows="2" maxlength="2000" class="field-input" wire:model="description" @error('description') aria-invalid="true" aria-describedby="description-erro" @enderror></textarea>
                 @error('description')
-                    <p id="description-erro" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
+                    <p id="description-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
                 @else
                     <p class="mt-1 text-sm text-noite/70">Aparece no mural e no início do formulário.</p>
                 @enderror
@@ -102,20 +102,20 @@
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-start">
                         <div>
                             <label for="type-{{ $index }}" class="mb-1 block text-sm font-semibold">Tipo de resposta</label>
-                            <select id="type-{{ $index }}" class="field-input" wire:model.live="questions.{{ $index }}.type">
+                            <select id="type-{{ $index }}" class="field-input" wire:model.live="questions.{{ $index }}.type" @error("questions.{$index}.type") aria-invalid="true" aria-describedby="type-{{ $index }}-erro" @enderror>
                                 @foreach ($types as $option)
                                     <option value="{{ $option->value }}" wire:key="type-{{ $index }}-{{ $option->value }}">{{ $option->label() }}</option>
                                 @endforeach
                             </select>
-                            @error("questions.{$index}.type") <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                            @error("questions.{$index}.type") <p id="type-{{ $index }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                         </div>
                         <p class="text-sm text-noite/80 sm:mt-7">{{ $type->hint() }}</p>
                     </div>
 
                     <div>
                         <label for="form-prompt-{{ $index }}" class="mb-1 block text-sm font-semibold">Enunciado</label>
-                        <textarea id="form-prompt-{{ $index }}" rows="2" maxlength="1000" class="field-input" wire:model="questions.{{ $index }}.prompt" @error("questions.{$index}.prompt") aria-invalid="true" @enderror></textarea>
-                        @error("questions.{$index}.prompt") <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                        <textarea id="form-prompt-{{ $index }}" rows="2" maxlength="1000" class="field-input" wire:model="questions.{{ $index }}.prompt" @error("questions.{$index}.prompt") aria-invalid="true" aria-describedby="form-prompt-{{ $index }}-erro" @enderror></textarea>
+                        @error("questions.{$index}.prompt") <p id="form-prompt-{{ $index }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                     </div>
 
                     @if ($type->hasOptions())
@@ -125,15 +125,15 @@
                                 <div wire:key="form-question-{{ $index }}-option-{{ $optionIndex }}">
                                     <div class="flex items-center gap-2">
                                         <span @class(['form-mark', 'form-mark-round' => $type === \App\Enums\FormQuestionType::Choice]) aria-hidden="true"></span>
-                                        <input type="text" class="field-input py-2" maxlength="300" aria-label="Alternativa {{ $optionIndex + 1 }} da pergunta {{ $index + 1 }}" wire:model="questions.{{ $index }}.options.{{ $optionIndex }}" @error("questions.{$index}.options.{$optionIndex}") aria-invalid="true" @enderror>
+                                        <input type="text" class="field-input py-2" maxlength="300" aria-label="Alternativa {{ $optionIndex + 1 }} da pergunta {{ $index + 1 }}" wire:model="questions.{{ $index }}.options.{{ $optionIndex }}" @error("questions.{$index}.options.{$optionIndex}") aria-invalid="true" aria-describedby="form-option-{{ $index }}-{{ $optionIndex }}-erro" @enderror>
                                         @if (count($question['options']) > $minOptions)
                                             <button type="button" class="btn-quiet shrink-0 text-sm text-erro" wire:click="removeOption({{ $index }}, {{ $optionIndex }})">Tirar<span class="sr-only"> alternativa {{ $optionIndex + 1 }}</span></button>
                                         @endif
                                     </div>
-                                    @error("questions.{$index}.options.{$optionIndex}") <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                                    @error("questions.{$index}.options.{$optionIndex}") <p id="form-option-{{ $index }}-{{ $optionIndex }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                                 </div>
                             @endforeach
-                            @error("questions.{$index}.options") <p class="text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                            @error("questions.{$index}.options") <p class="text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                             @if (count($question['options']) < $maxOptions)
                                 <div><button type="button" class="btn-quiet text-sm text-azul" wire:click="addOption({{ $index }})">Adicionar alternativa</button></div>
                             @endif
@@ -148,7 +148,7 @@
                         <input type="checkbox" class="size-4 accent-azul" wire:model="questions.{{ $index }}.required">
                         Resposta obrigatória
                     </label>
-                    @error("questions.{$index}.required") <p class="text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                    @error("questions.{$index}.required") <p class="text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                 </fieldset>
             @endforeach
 

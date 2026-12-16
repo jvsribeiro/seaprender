@@ -1,3 +1,4 @@
+import './accessibility';
 import './chiptune';
 import './se-pergunta';
 import './mural';

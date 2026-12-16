@@ -7,9 +7,9 @@
             <input type="hidden" name="token" value="{{ $request->route('token') }}">
             <div>
                 <label for="email" class="mb-1 block text-sm font-semibold">E-mail</label>
-                <input id="email" name="email" type="email" class="field-input" autocomplete="username" required value="{{ old('email', $request->email) }}">
+                <input id="email" name="email" type="email" class="field-input" autocomplete="username" required value="{{ old('email', $request->email) }}" @error('email') aria-invalid="true" aria-describedby="email-erro" @enderror>
                 @error('email')
-                    <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
+                    <p id="email-erro" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
                 @enderror
             </div>
             <x-field name="password" label="Nova senha" type="password" autocomplete="new-password" hint="Pelo menos 8 caracteres." />

@@ -71,7 +71,7 @@
         @if ($summaries->isEmpty())
             <x-ui.empty title="Nenhuma turma em andamento neste filtro" sprite="book" />
         @else
-            <div class="mt-3 overflow-x-auto">
+            <div class="mt-3 relative overflow-x-auto" role="region" aria-label="Participação por turma" tabindex="0">
                 <table class="w-full min-w-[44rem] text-left text-sm">
                     <thead>
                         <tr class="border-b-2 border-noite">

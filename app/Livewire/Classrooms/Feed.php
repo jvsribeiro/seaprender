@@ -6,7 +6,6 @@ use App\Actions\Posts\PublishPost;
 use App\Actions\Posts\RemovePost;
 use App\Actions\Posts\RewardPostInteraction;
 use App\Actions\RecordAuditLog;
-use App\Contracts\LessonAssistant;
 use App\Enums\PointRule;
 use App\Enums\PostType;
 use App\Models\Classroom;
@@ -14,6 +13,7 @@ use App\Models\Enrollment;
 use App\Models\FormResponse;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Ai\AssistantAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -355,7 +355,7 @@ class Feed extends Component
         }
     }
 
-    public function render(LessonAssistant $assistant, RewardPostInteraction $rewardPostInteraction): View
+    public function render(AssistantAccess $access, RewardPostInteraction $rewardPostInteraction): View
     {
         Gate::authorize('view', $this->classroom);
 
@@ -398,7 +398,7 @@ class Feed extends Component
             'doneBy' => $canManage ? $checkedOff->get(['post_id', 'user_id'])->groupBy('post_id')->map->pluck('user_id') : collect(),
             'doneAt' => $user->isStudent() ? $checkedOff->where('user_id', $user->id)->pluck('created_at', 'post_id')->map(fn (string $at) => Carbon::parse($at)) : collect(),
             'rewardedPosts' => $user->isStudent() ? $rewardPostInteraction->receivedOn($this->classroom, $user, $posts->getCollection()) : [],
-            'aiAvailable' => $canManage && $assistant->isAvailable(),
+            'aiAvailable' => $canManage && $access->allows($user),
             'postTypes' => PostType::writable(),
             'subjects' => $this->classroom->subjects()->orderBy('name')->get(),
             'students' => $canManage

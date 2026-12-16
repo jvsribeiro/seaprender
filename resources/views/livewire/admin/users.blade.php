@@ -21,6 +21,27 @@
         >{{ $emailConfirmation ? 'Desligar a confirmação' : 'Ligar a confirmação' }}</x-ui.button>
     </section>
 
+    <section @class(['setting-switch mb-5', 'setting-switch-on' => $assistant]) aria-labelledby="ia-dos-professores">
+        <x-pixel name="star" class="w-9 shrink-0" on-light />
+        <div class="min-w-0 flex-1 basis-60">
+            <h2 id="ia-dos-professores" class="font-semibold">IA dos professores</h2>
+            <p class="text-sm" role="status">
+                {{ $assistant
+                    ? 'Ligada: o professor usa a IA para escrever e criar perguntas, e pode desligar a dele na engrenagem do menu.'
+                    : 'Desligada: os botões de IA somem para todos os professores.' }}
+                @if ($assistant && ! $assistantConnected)
+                    Falta conectar a chave da OpenAI no servidor para os botões aparecerem.
+                @endif
+            </p>
+        </div>
+        <x-ui.button
+            :variant="$assistant ? 'secondary' : 'primary'"
+            wire:click="setAssistant({{ $assistant ? 'false' : 'true' }})"
+            wire:loading.attr="disabled"
+            wire:target="setAssistant"
+        >{{ $assistant ? 'Desligar a IA' : 'Ligar a IA' }}</x-ui.button>
+    </section>
+
     <div class="mb-5 flex flex-wrap items-end gap-4">
         <div class="w-full max-w-sm">
             <label for="busca" class="mb-1 block text-sm font-semibold">Buscar por nome, e-mail ou área</label>

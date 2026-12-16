@@ -74,6 +74,12 @@ A administração tem a ficha de cada pessoa em `/admin/usuarios`, com históric
 
 **Participação** mostra quem participa mais e quem participa menos nas turmas em andamento. A participação é a parte das atividades publicadas (quizzes, formulários, reflexões, votações, nuvens de palavras, cartões de revisão e publicações marcadas como atividade) que o aluno já fez, como na aba Progresso. A página traz os alunos que mais e que menos participam, quantos estão sem acessar há 7 dias ou mais, quantos não fizeram nenhuma atividade e um resumo por turma com o professor e a área dele. Dá para filtrar por turma e pela área do professor.
 
+## Acessibilidade
+
+O botão **Acessibilidade**, no topo de todas as páginas, muda o tamanho da letra (até 200%), o contraste, a fonte, o espaçamento, o destaque dos links e as animações, lê a página em voz alta e abre a tradução para Libras. As escolhas ficam no navegador da pessoa.
+
+A tradução é do [VLibras](https://vlibras.gov.br), do governo federal, carregado do servidor deles: sem internet, o resto do menu continua funcionando. A tradução é automática e não substitui um intérprete. A leitura em voz alta usa as vozes instaladas no aparelho.
+
 ## Envio de arquivos
 
 O mural aceita arquivos de até 12 MB, e as respostas de formulário, de até 10 MB, mas o PHP precisa permitir esse tamanho. Com um limite menor no PHP, as telas mostram o limite real. No `php.ini`:
@@ -95,6 +101,8 @@ OPENAI_MODEL=gpt-6-luna
 O modelo padrão é o `gpt-6-luna`, o mais barato da OpenAI que lê PDF e devolve JSON validado. Sem chave, os botões de IA não aparecem. Só o texto do professor e o arquivo da aula saem do servidor, nunca dados de alunos, e a OpenAI recebe o pedido com `store: false`. Cada professor tem até 30 pedidos por hora. O resultado é um rascunho: as perguntas e os cartões chegam ao editor e o texto ao campo da publicação para o professor revisar, nada é publicado sozinho. O arquivo usado na dica e nos cartões só é lido pela IA e não vai para a turma. A integração fica em `App\Support\Ai`, atrás do contrato `App\Contracts\LessonAssistant`.
 
 Se a IA responder que o servidor não conseguiu abrir uma conexão segura (erro cURL 60), o PHP não tem a lista de certificados. Aponte `curl.cainfo` e `openssl.cafile` do `php.ini` para um arquivo `cacert.pem` e reinicie o servidor.
+
+O professor liga ou desliga a própria IA na engrenagem do menu, em **Usar a IA**. A administração liga ou desliga para todos os professores em `/admin/usuarios`, em **IA dos professores**. Com a IA desligada, os botões somem e o servidor recusa o pedido.
 
 ## Perfis
 

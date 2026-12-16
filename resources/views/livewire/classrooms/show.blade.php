@@ -81,7 +81,7 @@
                 <x-pixel :name="$tabIcons[$key]" :palette="['w' => 'currentColor']" class="size-5 shrink-0" />
                 {{ $label }}
                 @if ($key === 'aprovacao' && $pendingCount > 0)
-                    <span class="rounded-full bg-pessego px-2 py-0.5 text-xs font-bold text-noite" aria-label="{{ $pendingCount }} {{ $pendingCount === 1 ? 'pedido esperando' : 'pedidos esperando' }}">{{ $pendingCount }}</span>
+                    <span class="rounded-full bg-pessego px-2 py-0.5 text-xs font-bold text-noite">{{ $pendingCount }}<span class="sr-only"> {{ $pendingCount === 1 ? 'pedido esperando' : 'pedidos esperando' }}</span></span>
                 @endif
             </button>
         @endforeach
@@ -259,10 +259,10 @@
                         <form wire:submit="importStudents" class="mt-3 flex flex-wrap items-start gap-3">
                             <div class="min-w-56 flex-1">
                                 <label for="csv" class="sr-only">Arquivo CSV</label>
-                                <input id="csv" type="file" accept=".csv,text/csv" class="field-input" wire:model="csv">
+                                <input id="csv" type="file" accept=".csv,text/csv" class="field-input" wire:model="csv" @error('csv') aria-invalid="true" aria-describedby="csv-erro" @enderror>
                                 <p wire:loading wire:target="csv" class="mt-1 text-sm">Enviando arquivo…</p>
                                 @error('csv')
-                                    <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
+                                    <p id="csv-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
                                 @enderror
                             </div>
                             <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="csv,importStudents">Importar</x-ui.button>

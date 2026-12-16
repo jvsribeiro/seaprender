@@ -38,12 +38,12 @@
             <div>
                 <label for="give-points-value" class="mb-1 block text-sm font-semibold">Outro valor</label>
                 <input id="give-points-value" type="number" min="1" max="{{ \App\Enums\PointRule::MAX_POINTS }}" class="field-input font-marca tabular-nums" wire:model="customPoints" @error('customPoints') aria-invalid="true" aria-describedby="give-points-value-error" @enderror>
-                @error('customPoints') <p id="give-points-value-error" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                @error('customPoints') <p id="give-points-value-error" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
             </div>
             <div class="min-w-0">
                 <label for="give-points-reason" class="mb-1 block text-sm font-semibold">Motivo</label>
                 <input id="give-points-reason" type="text" maxlength="160" class="field-input" wire:model="customReason" placeholder="Ex.: ajudou um colega" @error('customReason') aria-invalid="true" aria-describedby="give-points-reason-error" @enderror>
-                @error('customReason') <p id="give-points-reason-error" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                @error('customReason') <p id="give-points-reason-error" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
             </div>
             <x-ui.button type="submit" class="sm:mt-6" wire:loading.attr="disabled" wire:target="awardPreset,awardCustom">Dar SenaCoins</x-ui.button>
         </form>

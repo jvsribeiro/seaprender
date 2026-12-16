@@ -1,6 +1,6 @@
 @props(['title', 'items'])
 
-<nav aria-label="Trilha" class="mb-3 text-sm">
+<nav aria-label="Você está em" class="mb-3 text-sm">
     <ol class="flex flex-wrap items-center gap-1.5">
         @foreach ($items as $label => $url)
             <li class="flex items-center gap-1.5">

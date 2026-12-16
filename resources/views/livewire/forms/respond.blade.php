@@ -68,20 +68,23 @@
                         <x-ui.badge tone="muted">Obrigatória</x-ui.badge>
                     @endif
                 </p>
-                <p id="form-prompt-{{ $index }}" class="mt-1 whitespace-pre-line wrap-anywhere font-marca text-lg font-semibold">{{ $question['prompt'] }}</p>
+                <div class="mt-1 flex items-start justify-between gap-3">
+                    <p id="form-prompt-{{ $index }}" class="min-w-0 whitespace-pre-line wrap-anywhere font-marca text-lg font-semibold">{{ $question['prompt'] }}</p>
+                    <x-accessibility.listen :target="'form-prompt-'.$index.' form-options-'.$index" :label="'a pergunta '.$loop->iteration" class="shrink-0" />
+                </div>
 
                 @if ($type->hasOptions())
                     @if ($canAnswer && $type === FormQuestionType::Multiple)
                         <p class="mt-1 text-sm text-noite/75">Marque todas as que valem.</p>
                     @endif
-                    <div class="mt-3 grid gap-2">
+                    <div id="form-options-{{ $index }}" class="mt-3 grid gap-2">
                         @foreach ($question['options'] as $optionIndex => $option)
                             @if ($canAnswer)
                                 <label class="option cursor-pointer" wire:key="form-option-{{ $index }}-{{ $optionIndex }}">
                                     @if ($type === FormQuestionType::Choice)
                                         <input type="radio" class="size-5 shrink-0 accent-azul" name="form-question-{{ $index }}" value="{{ $optionIndex }}" wire:model="answers.{{ $index }}" @required($question['required'])>
                                     @else
-                                        <input type="checkbox" class="size-5 shrink-0 accent-azul" value="{{ $optionIndex }}" wire:model="answers.{{ $index }}">
+                                        <input type="checkbox" class="size-5 shrink-0 accent-azul" value="{{ $optionIndex }}" wire:model="answers.{{ $index }}" @error("answers.{$index}") aria-invalid="true" aria-describedby="form-error-{{ $index }}" @enderror>
                                     @endif
                                     <span class="min-w-0 wrap-anywhere">{{ $option }}</span>
                                 </label>
@@ -112,7 +115,7 @@
                             class="field-input"
                             accept="{{ FormFile::accept() }}"
                             wire:model="files.{{ $index }}"
-                            aria-describedby="form-prompt-{{ $index }} form-help-{{ $index }}"
+                            aria-describedby="form-prompt-{{ $index }} form-help-{{ $index }} @error("answers.{$index}") form-error-{{ $index }} @enderror @error("files.{$index}") form-file-error-{{ $index }} @enderror"
                             @required($question['required'] && ! $file)
                             @if ($errors->hasAny(["answers.{$index}", "files.{$index}"])) aria-invalid="true" @endif
                         >
@@ -127,7 +130,7 @@
                             </div>
                         @endif
                         @error("files.{$index}")
-                            <p class="mt-2 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
+                            <p id="form-file-error-{{ $index }}" class="mt-2 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
                         @enderror
                     </div>
                 @elseif ($type === FormQuestionType::File && $response)
@@ -149,7 +152,7 @@
                             class="field-input"
                             autocomplete="off"
                             wire:model="answers.{{ $index }}"
-                            aria-describedby="form-prompt-{{ $index }} form-help-{{ $index }}"
+                            aria-describedby="form-prompt-{{ $index }} form-help-{{ $index }} @error("answers.{$index}") form-error-{{ $index }} @enderror"
                             @required($question['required'])
                             @error("answers.{$index}") aria-invalid="true" @enderror
                         ></textarea>
@@ -172,7 +175,7 @@
                 @endif
 
                 @error("answers.{$index}")
-                    <p class="mt-2 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
+                    <p id="form-error-{{ $index }}" class="mt-2 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
                 @enderror
                 @error("answers.{$index}.*")
                     <p class="mt-2 text-sm font-medium text-erro" role="alert">{{ $message }}</p>

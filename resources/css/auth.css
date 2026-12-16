@@ -135,25 +135,24 @@
         background: var(--color-azul);
     }
 
-    /* Small and quiet on the ground, still readable: about 5:1 against it. */
+    /* Small and quiet on the ground, still readable: more than 7:1 against it. */
     .auth-credits {
         position: absolute;
         inset-inline: 0;
         bottom: 0.4rem;
         z-index: 10;
         padding-inline: 1rem;
-        font-size: 0.62rem;
+        font-size: 0.75rem;
         line-height: 1.25;
         letter-spacing: 0.02em;
         text-align: center;
         text-wrap: balance;
-        color: rgb(255 255 255 / 0.6);
+        color: rgb(255 255 255 / 0.8);
     }
 
     @media (min-width: 40rem) {
         .auth-credits {
             bottom: 0.7rem;
-            font-size: 0.65rem;
         }
     }
 

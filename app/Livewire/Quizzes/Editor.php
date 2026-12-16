@@ -4,13 +4,13 @@ namespace App\Livewire\Quizzes;
 
 use App\Actions\Quizzes\PublishQuiz;
 use App\Actions\Quizzes\SaveQuiz;
-use App\Contracts\LessonAssistant;
 use App\Enums\PointRule;
 use App\Enums\PointTiming;
 use App\Models\Classroom;
 use App\Models\Quiz;
 use App\Models\QuizQuestion;
 use App\Models\User;
+use App\Support\Ai\AssistantAccess;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -88,12 +88,13 @@ class Editor extends Component
         $this->returnToClassroom();
     }
 
-    public function render(LessonAssistant $assistant): View
+    public function render(AssistantAccess $access): View
     {
         return view('livewire.quizzes.editor', [
             'classroom' => $this->classroom(),
             'subjects' => $this->classroom()->subjects()->orderBy('name')->get(),
-            'aiAvailable' => $assistant->isAvailable(),
+            'aiEnabled' => $access->isOnFor($this->user()),
+            'aiAvailable' => $access->allows($this->user()),
             'maxOptions' => self::MAX_OPTIONS,
         ]);
     }

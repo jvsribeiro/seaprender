@@ -29,7 +29,7 @@
             later-hint="Você confere os resultados e libera para todos com um clique."
         />
 
-        @include('livewire.quizzes.ai-panel')
+        @includeWhen($aiEnabled, 'livewire.quizzes.ai-panel')
 
         @include('livewire.quizzes.question-fields')
 

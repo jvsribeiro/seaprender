@@ -88,11 +88,11 @@
                         <form wire:submit="giveStudentPoints" class="flex min-w-0 flex-1 flex-wrap items-end gap-3">
                             <div>
                                 <label for="studentPoints" class="mb-1 block text-sm font-semibold">SenaCoins para {{ \Illuminate\Support\Str::words($selected->name, 1, '') }}</label>
-                                <input id="studentPoints" type="number" min="1" max="1000" inputmode="numeric" class="field-input w-28 font-marca text-lg font-bold tabular-nums" wire:model="studentPoints">
+                                <input id="studentPoints" type="number" min="1" max="1000" inputmode="numeric" class="field-input w-28 font-marca text-lg font-bold tabular-nums" wire:model="studentPoints" @error('studentPoints') aria-invalid="true" aria-describedby="studentPoints-erro" @enderror>
                             </div>
                             <x-ui.button type="submit" wire:loading.attr="disabled" wire:target="giveStudentPoints">Dar SenaCoins</x-ui.button>
                             <p class="basis-full text-sm text-noite/75">Leia as respostas e escolha quanto dar. O formulário vale {{ $form->pointValue() }}.</p>
-                            @error('studentPoints') <p class="basis-full text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
+                            @error('studentPoints') <p id="studentPoints-erro" class="basis-full text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                         </form>
                     @endif
                 </div>

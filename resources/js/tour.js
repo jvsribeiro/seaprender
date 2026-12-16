@@ -1,3 +1,5 @@
+import { prefersStillness } from './accessibility';
+
 // Alpine component of the guided tour.
 document.addEventListener('alpine:init', () => {
     window.Alpine.data('guidedTour', ({ steps, autostart }) => ({
@@ -67,7 +69,7 @@ document.addEventListener('alpine:init', () => {
 
         show() {
             const element = this.target();
-            const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const calm = prefersStillness();
 
             element?.scrollIntoView({ block: 'center', inline: 'center', behavior: calm ? 'auto' : 'smooth' });
 

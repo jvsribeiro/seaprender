@@ -1,0 +1,678 @@
+/*
+ * Accessibility menu and what each choice changes on the page. The choices become data-a11y-* attributes on <html>,
+ * see components/accessibility/head.blade.php. These overrides stay out of the layers so they win over the utilities.
+ * VLibras keeps its own look: it is left out of every rule that reaches the whole page.
+ */
+@layer components {
+    .a11y-menu {
+        position: relative;
+    }
+
+    @media (max-width: 47.99rem) {
+        .app-topbar .a11y-menu-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+    }
+
+    .a11y-panel {
+        position: absolute;
+        top: calc(100% + 0.4rem);
+        right: 0;
+        z-index: 60;
+        display: grid;
+        gap: 0.6rem;
+        width: min(25rem, calc(100vw - 2rem));
+        max-height: min(78dvh, 46rem);
+        padding: 1rem;
+        overflow-y: auto;
+        color: var(--color-noite);
+        background: #fff;
+        border: 3px solid var(--color-noite);
+        box-shadow: 5px 5px 0 0 rgb(7 26 51 / 0.2);
+    }
+
+    /* Small screens show it as a sheet at the bottom, close to the thumb. */
+    @media (max-width: 47.99rem) {
+        .a11y-panel {
+            position: fixed;
+            inset: auto 0.75rem 0.75rem;
+            width: auto;
+        }
+    }
+
+    .a11y-row {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.65rem;
+        text-align: left;
+        background: var(--color-creme);
+        border: 2px solid rgb(7 26 51 / 0.2);
+    }
+
+    .a11y-switch {
+        cursor: pointer;
+    }
+
+    .a11y-switch:hover {
+        border-color: var(--color-azul);
+    }
+
+    .a11y-step {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        font-family: var(--font-marca);
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--color-azul);
+        cursor: pointer;
+        background: #fff;
+        border: 2px solid var(--color-azul);
+    }
+
+    .a11y-step:hover {
+        background: #ffeeda;
+    }
+
+    .a11y-step[aria-disabled='true'] {
+        color: rgb(7 26 51 / 0.65);
+        cursor: default;
+        background: #e3e7ee;
+        border-color: rgb(7 26 51 / 0.35);
+    }
+
+    .a11y-size {
+        min-width: 3.5rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+    }
+
+    .a11y-actions {
+        display: grid;
+        gap: 1rem;
+        padding: 0.35rem 0.25rem 0;
+    }
+
+    .a11y-foot {
+        display: grid;
+        gap: 0.35rem;
+        justify-items: start;
+        padding-top: 0.6rem;
+        border-top: 2px solid rgb(7 26 51 / 0.1);
+    }
+
+    .a11y-listen {
+        display: inline-flex;
+        gap: 0.3rem;
+        align-items: center;
+        min-height: 2.25rem;
+        padding: 0.15rem 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: var(--color-azul);
+        cursor: pointer;
+        background: #fff;
+        border: 2px solid rgb(7 26 51 / 0.2);
+    }
+
+    .a11y-listen:hover {
+        background: var(--color-creme);
+        border-color: var(--color-azul);
+    }
+
+    @media (pointer: coarse) {
+        .a11y-listen {
+            min-height: 2.75rem;
+        }
+    }
+}
+
+html:not([data-a11y-speech]) .a11y-speech {
+    display: none;
+}
+
+/* The block being read. Dark and orange together show up on white, on blue and on black. */
+.a11y-reading {
+    outline: 3px solid var(--color-noite);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 10px var(--color-laranja);
+}
+
+/* --- Bigger text: the page folds as on a smaller screen ------------------------------------------------------- */
+
+html[data-a11y-narrow] {
+    .app-shell {
+        display: block;
+    }
+
+    .app-topbar {
+        padding: 0.5rem 1rem;
+        background: #fff;
+        border-bottom: 4px solid var(--color-noite);
+    }
+
+    .app-topbar-logo {
+        display: block;
+    }
+
+    .app-menu-toggle {
+        display: inline-flex;
+    }
+
+    .app-sidebar {
+        position: static;
+        display: none;
+        height: auto;
+    }
+
+    .app-sidebar-logo {
+        display: none;
+    }
+
+    .a11y-panel {
+        position: fixed;
+        inset: auto 0.75rem 0.75rem;
+        width: auto;
+        max-height: 85dvh;
+    }
+
+    .auth-main,
+    .steps,
+    .points-settings-grid,
+    .give-points-custom,
+    [class*='lg:grid-cols-'],
+    [class*='xl:grid-cols-'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    &:not([data-a11y-tight]) [class*='lg:grid-cols-'][class*='sm:grid-cols-2'],
+    &:not([data-a11y-tight]) [class*='xl:grid-cols-'][class*='sm:grid-cols-2'] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [class*='lg:col-span-'] {
+        grid-column: auto;
+    }
+
+    .roster-row {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 0.35rem 0.9rem;
+    }
+
+    .roster-row > :nth-child(n + 3) {
+        grid-column: 2;
+    }
+}
+
+html[data-a11y-tight] {
+    .app-topbar-logo {
+        display: none;
+    }
+
+    .app-topbar-actions,
+    .hud {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .post-head {
+        flex-wrap: wrap;
+    }
+
+    .post-head > .min-w-0 {
+        flex-basis: 60%;
+    }
+
+    [class*='min-w-']:not(table) {
+        min-width: 0;
+    }
+
+    .btn-px,
+    .btn-quiet,
+    .timing-option {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+    }
+
+    .card p {
+        overflow-wrap: anywhere;
+    }
+
+    span.shrink-0 {
+        flex-shrink: 1;
+        overflow-wrap: anywhere;
+    }
+
+    .card,
+    .hero,
+    .modal,
+    .auth-card {
+        padding-inline: 0.75rem;
+    }
+
+    .font-pixel {
+        font-size: 2rem;
+        overflow-wrap: anywhere;
+    }
+
+    .deck-row,
+    .grid:not([class*='grid-cols-']),
+    [class*='grid-cols-2'],
+    [class*='sm:grid-cols-'] {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    [class*=':col-span-'] {
+        grid-column: auto;
+    }
+
+    .tool-tile {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .game-podium-stage {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .game-podium {
+        max-width: none;
+        min-height: 0;
+    }
+
+    .game-podium[data-place] {
+        order: 0;
+        min-height: 0;
+    }
+}
+
+/* --- Simpler letters -------------------------------------------------------------------------------------------- */
+
+html[data-a11y-font] {
+    --font-sans: Verdana, 'DejaVu Sans', Arial, sans-serif;
+    --font-pixel: var(--font-sans);
+    --font-marca: var(--font-sans);
+}
+
+/* --- More space: letters, words and lines follow WCAG 1.4.12 ----------------------------------------------------- */
+
+html[data-a11y-spacing] :where(body *):not([id^='vlibras'], [id^='vlibras'] *) {
+    line-height: 1.75;
+    letter-spacing: 0.12em;
+    word-spacing: 0.16em;
+}
+
+html[data-a11y-spacing] :where(.card, .modal, .tour-card) > p + p {
+    margin-top: 0.75em;
+}
+
+/* --- Highlighted links ------------------------------------------------------------------------------------------ */
+
+html[data-a11y-links] a:not([id^='vlibras'] *, .sr-only) {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+    outline: 2px solid var(--color-noite);
+    outline-offset: 1px;
+}
+
+html[data-a11y-links] a:not([id^='vlibras'] *, .btn-px, .card-link, .plaque, .app-topbar-logo, .app-sidebar-logo) {
+    color: #000;
+    background: #ffe600;
+
+    :where(*) {
+        color: inherit;
+    }
+}
+
+html[data-a11y-links] a:focus-visible {
+    outline-width: 4px;
+    outline-offset: 3px;
+}
+
+/* --- No motion --------------------------------------------------------------------------------------------------- */
+
+/* Nearly zero instead of none: the pages that wait for the end of an animation still hear it. */
+html[data-a11y-still] :where(body *):not([id^='vlibras'], [id^='vlibras'] *),
+html[data-a11y-still] :where(body *)::before,
+html[data-a11y-still] :where(body *)::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+}
+
+html[data-a11y-still] {
+    .auth-cloud {
+        left: var(--x, 10%);
+    }
+
+    .hud-gain {
+        animation: none !important;
+    }
+
+    .stage-curtain,
+    .game-confetti {
+        display: none;
+    }
+}
+
+/* --- High contrast ----------------------------------------------------------------------------------------------- */
+
+html[data-a11y-contrast] {
+    --color-creme: #000;
+    --a11y-yellow: #ffe600;
+
+    color-scheme: dark;
+    background: #000;
+
+    body {
+        color: #fff;
+        background: #000;
+    }
+
+    /* Text takes the colour of what is around it and the surfaces disappear, so nothing is left dark on dark.
+       :where() keeps this weaker than everything below. */
+    :where(body *:not(img, svg, svg *, canvas, progress, input[type='color'], [id^='vlibras'], [id^='vlibras'] *)) {
+        color: inherit;
+        text-shadow: none;
+        background-color: transparent;
+        background-image: none;
+        border-color: currentColor;
+        box-shadow: none;
+    }
+
+    ::placeholder {
+        color: #d0d0d0;
+        opacity: 1;
+    }
+
+    option {
+        color: #fff;
+        background: #000;
+    }
+
+    progress,
+    input {
+        accent-color: var(--a11y-yellow);
+    }
+
+    :focus-visible {
+        outline-color: #00e5ff;
+    }
+
+    /* What floats over the page needs its own background. */
+    .modal,
+    .hud-panel,
+    .account-menu-panel,
+    .post-menu-panel,
+    .tour-card,
+    .toast,
+    .a11y-panel,
+    .app-topbar,
+    .auth-card,
+    .tool-stage:fullscreen,
+    .se-pergunta-stage {
+        color: #fff;
+        background: #000;
+    }
+
+    .hud-panel,
+    .account-menu-panel,
+    .post-menu-panel,
+    .tour-card,
+    .toast,
+    .auth-card,
+    .avatar,
+    .badge,
+    .nav-item,
+    .auth-tab,
+    .tab,
+    .option,
+    .review-card-face,
+    .tool-die,
+    .quest-cell,
+    .auth-steps li {
+        border: 2px solid #fff;
+    }
+
+    .review-card-face {
+        background: #000;
+    }
+
+    .nav-item {
+        border-color: transparent;
+    }
+
+    .modal::backdrop {
+        background: rgb(0 0 0 / 0.85);
+    }
+
+    /* Links and buttons are the yellow things of the page. */
+    a,
+    .btn-quiet,
+    .post-menu-item,
+    .account-menu-item,
+    .comments-toggle,
+    .chip,
+    .tool-step,
+    .reaction,
+    .a11y-step,
+    .a11y-listen {
+        color: var(--a11y-yellow);
+    }
+
+    a:hover,
+    button:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+    .btn-px,
+    .ai-button,
+    .preset,
+    .hud-chip,
+    .hud-bell {
+        color: #000;
+        background: var(--a11y-yellow);
+        border-color: var(--a11y-yellow);
+    }
+
+    .btn-px {
+        box-shadow: 0 0 0 3px var(--a11y-yellow);
+    }
+
+    .btn-secondary {
+        color: var(--a11y-yellow);
+        background: #000;
+    }
+
+    .btn-px:hover,
+    .btn-secondary:hover {
+        color: #000;
+        background: #fff;
+        box-shadow: 0 0 0 3px #fff;
+    }
+
+    .btn-px::after {
+        content: none;
+    }
+
+    /* Chosen, current or ready: filled, never only another colour of border. */
+    [aria-pressed='true']:not(.hud-bell),
+    [aria-current='page'],
+    .quest-check-done,
+    .quest-cell-done,
+    .form-mark-on,
+    .step-number,
+    .game-step-number,
+    .game-option-correct,
+    .game-seconds-low,
+    .hud-badge,
+    .hud-dot,
+    .tour-dot-on,
+    .tool-pip-on,
+    .preset-points,
+    .ranking-position,
+    [role='switch'][aria-checked='true'] .switch-track {
+        color: #000;
+        background: var(--a11y-yellow);
+        border-color: var(--a11y-yellow);
+    }
+
+    .option:has(:checked),
+    .timing-option:has(:checked),
+    .student-pick:has(:checked),
+    .form-option-chosen,
+    .ranking-row-me {
+        border-color: var(--a11y-yellow);
+        box-shadow: inset 0 0 0 3px var(--a11y-yellow);
+    }
+
+    .option-right,
+    .answer-key-option.is-correct,
+    .points-pill-done {
+        border-color: #6dff9c;
+        border-style: solid;
+    }
+
+    .option-wrong,
+    .answer-key-option.is-wrong {
+        border-color: #ffb4a9;
+        border-style: dashed;
+    }
+
+    .text-erro,
+    .alert,
+    .tool-digits-alert {
+        color: #ffb4a9;
+    }
+
+    .field-input[aria-invalid='true'] {
+        border-color: #ffb4a9;
+        border-style: dashed;
+    }
+
+    .switch-track::after {
+        background: #fff;
+    }
+
+    [role='switch'][aria-checked='true'] .switch-track::after {
+        background: #000;
+    }
+
+    .a11y-step[aria-disabled='true'] {
+        color: #d0d0d0;
+    }
+
+    .tour-dot {
+        background: #767676;
+    }
+
+    .tour-blocker-dim {
+        background: rgb(0 0 0 / 0.8);
+    }
+
+    .tour-spot {
+        border-color: var(--a11y-yellow);
+        box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.8);
+    }
+
+    .game-option-own {
+        box-shadow: inset 0 0 0 3px #fff;
+    }
+
+    .game-option-dim {
+        filter: none;
+    }
+
+    .game-bar-fill {
+        background: #fff;
+    }
+
+    .tool-wheel-pointer {
+        border-color: var(--a11y-yellow) transparent transparent;
+    }
+
+    .tool-wheel-pointer::after,
+    .classroom-surface::before,
+    .classroom-cover::before,
+    .classroom-theme-hero::before,
+    .se-pergunta-stage::before {
+        content: none;
+    }
+
+    .a11y-reading {
+        outline-color: #000;
+        box-shadow: 0 0 0 10px var(--a11y-yellow);
+    }
+
+    .stage-curtain i {
+        background: #000;
+    }
+
+    /* The logo is drawn for white. */
+    .plaque,
+    .app-topbar-logo,
+    .app-sidebar-logo,
+    .game-logo {
+        background: #fff;
+    }
+
+    svg :is([fill='#071A33'], [fill='#004C94'], [fill='#2E7BC4']) {
+        fill: #fff;
+    }
+
+    :is(.hud-bell, .hud-chip, .btn-px, .preset, [aria-pressed='true'], [aria-current='page']) svg rect {
+        fill: #000;
+    }
+}
+
+html[data-a11y-contrast][data-a11y-links] a:not([id^='vlibras'] *, .btn-px, .card-link, .plaque, .app-topbar-logo, .app-sidebar-logo) {
+    color: #000;
+}
+
+/* --- Windows high contrast --------------------------------------------------------------------------------------- */
+
+/* The system drops shadows and backgrounds, which draw the buttons and the chosen state on this site. */
+@media (forced-colors: active) {
+    .btn-px,
+    .tab,
+    .auth-tab,
+    .badge,
+    .toast,
+    .tool-die {
+        border: 2px solid currentColor;
+    }
+
+    [aria-pressed='true'],
+    [aria-current='page'],
+    .quest-cell-done,
+    .quest-check-done,
+    .form-mark-on,
+    .tour-dot-on,
+    .tool-pip-on,
+    [role='switch'][aria-checked='true'] .switch-track {
+        color: HighlightText;
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+
+    .switch-track::after {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+}

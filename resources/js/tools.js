@@ -1,4 +1,5 @@
 // Alpine components of the lesson tools.
+import { prefersStillness } from './accessibility';
 import { chiptune } from './chiptune';
 
 const LAST_TOOL_KEY = 'se-aprender:ferramentas:ultima';
@@ -49,10 +50,6 @@ const remember = {
         }
     },
 };
-
-function reducedMotion() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 function clamp(value, min, max) {
     return Math.min(max, Math.max(min, value));
@@ -200,7 +197,7 @@ function spinWheel(component, index) {
     const target = (((-(index + 0.5) * slice + jitter) % TURN) + TURN) % TURN;
     const distance = ((target - from + TURN) % TURN) + TURN * 5;
 
-    if (reducedMotion()) {
+    if (prefersStillness()) {
         component.rotation = from + distance;
         component.paint();
 
@@ -363,7 +360,7 @@ document.addEventListener('alpine:init', () => {
             this.$nextTick(() => {
                 this.$root.querySelector(`[data-tool-panel="${tool}"]`)?.scrollIntoView({
                     block: 'nearest',
-                    behavior: reducedMotion() ? 'auto' : 'smooth',
+                    behavior: prefersStillness() ? 'auto' : 'smooth',
                 });
             });
         },
@@ -687,7 +684,7 @@ document.addEventListener('alpine:init', () => {
                 sound.ding();
             };
 
-            if (reducedMotion()) {
+            if (prefersStillness()) {
                 settle();
 
                 return;

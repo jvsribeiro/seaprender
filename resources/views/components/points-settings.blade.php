@@ -14,7 +14,7 @@
     <div class="points-settings-grid">
         <div class="min-w-0">
             <label for="points" class="mb-1 block text-sm font-semibold">{{ $valueLabel }}</label>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <input id="points" type="number" min="0" max="1000" inputmode="numeric" class="field-input w-28 font-marca text-lg font-bold tabular-nums" wire:model="points" @error('points') aria-invalid="true" aria-describedby="points-erro" @enderror>
                 <span class="text-sm font-semibold">SenaCoins</span>
             </div>

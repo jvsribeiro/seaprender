@@ -7,7 +7,7 @@
         add(message) {
             const id = Date.now() + Math.random();
             this.toasts.push({ id, message });
-            setTimeout(() => this.toasts = this.toasts.filter(toast => toast.id !== id), 5000);
+            setTimeout(() => this.toasts = this.toasts.filter(toast => toast.id !== id), 10000);
         },
     }"
     x-init="@if (session('toast')) add(@js(session('toast'))) @endif"

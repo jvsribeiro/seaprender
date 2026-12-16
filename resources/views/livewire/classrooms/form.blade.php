@@ -12,12 +12,12 @@
 
             <div>
                 <label for="period" class="mb-1 block text-sm font-semibold">Período</label>
-                <select id="period" class="field-input" wire:model="period">
+                <select id="period" class="field-input" wire:model="period" @error('period') aria-invalid="true" aria-describedby="period-erro" @enderror>
                     @foreach ($periods as $option)
                         <option value="{{ $option }}" wire:key="period-{{ $option }}">{{ $option }}</option>
                     @endforeach
                 </select>
-                @error('period') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                @error('period') <p id="period-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
             </div>
 
             <div class="hidden sm:block"></div>
@@ -40,7 +40,7 @@
                     <p id="is_public-dica" class="text-sm text-noite/80">Aparece em "Procurar turmas" para todos os alunos. Desmarcada, a turma fica privada: só chega nela quem recebe o código ou o link.</p>
                 </div>
             </div>
-            @error('is_public') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+            @error('is_public') <p class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
         </x-ui.card>
 
         <x-ui.card>
@@ -55,22 +55,22 @@
             <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                     <label for="theme_palette" class="mb-1 block text-sm font-semibold">Paleta</label>
-                    <select id="theme_palette" class="field-input" wire:model.live="theme_palette" @error('theme_palette') aria-invalid="true" @enderror>
+                    <select id="theme_palette" class="field-input" wire:model.live="theme_palette" @error('theme_palette') aria-invalid="true" aria-describedby="theme_palette-erro" @enderror>
                         @foreach ($palettes as $key => $palette)
                             <option value="{{ $key }}" wire:key="palette-{{ $key }}">{{ $palette['label'] }}</option>
                         @endforeach
                         <option value="custom">Montar meu tema</option>
                     </select>
-                    @error('theme_palette') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                    @error('theme_palette') <p id="theme_palette-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label for="theme_pattern" class="mb-1 block text-sm font-semibold">Padrão de fundo</label>
-                    <select id="theme_pattern" class="field-input" wire:model.live="theme_pattern" @error('theme_pattern') aria-invalid="true" @enderror>
+                    <select id="theme_pattern" class="field-input" wire:model.live="theme_pattern" @error('theme_pattern') aria-invalid="true" aria-describedby="theme_pattern-erro" @enderror>
                         @foreach ($patterns as $key => $pattern)
                             <option value="{{ $key }}" wire:key="pattern-{{ $key }}">{{ $pattern['label'] }}</option>
                         @endforeach
                     </select>
-                    @error('theme_pattern') <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                    @error('theme_pattern') <p id="theme_pattern-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                 </div>
             </div>
 
@@ -80,10 +80,10 @@
                         <div wire:key="custom-color-{{ $field }}">
                             <label for="{{ $field }}" class="mb-1 block text-sm font-semibold">{{ $label }}</label>
                             <div class="flex items-center gap-3">
-                                <input id="{{ $field }}" type="color" class="size-11 cursor-pointer border-2 border-noite bg-white p-1" wire:model.live="{{ $field }}" value="{{ $value }}" @error($field) aria-invalid="true" @enderror>
+                                <input id="{{ $field }}" type="color" class="size-11 cursor-pointer border-2 border-noite bg-white p-1" wire:model.live="{{ $field }}" value="{{ $value }}" @error($field) aria-invalid="true" aria-describedby="{{ $field }}-erro" @enderror>
                                 <code class="text-sm font-semibold">{{ $value }}</code>
                             </div>
-                            @error($field) <p class="mt-1 text-sm font-medium text-erro">{{ $message }}</p> @enderror
+                            @error($field) <p id="{{ $field }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p> @enderror
                         </div>
                     @endforeach
                 </div>

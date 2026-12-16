@@ -37,7 +37,7 @@
                                 @error("words.{$index}") aria-invalid="true" aria-describedby="palavra-{{ $post->id }}-{{ $index }}-erro" @enderror
                             >
                             @error("words.{$index}")
-                                <p id="palavra-{{ $post->id }}-{{ $index }}-erro" class="mt-1 text-sm font-medium text-erro">{{ $message }}</p>
+                                <p id="palavra-{{ $post->id }}-{{ $index }}-erro" class="mt-1 text-sm font-medium text-erro" role="alert">{{ $message }}</p>
                             @enderror
                         </div>
                     @endforeach

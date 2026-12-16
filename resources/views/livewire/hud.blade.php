@@ -1,6 +1,6 @@
 <div class="hud" wire:poll.10s.visible="checkNotices">
     @if ($isStudent)
-        <div class="hud-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+        <div class="hud-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="if (open) { open = false; $el.querySelector('button').focus() }">
             <button type="button" class="hud-chip" data-total="{{ $total }}" x-data="pointsChip" x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false">
                 <x-pixel name="coin" class="w-5 shrink-0" />
                 <span class="hud-chip-value">{{ $total }}</span>
@@ -31,7 +31,7 @@
         </div>
     @endif
 
-    <div class="hud-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="open = false">
+    <div class="hud-menu" x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="if (open) { open = false; $el.querySelector('button').focus() }">
         <button type="button" class="hud-bell" data-sfx="blip" x-on:click="open = ! open" x-bind:aria-expanded="open ? 'true' : 'false'" aria-expanded="false">
             <x-pixel name="bell" class="w-5" on-light />
             @if ($unread > 0)

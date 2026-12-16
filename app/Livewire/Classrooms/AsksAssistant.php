@@ -3,25 +3,32 @@
 namespace App\Livewire\Classrooms;
 
 use App\Actions\RecordAuditLog;
-use App\Contracts\LessonAssistant;
 use App\Models\User;
+use App\Support\Ai\AssistantAccess;
 use App\Support\Ai\AssistantException;
 use App\Support\Ai\AssistantQuota;
 use App\Support\Ai\LessonMaterial;
 use Closure;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
 
 /**
  * Lets a component of a classroom ask the AI for drafts. The component keeps the classroom in $classroom.
  */
 trait AsksAssistant
 {
-    private function authorizeAssistant(LessonAssistant $assistant): void
+    /**
+     * The teacher turned the AI on or off in the account menu, so its buttons come or go at once.
+     */
+    #[On('assistant-changed')]
+    public function refreshAssistant(): void {}
+
+    private function authorizeAssistant(): void
     {
         Gate::authorize('manage', $this->classroom);
 
-        abort_unless($assistant->isAvailable(), 404);
+        abort_unless(app(AssistantAccess::class)->allows(Auth::user()), 404);
     }
 
     /**

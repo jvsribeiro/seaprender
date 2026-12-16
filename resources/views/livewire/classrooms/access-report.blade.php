@@ -46,7 +46,7 @@
         @if ($students->isEmpty())
             <x-ui.empty :title="$onlyMissing ? 'Todo mundo viu alguma coisa' : 'Ninguém matriculado ainda'" sprite="coin" />
         @else
-            <div class="mt-3 overflow-x-auto">
+            <div class="mt-3 relative overflow-x-auto" role="region" aria-label="Acessos por aluno" tabindex="0">
                 <table class="w-full min-w-[34rem] text-left text-sm">
                     <thead>
                         <tr class="border-b-2 border-noite">

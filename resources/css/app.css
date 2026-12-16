@@ -8,6 +8,7 @@
 @import './tour.css';
 @import './points.css';
 @import './auth.css';
+@import './accessibility.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -424,6 +425,12 @@
         border: 3px solid var(--color-noite);
     }
 
+    /* The browser default is too light on white: this one passes 4.5:1. */
+    .field-input::placeholder {
+        color: rgb(7 26 51 / 0.7);
+        opacity: 1;
+    }
+
     .field-input[aria-invalid='true'] {
         border-color: var(--color-erro);
     }
@@ -658,6 +665,42 @@
 
     .account-menu-item:hover {
         background: var(--color-creme);
+    }
+
+    .account-menu-switch {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        justify-content: space-between;
+        width: 13.5rem;
+        max-width: 100%;
+    }
+
+    /* The drawing beside a role="switch" button: the square moves and the track fills when it is on. */
+    .switch-track {
+        position: relative;
+        flex-shrink: 0;
+        width: 3rem;
+        height: 1.6rem;
+        background: #fff;
+        border: 3px solid var(--color-noite);
+    }
+
+    .switch-track::after {
+        position: absolute;
+        inset: 2px auto 2px 2px;
+        width: 1.05rem;
+        content: '';
+        background: var(--color-noite);
+        transition: transform 120ms ease-out;
+    }
+
+    [role='switch'][aria-checked='true'] .switch-track {
+        background: var(--color-laranja);
+    }
+
+    [role='switch'][aria-checked='true'] .switch-track::after {
+        transform: translateX(1.25rem);
     }
 
     /* An on/off choice of the administration: what it does now, and the button that changes it. */

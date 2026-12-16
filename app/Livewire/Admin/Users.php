@@ -3,10 +3,12 @@
 namespace App\Livewire\Admin;
 
 use App\Actions\Settings\SetEmailConfirmation;
+use App\Actions\Settings\SetLessonAssistant;
 use App\Actions\Users\ChangeUserRole;
 use App\Enums\UserRole;
 use App\Models\Classroom;
 use App\Models\User;
+use App\Support\Ai\AssistantAccess;
 use App\Support\EmailConfirmation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -112,13 +114,24 @@ class Users extends Component
             : 'Confirmação de e-mail desligada. Quem criar conta entra direto.');
     }
 
-    public function render(): View
+    public function setAssistant(bool $enabled, SetLessonAssistant $setLessonAssistant): void
+    {
+        $setLessonAssistant->handle($this->actor(), $enabled);
+
+        $this->dispatch('toast', message: $enabled
+            ? 'IA ligada para os professores.'
+            : 'IA desligada para todos os professores.');
+    }
+
+    public function render(AssistantAccess $access): View
     {
         Gate::authorize('administer');
 
         return view('livewire.admin.users', [
             'roles' => UserRole::cases(),
             'emailConfirmation' => EmailConfirmation::required(),
+            'assistant' => $access->isOnForSite(),
+            'assistantConnected' => $access->isConnected(),
             'areaSuggestions' => $this->areaUserId === null ? collect() : $this->areaSuggestions(),
             'users' => User::query()
                 ->when($this->neverAccessed, fn ($query) => $query->whereNull('last_seen_at'))

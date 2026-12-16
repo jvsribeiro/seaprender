@@ -38,7 +38,7 @@ trait DraftsPostsWithAi
      */
     public function enrichWithAi(LessonAssistant $assistant): void
     {
-        $this->authorizeAssistant($assistant);
+        $this->authorizeAssistant();
 
         $this->validate([
             'title' => ['nullable', 'string', 'max:160'],
@@ -66,7 +66,7 @@ trait DraftsPostsWithAi
      */
     public function draftFromFile(LessonAssistant $assistant): void
     {
-        $this->authorizeAssistant($assistant);
+        $this->authorizeAssistant();
 
         $this->validate([
             'attachment' => ['required', ...self::lessonFileRules()],
@@ -87,7 +87,7 @@ trait DraftsPostsWithAi
      */
     public function draftTip(LessonAssistant $assistant): void
     {
-        $this->authorizeAssistant($assistant);
+        $this->authorizeAssistant();
 
         $this->validate([
             'tipSubject' => ['nullable', 'required_without:tipFile', 'string', 'max:1000'],

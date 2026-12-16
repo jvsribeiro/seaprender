@@ -45,7 +45,7 @@
                 @if ($rows->isEmpty())
                     <x-ui.empty title="Nenhum aluno nesta seleção">Troque o filtro ou apague a busca para ver a turma inteira.</x-ui.empty>
                 @else
-                    <div class="mt-4 overflow-x-auto">
+                    <div class="mt-4 relative overflow-x-auto" role="region" aria-label="Progresso por aluno" tabindex="0">
                         <table class="w-full min-w-[38rem] text-left text-sm">
                             <thead class="border-b-2 border-noite/15 text-azul">
                                 <tr>

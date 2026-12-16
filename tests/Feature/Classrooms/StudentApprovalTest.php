@@ -125,7 +125,7 @@ class StudentApprovalTest extends TestCase
 
         $page = Livewire::actingAs($classroom->teacher)->test(Show::class, ['classroom' => $classroom]);
 
-        $page->assertSeeHtml('aria-label="2 pedidos esperando"');
+        $page->assertSeeHtml('2<span class="sr-only"> pedidos esperando</span>');
     }
 
     public function test_only_the_teacher_of_the_classroom_reviews_requests(): void

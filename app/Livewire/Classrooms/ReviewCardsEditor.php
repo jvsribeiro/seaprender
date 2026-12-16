@@ -6,6 +6,7 @@ use App\Actions\Posts\PublishPost;
 use App\Contracts\LessonAssistant;
 use App\Enums\PostType;
 use App\Models\Classroom;
+use App\Support\Ai\AssistantAccess;
 use App\Support\Ai\LessonMaterial;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -72,7 +73,7 @@ class ReviewCardsEditor extends Component
      */
     public function draftCards(LessonAssistant $assistant): void
     {
-        $this->authorizeAssistant($assistant);
+        $this->authorizeAssistant();
 
         $data = $this->validate([
             'cards' => ['array', 'max:'.self::MAX_CARDS],
@@ -148,11 +149,11 @@ class ReviewCardsEditor extends Component
         $this->redirect(route('classrooms.show', $this->classroom), navigate: true);
     }
 
-    public function render(LessonAssistant $assistant): View
+    public function render(AssistantAccess $access): View
     {
         Gate::authorize('manage', $this->classroom);
 
-        return view('livewire.classrooms.review-cards-editor', ['aiAvailable' => $assistant->isAvailable()]);
+        return view('livewire.classrooms.review-cards-editor', ['aiAvailable' => $access->allows(Auth::user())]);
     }
 
     /**
